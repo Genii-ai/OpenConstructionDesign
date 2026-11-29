@@ -68,7 +68,7 @@
  "start.tpl.metric": "متریک",
  "start.tpl.imperial": "امپریال",
  "start.drop": "فایل را اینجا رها کنید",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, صفحه‌گسترده",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, صفحه‌گسترده",
  "start.recent": "اخیر",
  "start.missing": "فایل پیدا نشد: {path}",
  "start.missing_short": "فایل پیدا نشد",

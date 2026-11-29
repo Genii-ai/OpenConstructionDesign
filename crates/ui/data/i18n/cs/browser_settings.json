@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrická",
  "start.tpl.imperial": "Imperiální",
  "start.drop": "Sem přetáhněte soubor",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, tabulka",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, tabulka",
  "start.recent": "Nedávné",
  "start.missing": "Soubor nenalezen: {path}",
  "start.missing_short": "Soubor nenalezen",

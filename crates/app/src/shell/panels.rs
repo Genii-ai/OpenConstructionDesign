@@ -151,7 +151,11 @@ impl EditorApp {
         // search in the middle, work-mode group at the right; the group never covers the search
         let left_end = ui.cursor().left();
         let mode = self.mode_text();
-        let fit = self.title_fit(ui, &mode, full, left_end);
+        // the Help icon takes the bar's right end; the work-mode group ends before it
+        let help_w = self.sh.theme.d().control + 4.0 + ddc_ui::theme::space::XS;
+        let mut bar = full;
+        bar.max.x -= help_w;
+        let fit = self.title_fit(ui, &mode, bar, left_end);
         let th = &self.sh.theme;
         if let Some(sr) = fit.search {
             let resp = ui.interact(sr, ui.id().with("search"), egui::Sense::click());
@@ -211,6 +215,13 @@ impl EditorApp {
             }
         }
         self.title_mode(ui, &mode, fit, left_end, fire);
+        let slot = egui::Rect::from_min_max(egui::pos2(bar.right() + ddc_ui::theme::space::XS, full.top()), full.max);
+        let at = egui::UiBuilder::new()
+            .max_rect(slot)
+            .layout(egui::Layout::left_to_right(egui::Align::Center));
+        if ui.scope_builder(at, |ui| self.icon_cmd(ui, "app.help", false, true)).inner {
+            fire.push("app.help".into());
+        }
     }
 
     /// The browser panel at `width` points, for the layout probe.

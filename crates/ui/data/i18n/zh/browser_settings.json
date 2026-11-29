@@ -68,7 +68,7 @@
  "start.tpl.metric": "公制",
  "start.tpl.imperial": "英制",
  "start.drop": "将文件拖放到此处",
- "start.drop_formats": ".ddc、.rvt、.rfa、IFC、IFC ZIP、.dwg、.dxf、PDF、XLSX",
+ "start.drop_formats": ".ddc、IFC、IFC ZIP、.dwg、.dxf、PDF、XLSX",
  "start.recent": "最近",
  "start.missing": "找不到文件：{path}",
  "start.missing_short": "找不到文件",

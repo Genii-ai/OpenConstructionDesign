@@ -1167,10 +1167,29 @@ fn a_door_pasted_into_another_project_finds_a_wall_there() {
 }
 
 fn tamper(text: &str, f: impl FnOnce(&mut serde_json::Value)) -> String {
-    let (head, body) = text.split_once('\n').unwrap();
+    let (head, body) = text.rsplit_once('\n').unwrap();
     let mut v: serde_json::Value = serde_json::from_str(body).unwrap();
     f(&mut v);
     format!("{head}\n{v}")
+}
+
+#[test]
+fn clipboard_text_starts_with_a_readable_line_and_still_parses() {
+    let (mut m, b) = base();
+    let w = m.add_wall(&wall(&b, b.l1, (0.0, 0.0), (8.0, 0.0))).unwrap();
+    let clip = m.clip_copy(&[("wall", w)]).unwrap();
+    let text = clip.to_text();
+    let first = text.lines().next().unwrap();
+    assert!(first.starts_with("DDC elements: 1 wall"), "{first}");
+    assert!(!first.contains('{'));
+    assert!(matches!(Clip::parse(&text).unwrap(), ClipText::Clip(_)));
+    assert!(Clip::from_text(&text).is_some());
+    let big = clip.marker_for("7-1");
+    assert_eq!(Clip::parse(&big).unwrap(), ClipText::Marker("7-1".to_string()));
+    let chat = Clip::chat_text(&text).unwrap();
+    assert!(chat.contains("1 wall") && chat.contains(&format!("wall:{w}")), "{chat}");
+    assert!(!chat.contains("DDC-CLIP") && !chat.contains('{'));
+    assert_eq!(Clip::chat_text("plain text"), None);
 }
 
 #[test]

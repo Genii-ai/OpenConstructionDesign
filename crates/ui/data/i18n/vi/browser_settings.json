@@ -68,7 +68,7 @@
  "start.tpl.metric": "Mét",
  "start.tpl.imperial": "Inch-foot",
  "start.drop": "Thả tệp vào đây",
- "start.drop_formats": "Định dạng: .ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": "Định dạng: .ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Gần đây",
  "start.missing": "Không tìm thấy tệp: {path}",
  "start.missing_short": "Không tìm thấy tệp",

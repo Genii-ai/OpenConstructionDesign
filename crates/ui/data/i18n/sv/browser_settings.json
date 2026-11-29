@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metriska",
  "start.tpl.imperial": "Imperiska",
  "start.drop": "Släpp en fil här",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, kalkylblad",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, kalkylblad",
  "start.recent": "Senaste",
  "start.missing": "Filen hittades inte: {path}",
  "start.missing_short": "Filen hittades inte",

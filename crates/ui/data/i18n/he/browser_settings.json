@@ -68,7 +68,7 @@
  "start.tpl.metric": "מטרי",
  "start.tpl.imperial": "אימפריאלי",
  "start.drop": "גרור קובץ לכאן",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, גיליון אלקטרוני",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, גיליון אלקטרוני",
  "start.recent": "אחרונים",
  "start.missing": "הקובץ לא נמצא: {path}",
  "start.missing_short": "הקובץ לא נמצא",

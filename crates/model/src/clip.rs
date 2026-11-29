@@ -19,6 +19,10 @@ mod mat;
 pub(crate) mod reg;
 
 const MARK: &str = "DDC-CLIP/1\n";
+/// A readable first line of the clipboard text: what was copied, before the payload.
+const HEAD: &str = "DDC elements: ";
+/// Element refs listed in a description before it ends in "...".
+const REFS_MAX: usize = 24;
 const GHOST_MAX: usize = 20_000;
 /// OS clipboard text longer than this is not parsed: parsing runs on the UI thread.
 pub const CLIP_TEXT_MAX: usize = 64 * 1024 * 1024;
@@ -862,7 +866,52 @@ impl Clip {
                 "members": i.members.iter().map(|m| json!([m.0, m.1, m.2])).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
         });
-        format!("{MARK}{body}")
+        format!("{}\n{MARK}{body}", self.describe())
+    }
+
+    /// One line for a person: counts per table and the plan size, e.g. `DDC elements: 3 wall, 1 door; 12.40 x 8.20 m`.
+    pub fn describe(&self) -> String {
+        let mut kinds: Vec<(&str, usize)> = Vec::new();
+        for (t, _) in &self.roots {
+            match kinds.iter_mut().find(|k| k.0 == t) {
+                Some(k) => k.1 += 1,
+                None => kinds.push((t, 1)),
+            }
+        }
+        let list = kinds.iter().map(|(t, n)| format!("{n} {t}")).collect::<Vec<_>>().join(", ");
+        let size = self
+            .bbox
+            .map(|b| format!("; {:.2} x {:.2} m", b.2 - b.0, b.3 - b.1))
+            .unwrap_or_default();
+        format!("{HEAD}{list}{size}")
+    }
+
+    /// The copied elements as refs a chat message can carry, e.g. `wall:3 solid:67`.
+    pub fn refs(&self) -> String {
+        let mut out: Vec<String> = self.roots.iter().take(REFS_MAX).map(|(t, i)| format!("{t}:{i}")).collect();
+        if self.roots.len() > REFS_MAX {
+            out.push("...".into());
+        }
+        out.join(" ")
+    }
+
+    /// What a pasted clipboard text means in a text field: its description and refs when it is
+    /// our clipboard text, `None` for anything else (the text is pasted as it is).
+    pub fn chat_text(s: &str) -> Option<String> {
+        match Self::parse(s).ok()? {
+            ClipText::Clip(c) => Some(format!("{} ({})", c.describe(), c.refs())),
+            ClipText::Marker(_) => Some(s.lines().next().filter(|l| l.starts_with(HEAD))?.to_string()),
+            ClipText::Foreign => None,
+        }
+    }
+
+    /// The text after the marker: the readable first line may stand before it.
+    fn payload(s: &str) -> Option<&str> {
+        let s = match s.strip_prefix(HEAD) {
+            Some(rest) => rest.split_once('\n')?.1,
+            None => s,
+        };
+        s.strip_prefix(MARK)
     }
 
     /// System clipboard text in place of the snapshot: another app instance cannot paste it.
@@ -870,14 +919,19 @@ impl Clip {
         format!("{MARK}#{tag}")
     }
 
+    /// As [`Clip::marker`], under the readable first line of this snapshot.
+    pub fn marker_for(&self, tag: &str) -> String {
+        format!("{}\n{}", self.describe(), Self::marker(tag))
+    }
+
     /// `None`: the text is not from our clipboard or is corrupted. For group definitions from the model itself.
     pub fn from_text(s: &str) -> Option<Clip> {
-        Self::parse_body(s.strip_prefix(MARK)?).ok()
+        Self::parse_body(Self::payload(s)?).ok()
     }
 
     /// Parses system clipboard text: foreign text is not an error, our corrupted text is.
     pub fn parse(s: &str) -> Result<ClipText, Error> {
-        let Some(body) = s.strip_prefix(MARK) else {
+        let Some(body) = Self::payload(s) else {
             return Ok(ClipText::Foreign);
         };
         if body.trim().is_empty() {

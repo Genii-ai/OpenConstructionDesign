@@ -163,7 +163,7 @@ fn publish(c: Arc<Clip>) {
         move || {
             let text = c.to_text();
             let text = if text.len() > OS_TEXT_MAX {
-                Clip::marker(&format!("{}{gen}", own_tag()))
+                c.marker_for(&format!("{}{gen}", own_tag()))
             } else {
                 text
             };

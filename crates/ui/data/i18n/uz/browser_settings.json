@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrik",
  "start.tpl.imperial": "Imperial",
  "start.drop": "Faylni shu yerga tashlang",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "So'nggilar",
  "start.missing": "Fayl topilmadi: {path}",
  "start.missing_short": "Fayl topilmadi",

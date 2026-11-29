@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrikus",
  "start.tpl.imperial": "Angolszász",
  "start.drop": "Húzzon ide egy fájlt",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, táblázat",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, táblázat",
  "start.recent": "Legutóbbiak",
  "start.missing": "A fájl nem található: {path}",
  "start.missing_short": "A fájl nem található",

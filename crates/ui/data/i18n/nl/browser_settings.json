@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrisch",
  "start.tpl.imperial": "Imperiaal",
  "start.drop": "Zet hier een bestand neer",
- "start.drop_formats": "Sleep hierheen: .ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": "Sleep hierheen: .ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Recente bestanden",
  "start.missing": "Bestand niet gevonden: {path}",
  "start.missing_short": "Bestand niet gevonden",

@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metriset",
  "start.tpl.imperial": "Imperiaaliset",
  "start.drop": "Pudota tiedosto tähän",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, taulukkolaskenta",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, taulukkolaskenta",
  "start.recent": "Viimeisimmät",
  "start.missing": "Tiedostoa ei löydy: {path}",
  "start.missing_short": "Tiedostoa ei löydy",

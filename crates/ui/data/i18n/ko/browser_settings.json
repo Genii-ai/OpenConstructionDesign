@@ -68,7 +68,7 @@
  "start.tpl.metric": "미터법",
  "start.tpl.imperial": "야드파운드법",
  "start.drop": "파일을 여기에 놓으세요",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "최근",
  "start.missing": "파일을 찾을 수 없음: {path}",
  "start.missing_short": "파일을 찾을 수 없음",

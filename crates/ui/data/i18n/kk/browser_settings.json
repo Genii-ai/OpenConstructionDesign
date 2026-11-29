@@ -68,7 +68,7 @@
  "start.tpl.metric": "Метрлік",
  "start.tpl.imperial": "Империялық",
  "start.drop": "Файлды осы жерге тастаңыз",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Соңғылар",
  "start.missing": "Файл табылмады: {path}",
  "start.missing_short": "Файл табылмады",

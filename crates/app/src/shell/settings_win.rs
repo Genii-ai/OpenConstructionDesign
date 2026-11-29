@@ -1089,12 +1089,16 @@ const BODIES: [Page; 11] = [
     about,
 ];
 
-/// The settings window's width on every page and its height cap: the workspace class, or 90 %
-/// of a smaller screen. A shorter page ends the window under its last row.
+/// Tallest settings window: pages are long lists, so the height follows the screen up to here.
+const WINDOW_H_MAX: f32 = 1000.0;
+
+/// The settings window's width on every page and its height cap: the workspace width, or 90 %
+/// of a smaller screen; the height is 90 % of the screen up to `WINDOW_H_MAX`. A shorter page
+/// ends the window under its last row.
 pub(crate) fn window_size(screen: Vec2) -> (f32, f32) {
-    use ddc_ui::theme::layout::{DIALOG_WORKSPACE, DIALOG_WORKSPACE_H};
+    use ddc_ui::theme::layout::DIALOG_WORKSPACE;
     let w = DIALOG_WORKSPACE.min(screen.x * 0.9);
-    let h = DIALOG_WORKSPACE_H.min(screen.y * 0.9);
+    let h = WINDOW_H_MAX.min(screen.y * 0.9);
     (w.max(320.0), h.max(240.0))
 }
 
@@ -1633,7 +1637,9 @@ mod tests {
     #[test]
     fn window_keeps_the_workspace_size_or_ninety_percent() {
         let (w, h) = window_size(Vec2::new(1920.0, 1080.0));
-        assert_eq!((w, h), (980.0, 640.0));
+        assert_eq!((w, h), (980.0, 972.0), "a 1080 screen shows most of a long page");
+        let (_, h) = window_size(Vec2::new(3840.0, 2160.0));
+        assert_eq!(h, WINDOW_H_MAX);
         let (w, h) = window_size(Vec2::new(900.0, 600.0));
         assert_eq!((w, h), (810.0, 540.0));
         assert_eq!(body_height(468.0, 100.0, 32.0), 336.0, "the head comes off the window");

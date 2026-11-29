@@ -68,7 +68,7 @@
  "start.tpl.metric": "Meetriline",
  "start.tpl.imperial": "Tolline",
  "start.drop": "Lohista fail siia",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, tabelarvutus",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, tabelarvutus",
  "start.recent": "Hiljuti",
  "start.missing": "Faili ei leitud: {path}",
  "start.missing_short": "Faili ei leitud",

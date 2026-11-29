@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metriko",
  "start.tpl.imperial": "Imperyal",
  "start.drop": "I-drop ang file dito",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Kamakailan",
  "start.missing": "Hindi makita ang file: {path}",
  "start.missing_short": "Hindi makita ang file",

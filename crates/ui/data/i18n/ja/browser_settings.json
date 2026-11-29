@@ -68,7 +68,7 @@
  "start.tpl.metric": "メートル法",
  "start.tpl.imperial": "インペリアル",
  "start.drop": "ここにファイルをドロップ",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "最近",
  "start.missing": "ファイルが見つかりません: {path}",
  "start.missing_short": "ファイルが見つかりません",

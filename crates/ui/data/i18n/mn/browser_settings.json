@@ -68,7 +68,7 @@
  "start.tpl.metric": "Метр",
  "start.tpl.imperial": "Империал",
  "start.drop": "Файлаа энд унагана уу",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Сүүлийн",
  "start.missing": "Файл олдсонгүй: {path}",
  "start.missing_short": "Файл олдсонгүй",

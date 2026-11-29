@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrički",
  "start.tpl.imperial": "Imperijalni",
  "start.drop": "Ispusti datoteku ovdje",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, proračunska tablica",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, proračunska tablica",
  "start.recent": "Nedavno",
  "start.missing": "Datoteka nije pronađena: {path}",
  "start.missing_short": "Datoteka nije pronađena",

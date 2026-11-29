@@ -68,7 +68,7 @@
  "start.tpl.metric": "मेट्रिक",
  "start.tpl.imperial": "इम्पीरियल",
  "start.drop": "यहाँ फ़ाइल छोड़ें",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "हाल के",
  "start.missing": "फ़ाइल नहीं मिली: {path}",
  "start.missing_short": "फ़ाइल नहीं मिली",

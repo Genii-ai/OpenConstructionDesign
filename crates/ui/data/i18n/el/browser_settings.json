@@ -68,7 +68,7 @@
  "start.tpl.metric": "Μετρικές",
  "start.tpl.imperial": "Αγγλοσαξονικές",
  "start.drop": "Αφήστε ένα αρχείο εδώ",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, λογιστικό φύλλο",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, λογιστικό φύλλο",
  "start.recent": "Πρόσφατα",
  "start.missing": "Το αρχείο δεν βρέθηκε: {path}",
  "start.missing_short": "Δεν βρέθηκε το αρχείο",

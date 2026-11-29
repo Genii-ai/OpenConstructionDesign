@@ -68,7 +68,7 @@
  "start.tpl.metric": "Метричен",
  "start.tpl.imperial": "Имперски",
  "start.drop": "Пуснете файл тук",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Скорошни",
  "start.missing": "Файлът не е намерен: {path}",
  "start.missing_short": "Файлът не е намерен",

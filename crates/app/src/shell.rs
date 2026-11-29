@@ -1408,11 +1408,7 @@ impl EditorApp {
             (
                 tile("mgr.import_cad"),
                 cat.t("welcome.import"),
-                if ddc_io::dxf::DWG_SUPPORTED {
-                    ".rvt .ifc .dwg .dxf .pdf .xlsx".to_string()
-                } else {
-                    ".rvt .ifc .dxf .pdf .xlsx".to_string()
-                },
+                import_formats(self.bridge_for(std::path::Path::new("a.rvt")).is_some(), ddc_io::dxf::DWG_SUPPORTED),
             ),
         ];
         let lead = cat.t("welcome.lead");
@@ -1801,12 +1797,41 @@ fn welcome_recent_row(ui: &egui::Ui, th: &Theme, r: egui::Rect, path: &str) {
     );
 }
 
+/// Formats the start screen's Import tile lists: `.rvt` only while a trusted bridge module can read it.
+pub(crate) fn import_formats(rvt: bool, dwg: bool) -> String {
+    let mut v = Vec::new();
+    if rvt {
+        v.push(".rvt");
+    }
+    v.push(".ifc");
+    if dwg {
+        v.push(".dwg");
+    }
+    v.extend([".dxf", ".pdf", ".xlsx"]);
+    v.join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn app() -> EditorApp {
         EditorApp::new(Editor::new_in_memory().unwrap(), None, "test".into())
+    }
+
+    /// The start screen promises .rvt only when a bridge module can read it, and its default
+    /// bridge list has none in a release.
+    #[test]
+    fn start_import_tile_lists_rvt_only_with_a_module() {
+        assert_eq!(import_formats(false, false), ".ifc .dxf .pdf .xlsx");
+        assert_eq!(import_formats(true, true), ".rvt .ifc .dwg .dxf .pdf .xlsx");
+        let mut a = app();
+        a.bridges.list.clear();
+        assert!(a.bridge_for(std::path::Path::new("a.rvt")).is_none());
+        for lang in ddc_ui::Lang::ALL {
+            let t = ddc_ui::Catalog::new(*lang).t("start.drop_formats");
+            assert!(!t.contains(".rvt") && !t.contains(".rfa"), "{lang:?}: {t}");
+        }
     }
 
     /// A model of scripted solids only (members, plates) is content: no welcome card over it.

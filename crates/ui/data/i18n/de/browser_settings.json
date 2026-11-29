@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrisch",
  "start.tpl.imperial": "Imperial",
  "start.drop": "Datei hier ablegen",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC-ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC-ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Zuletzt verwendet",
  "start.missing": "Datei nicht gefunden: {path}",
  "start.missing_short": "Datei nicht gefunden",

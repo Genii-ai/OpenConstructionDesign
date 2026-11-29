@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrisk",
  "start.tpl.imperial": "Imperisk",
  "start.drop": "Slipp en fil her",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Nylige",
  "start.missing": "Fant ikke filen: {path}",
  "start.missing_short": "Fant ikke filen",

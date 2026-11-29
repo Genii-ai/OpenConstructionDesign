@@ -68,7 +68,7 @@
  "start.tpl.metric": "เมตริก",
  "start.tpl.imperial": "อิมพีเรียล",
  "start.drop": "วางไฟล์ที่นี่",
- "start.drop_formats": "ไฟล์ที่รองรับ: .ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": "ไฟล์ที่รองรับ: .ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "ล่าสุด",
  "start.missing": "ไม่พบไฟล์: {path}",
  "start.missing_short": "ไม่พบไฟล์",

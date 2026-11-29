@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metric",
  "start.tpl.imperial": "Imperial",
  "start.drop": "Trage un fișier aici",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, foaie de calcul",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, foaie de calcul",
  "start.recent": "Recente",
  "start.missing": "Fișier negăsit: {path}",
  "start.missing_short": "Fișier negăsit",

@@ -68,7 +68,7 @@
  "start.tpl.metric": "Metrik",
  "start.tpl.imperial": "Emperyal",
  "start.drop": "Dosyayı buraya bırakın",
- "start.drop_formats": ".ddc, .rvt, .rfa, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
+ "start.drop_formats": ".ddc, IFC, IFC ZIP, .dwg, .dxf, PDF, XLSX",
  "start.recent": "Son kullanılanlar",
  "start.missing": "Dosya bulunamadı: {path}",
  "start.missing_short": "Dosya bulunamadı",
