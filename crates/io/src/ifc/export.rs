@@ -2889,7 +2889,8 @@ mod tests {
 
     #[test]
     fn door_and_window_fill_openings() {
-        let t = export_ifc(&door_window_model()).unwrap();
+        let m = door_window_model();
+        let t = export_ifc(&m).unwrap();
         assert_eq!(count(&t, "IFCWALL"), 2);
         assert_eq!(count(&t, "IFCDOOR"), 1);
         assert_eq!(count(&t, "IFCWINDOW"), 1);
@@ -2937,7 +2938,7 @@ mod tests {
             |l| l.contains("IFCRELCONTAINEDINSPATIALSTRUCTURE") && l.matches('#').count() == 6
         ));
         check_step(&t).unwrap();
-        assert_eq!(t, export_ifc(&door_window_model()).unwrap());
+        assert_eq!(t, export_ifc(&m).unwrap());
     }
 
     fn top_level_args(s: &str) -> usize {
@@ -2991,7 +2992,8 @@ mod tests {
 
     #[test]
     fn deterministic() {
-        assert_eq!(export_ifc(&model()).unwrap(), export_ifc(&model()).unwrap());
+        let m = model();
+        assert_eq!(export_ifc(&m).unwrap(), export_ifc(&m).unwrap());
     }
 
     #[test]

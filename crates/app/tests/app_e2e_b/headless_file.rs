@@ -128,6 +128,35 @@ fn headless_ifc_fixture_report_counts() {
 }
 
 #[test]
+fn headless_ifc_import_losses_are_warnings() {
+    let text = std::fs::read_to_string(ifc_fixture()).unwrap();
+    // a product with a placement but no body: it cannot be read and must not vanish silently
+    let at = text.find("=IFCLOCALPLACEMENT(").unwrap();
+    let pl = &text[text[..at].rfind('#').unwrap()..at];
+    let lost = format!(
+        "#999999=IFCBUILDINGELEMENTPROXY('3vB2YO$MX4xv5uCqZZG05x',$,'Lost',$,$,{pl},$,$,$);
+ENDSEC;"
+    );
+    let text = text.replacen("ENDSEC;
+END-ISO", &format!("{lost}
+END-ISO"), 1);
+    assert!(text.contains("#999999="), "fixture layout changed");
+    let ifc = temp_file("headless_lost.ifc");
+    std::fs::write(&ifc, text).unwrap();
+    let out = temp_file("headless_lost.json");
+    let a = hf::parse(&argv(&["--file", ifc.to_str().unwrap(), "--report-json", out.to_str().unwrap()]))
+        .unwrap()
+        .unwrap();
+    let (code, r) = report_of(&a);
+    assert_eq!(code, 0, "{r}");
+    let w = r["warnings"].as_array().unwrap();
+    assert!(
+        w.iter().any(|x| x["class"] == "IFCBUILDINGELEMENTPROXY" && x["count"] == 1),
+        "the lost class is not reported: {w:?}"
+    );
+}
+
+#[test]
 fn headless_missing_file_exit_code() {
     let out = temp_file("headless_missing.json");
     let a = hf::parse(&argv(&[

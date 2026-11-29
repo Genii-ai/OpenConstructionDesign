@@ -381,12 +381,16 @@ fn stored_underlays(dr: &mut Drawings, ed: &Editor) -> Result<Value, String> {
     Ok(underlay_json(&dr.list, names.join(", ")))
 }
 
-fn import_ifc(ed: &mut Editor, path: &Path) -> Result<(), String> {
+/// Imports the file; returns the import's losses and file problems as report warnings.
+fn import_ifc(ed: &mut Editor, path: &Path) -> Result<Vec<Value>, String> {
     let p = path.to_path_buf();
     let seeded = ed.level;
+    let got = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let slot = got.clone();
     ed.run_op(OpFn(std::sync::Arc::new(move |m: &mut Model| {
-        ddc_io::ifc::import_ifc_path(m, &p)
+        let r = ddc_io::ifc::import_ifc_path(m, &p)
             .map_err(|e| ddc_model::Error::Invalid(e.to_string()))?;
+        *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
         // the file's own storeys replace the default one, as when opened in the window
         crate::open::build::tidy(m, seeded);
         Ok(())
@@ -395,7 +399,17 @@ fn import_ifc(ed: &mut Editor, path: &Path) -> Result<(), String> {
     if let Some(l) = crate::editor::imported_level(&ed.model) {
         ed.level = l;
     }
-    Ok(())
+    let rep = got.lock().unwrap_or_else(|e| e.into_inner()).take();
+    Ok(rep.map_or(vec![], |r| ifc_warnings(&r)))
+}
+
+/// Every product not read as its own class (class, count, how) and every file problem.
+fn ifc_warnings(r: &ddc_io::ifc::ImportReport) -> Vec<Value> {
+    r.not_native()
+        .into_iter()
+        .map(|(class, count, why)| json!({ "class": class, "count": count, "problem": why }))
+        .chain(r.warnings.iter().map(|w| json!({ "problem": w })))
+        .collect()
 }
 
 fn import_rvt(ed: &mut Editor, path: &Path) -> Result<(), String> {
@@ -706,9 +720,10 @@ fn execute(
     let mut ed = Editor::new_in_memory().map_err(|x| x.to_string())?;
     let mut dr = Drawings::new();
     let mut underlay = Value::Null;
+    let mut import_warnings = vec![];
     let t = Instant::now();
     match kind {
-        "ifc" => import_ifc(&mut ed, &a.file)?,
+        "ifc" => import_warnings = import_ifc(&mut ed, &a.file)?,
         "rvt" => import_rvt(&mut ed, &a.file)?,
         "mesh" => {
             let (set, notes) = ddc_io::meshx::read_file(&a.file, None)?;
@@ -743,13 +758,14 @@ fn execute(
     }
     rep.insert("underlay".into(), underlay);
     // findings of the model check are reported, never fatal: the imported model is still usable
-    let warnings: Vec<Value> = ed
-        .model
-        .check_integrity()
-        .map_err(|x| x.to_string())?
-        .into_iter()
-        .map(|i| json!({ "table": i.table, "id": i.id, "problem": i.problem }))
-        .collect();
+    let mut warnings = import_warnings;
+    warnings.extend(
+        ed.model
+            .check_integrity()
+            .map_err(|x| x.to_string())?
+            .into_iter()
+            .map(|i| json!({ "table": i.table, "id": i.id, "problem": i.problem })),
+    );
     rep.insert("warnings".into(), Value::Array(warnings));
     if let Some(book) = &a.import_xlsx {
         import_book(&mut ed, book, a.xlsx_delete_missing, rep)?;

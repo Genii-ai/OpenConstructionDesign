@@ -85,6 +85,12 @@ fn ifc_source(source: &str) -> bool {
     source == "ifc" || source.starts_with("ifc:") || source.starts_with("ifc|")
 }
 
+/// `uid:<meta.project_uid>`, or empty when the model has no tag.
+fn project_tag(model: &Model) -> String {
+    let t = super::post::project_salt(model);
+    if t.is_empty() { t } else { format!("uid:{t}") }
+}
+
 /// Candidate GlobalId of one `ext_ref` row, with its rank (0 = main project, lower is better).
 fn candidate(source: &str, guid: &str, main: &str) -> Option<(u8, String)> {
     if ifc_source(source) {
@@ -200,7 +206,12 @@ impl Guids {
             owner,
             reserved,
             project,
-            seed: main.to_string(),
+            // never-imported models: the project tag keeps ids of different models apart
+            seed: if main.is_empty() {
+                project_tag(model)
+            } else {
+                main.to_string()
+            },
             done: HashMap::new(),
             used: HashSet::new(),
             warnings: vec![],

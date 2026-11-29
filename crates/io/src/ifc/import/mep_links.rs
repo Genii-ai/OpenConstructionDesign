@@ -544,13 +544,12 @@ mod tests {
 
     #[test]
     fn a_changed_run_is_updated_in_place() {
-        let m = two_runs();
-        let text = export_ifc(&m).unwrap();
+        let mut src = two_runs();
+        let text = export_ifc(&src).unwrap();
         let mut m2 = Model::open(":memory:").unwrap();
         import_ifc(&mut m2, text.as_bytes()).unwrap();
         let id = m2.mep_runs(None).unwrap()[0];
         // the file changes (the model here stays as imported): the run follows the file
-        let mut src = two_runs();
         let sid = src.mep_runs(None).unwrap()[0];
         let mut spec = src.mep_run(sid).unwrap();
         spec.points[0].2 = 3.1;
