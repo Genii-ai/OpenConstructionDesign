@@ -908,6 +908,11 @@ def gfx_balanced(g):
     return gauge(g, 90)
 
 
+@icon("gfx-lite", "Gfx lite")
+def gfx_lite(g):
+    return gauge(g, 60)
+
+
 @icon("gfx-quality", "Gfx quality")
 def gfx_quality(g):
     return gauge(g, 150)

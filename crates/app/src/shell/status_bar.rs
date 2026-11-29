@@ -353,7 +353,7 @@ fn perf_icon(l: PerfLevel) -> &'static str {
     match l {
         PerfLevel::Auto => "gfx-auto",
         PerfLevel::Speed => "gfx-speed",
-        PerfLevel::Lite => "gfx-balanced",
+        PerfLevel::Lite => "gfx-lite",
         PerfLevel::Balanced => "gfx-balanced",
         PerfLevel::Quality => "gfx-quality",
     }

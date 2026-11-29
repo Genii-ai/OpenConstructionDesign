@@ -104,7 +104,7 @@ for role, names in {
                "settings units theme language keyboard project-info params project-params schedules "
                "properties library browser types layers phases design-options object-styles "
                "template find query goto hud perf-stats record script filter group ungroup hide "
-               "isolate reveal lock pin unpin setup gen-rules gfx-auto gfx-balanced gfx-quality "
+               "isolate reveal lock pin unpin setup gen-rules gfx-auto gfx-balanced gfx-lite gfx-quality "
                "gfx-speed snaps snap-3d ortho parallel projection walk zoom-fit zoom-sel "
                "palette help reference whats-new where-is tutorial globe level-info eyedropper "
                "slab footing-all raft",

@@ -64,7 +64,7 @@
  },
  {
   "id": "view.gfx_lite",
-  "icon": "gfx-balanced",
+  "icon": "gfx-lite",
   "mnemonic": null,
   "shortcuts": [
    "Ctrl+Alt+Shift+5"
