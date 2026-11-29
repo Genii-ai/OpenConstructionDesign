@@ -245,6 +245,15 @@ fn mesh_positions(m: &ddc_geom::mesh::Mesh) -> Vec<[f32; 3]> {
 }
 
 /// Model row of a provider's body. Roofs, stairs and railings have no editor selection.
+/// The scene category, except that structural providers (ramps, foundations, ...) that the
+/// scene lumps together as "other" are named by the element they draw.
+fn export_category(ed: &Editor, m: &SceneMesh) -> &'static str {
+    match mesh_category(ed, m) {
+        "other" => ed.sel_of_element(m.element).map_or("other", |s| crate::selection::category(ed, s)),
+        c => c,
+    }
+}
+
 fn part_ref(t: Target) -> Option<(&'static str, i64)> {
     match t.cat {
         Cat::Roof => Some(("roof", t.id)),
@@ -263,10 +272,16 @@ fn part_ref(t: Target) -> Option<(&'static str, i64)> {
     }
 }
 
-fn part_category(t: Target, at: Option<(&'static str, i64)>) -> &'static str {
+/// The scene's coarse key, except that bodies it cannot name (structural kinds, components)
+/// carry the category of the element they draw.
+fn part_category(ed: &Editor, t: Target, at: Option<(&'static str, i64)>) -> &'static str {
+    let named = || t.sel().map(|s| crate::selection::category(ed, s)).filter(|c| *c != "other");
     match t.cat {
-        Cat::Ext(_) => at.map_or("other", |a| a.0),
-        c => c.key(),
+        Cat::Ext(_) => named().or(at.map(|a| a.0)).unwrap_or("other"),
+        c => match c.key() {
+            "other" => named().unwrap_or("other"),
+            k => k,
+        },
     }
 }
 
@@ -336,7 +351,7 @@ fn build_all(ed: &mut Editor, name: &str) -> Result<Export, String> {
                 m.tag
             };
             let o = Owner {
-                cat: mesh_category(ed, m),
+                cat: export_category(ed, m),
                 at: sel.and_then(sel_ref),
                 level: Some(lname.as_str()),
             };
@@ -357,7 +372,7 @@ fn build_all(ed: &mut Editor, name: &str) -> Result<Export, String> {
             }
             let at = part_ref(p.target);
             let o = Owner {
-                cat: part_category(p.target, at),
+                cat: part_category(ed, p.target, at),
                 at,
                 level: (!is_loose).then_some(lname.as_str()),
             };
@@ -440,7 +455,7 @@ fn build_all(ed: &mut Editor, name: &str) -> Result<Export, String> {
         .into_iter()
         .map(|r| (r.id, r))
         .collect();
-    let cat = crate::view3d::sel_category(ed, Sel::Comp(0));
+    let cat = crate::selection::category(ed, Sel::Comp(0));
     let mut by: Vec<Vec<([f32; 16], Value)>> = vec![vec![]; cs.meshes.len()];
     for i in &cs.instances {
         let r = i.matrix();
@@ -680,7 +695,7 @@ mod tests {
         let place = c.matrix.unwrap();
         assert!((place[12] - 1.0).abs() < 1e-3 && (place[14] - 3.0).abs() < 1e-3);
         // furniture is not MEP
-        assert_eq!(g.materials[g.meshes[c.mesh].material].name, "other");
+        assert_eq!(g.materials[g.meshes[c.mesh].material].name, "comp");
 
         assert_eq!((ed.level, ed.revision, ed.elevation), (level, rev, elev));
     }
@@ -708,5 +723,151 @@ mod tests {
         assert!(g.materials[glass].roughness < 0.2);
         assert_eq!(g.materials[wall].ior, None);
         assert!(g.materials[wall].roughness > 0.5);
+    }
+
+    /// One element of every selection category goes into a model; each category must come out
+    /// of the export as a node. A category the export cannot carry is named in the failure.
+    #[test]
+    fn every_selection_category_reaches_the_glb() {
+        use ddc_model::{Form, MassSpec, RampSpec, SepSpec, ShaftSpec, ZoneSpec};
+        let e = |e: ddc_model::Error| e.to_string();
+        let mut ed = Editor::new_in_memory().unwrap();
+        ed.replace_model(crate::help::sample::build(false).unwrap()).unwrap();
+        let levels = ed.model.level_list().unwrap();
+        let (l1, l2) = (levels[0].0, levels[1].0);
+        let first = |ed: &Editor, table: &str| -> i64 {
+            ed.model.sql().query_row(&format!("SELECT min(id) FROM {table}"), [], |r| r.get(0)).unwrap()
+        };
+        // providers are registered by the app at start-up
+        crate::edit3d::struct3d::register();
+        crate::edit3d::ramp3d::register();
+        let room = first(&ed, "room");
+        let wall = first(&ed, "wall");
+        let m = &mut ed.model;
+        m.add_ramp(&RampSpec::new(l1, Some(l2), vec![(1.0, 1.0), (1.0, 9.0)])).map_err(e).unwrap();
+        m.add_shaft(&ShaftSpec {
+            level: l1,
+            top_level: l2,
+            base_offset: 0.0,
+            top_offset: 0.0,
+            ring: vec![(1.0, 1.0), (2.0, 1.0), (2.0, 2.0), (1.0, 2.0)],
+        })
+        .map_err(e)
+        .unwrap();
+        m.add_mass(&MassSpec {
+            level: l1,
+            name: "m".into(),
+            void: false,
+            inplace: false,
+            form: Form::Cuboid { lo: (20.0, 0.0, 0.0), hi: (22.0, 2.0, 2.0) },
+        })
+        .map_err(e)
+        .unwrap();
+        m.add_footing(&ddc_model::FootingSpec {
+            level: l1,
+            column: None,
+            at: (-4.0, -4.0),
+            rotation: 0.0,
+            round: false,
+            steps: vec![ddc_geom::footing::Step { w: 1.5, l: 1.5, h: 0.4 }],
+            top_offset: 0.0,
+            material: "Concrete".into(),
+        })
+        .map_err(e)
+        .unwrap();
+        m.add_room_sep(&SepSpec { level: l1, a: (0.5, 0.5), b: (3.0, 0.5) }).map_err(e).unwrap();
+        m.add_zone(&ZoneSpec { name: "z".into(), rooms: vec![room] }).map_err(e).unwrap();
+        m.add_ref_plane("rp", (0.0, -3.0), (5.0, -3.0)).map_err(e).unwrap();
+        m.add_opening(
+            wall,
+            &ddc_model::OpeningSpec { along: 3.0, width: 0.4, sill: 1.0, height: 0.4, kind: "void".into() },
+        )
+        .map_err(e)
+        .unwrap();
+        let tri = ddc_geom::mesh::Mesh {
+            positions: vec![
+                ddc_geom::v3(30.0, 0.0, 0.0),
+                ddc_geom::v3(31.0, 0.0, 0.0),
+                ddc_geom::v3(30.0, 1.0, 0.0),
+            ],
+            triangles: vec![[0, 1, 2]],
+            face_of: vec![0],
+        };
+        let (pos, idx) = ddc_model::mesh_blobs(&tri);
+        m.sql()
+            .execute(
+                "INSERT INTO mesh(level,category,name,positions,indices) VALUES (?1,'imported','tri',?2,?3)",
+                rusqlite::params![l1, pos, idx],
+            )
+            .unwrap();
+        let fam = ed.model.load_library_family("Table").unwrap();
+        let ctype = ed.model.comp_types(fam).unwrap()[0].0;
+        ed.model.add_component(&CompSpec::at(l1, ctype, 6.0, 6.0)).unwrap();
+        ed.level = l1;
+        ed.reload().unwrap();
+        crate::mep3d::demo(&mut ed).unwrap();
+        let g = build(&mut ed, "all").unwrap().gltf;
+        let nodes: std::collections::BTreeMap<(String, i64), String> = g
+            .nodes
+            .iter()
+            .filter_map(|n| {
+                let d = &n.extras["ddc"];
+                Some(((d["table"].as_str()?.to_string(), d["id"].as_i64()?), d["category"].as_str()?.to_string()))
+            })
+            .collect();
+        // category -> (table, kind): the element added above, found by its table
+        let tables: [(&str, &str, Option<&str>); 20] = [
+            ("wall", "wall", None),
+            ("door", "opening", Some("door")),
+            ("window", "opening", Some("window")),
+            ("opening", "opening", Some("void")),
+            ("curtain", "curtain_wall", None),
+            ("floor", "slab", None),
+            ("room", "room", None),
+            ("imported", "mesh", None),
+            ("column", "col", None),
+            ("beam", "beam", None),
+            ("ceiling", "ceiling", None),
+            ("mass", "mass", None),
+            ("mep", "mep_run", None),
+            ("comp", "comp", None),
+            ("structure", "iso_footing", None),
+            ("ramp", "ramp", None),
+            ("roof", "roof", None),
+            ("stair", "stair", None),
+            ("railing", "railing", None),
+            ("shaft", "shaft", None),
+        ];
+        // drawn on the plan only: a note, a dividing line, a zone outline, a grid line and a
+        // reference plane have no body, so there is nothing for a mesh export to carry;
+        // and a void opening is a hole in its wall: the wall's body already shows it
+        let flat = ["anno", "room_sep", "zone", "grid", "ref_plane", "opening"];
+        let mut lost = vec![];
+        for c in crate::selection::CATEGORIES {
+            if flat.contains(&c) {
+                continue;
+            }
+            let Some((_, table, kind)) = tables.iter().find(|t| t.0 == c) else {
+                lost.push(format!("{c}: no table in the test"));
+                continue;
+            };
+            let q = match kind {
+                Some(k) => format!("SELECT min(id) FROM {table} WHERE kind='{k}'"),
+                None => format!("SELECT min(id) FROM {table}"),
+            };
+            let id: Option<i64> = ed.model.sql().query_row(&q, [], |r| r.get(0)).unwrap_or(None);
+            match id {
+                None => lost.push(format!("{c}: the test model has no {table} element")),
+                Some(id) => match nodes.get(&(table.to_string(), id)) {
+                    None => lost.push(format!("{c}: {table} {id} has no node")),
+                    // ramps and foundations once came out as "other"
+                    Some(got) if ["ramp", "structure", "comp"].contains(&c) && got != c => {
+                        lost.push(format!("{c}: {table} {id} is exported as {got}"))
+                    }
+                    _ => {}
+                },
+            }
+        }
+        assert!(lost.is_empty(), "categories that did not reach the glb: {lost:?}; nodes: {nodes:?}");
     }
 }

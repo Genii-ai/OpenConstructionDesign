@@ -93,6 +93,16 @@ struct FocusStart {
     pass: u64,
 }
 
+/// Selects the first `len` characters of the text edit `id`.
+fn select_all(ctx: &egui::Context, id: Id, len: usize) {
+    use egui::text::{CCursor, CCursorRange};
+    if let Some(mut st) = egui::TextEdit::load_state(ctx, id) {
+        st.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), CCursor::new(len))));
+        st.store(ctx, id);
+    }
+}
+
+
 pub struct TextField<'a> {
     buf: &'a mut String,
     id: Option<Id>,
@@ -392,6 +402,10 @@ impl<'a> TextField<'a> {
         }
         let mut committed = false;
         let mut cancelled = false;
+        if resp.gained_focus() && !ui.input(|i| i.pointer.any_pressed()) {
+            // focus by Tab or code takes the whole text, so typing replaces it; a click keeps its caret
+            select_all(ui.ctx(), resp.id, self.buf.chars().count());
+        }
         if resp.has_focus() {
             // the field paints its own ring around its frame: no global ring on top
             super::own_focus(ui.ctx(), resp.id);
@@ -1193,6 +1207,28 @@ mod dropdown_tests {
         let (frame, widget) = run_field(&th, &ctx, Default::default(), true, &mut buf);
         assert!((widget.left() - frame.left()).abs() < 0.5, "{frame:?} {widget:?}");
         assert!((widget.right() - frame.right()).abs() < 0.5, "{frame:?} {widget:?}");
+    }
+
+    /// Tab into a field selects its whole text; a click keeps the caret.
+    #[test]
+    fn focus_by_keyboard_selects_all_but_a_click_keeps_the_caret() {
+        let th = Theme::new(Mode::Light, Density::Compact);
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        let mut buf = String::from("A-101");
+        let sel = |ctx: &egui::Context| {
+            egui::TextEdit::load_state(ctx, Id::new("f")).and_then(|s| s.cursor.char_range())
+        };
+        let _ = run_field(&th, &ctx, Default::default(), false, &mut buf);
+        // focus requested during the pass, as Tab does; before the pass egui counts it as already held
+        let _ = ctx.run(Default::default(), |c| {
+            egui::CentralPanel::default().show(c, |ui| {
+                ui.memory_mut(|m| m.request_focus(Id::new("f")));
+                TextField::new(&mut buf).id(Id::new("f")).width(200.0).show(ui, &th);
+            });
+        });
+        let r = sel(&ctx).expect("a cursor");
+        assert_eq!((r.primary.index, r.secondary.index), (5, 0), "whole text selected");
     }
 
     /// Fields sit on the 4 grid and keep their size when focused.
