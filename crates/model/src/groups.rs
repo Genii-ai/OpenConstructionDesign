@@ -270,6 +270,7 @@ pub(crate) fn after_op(db: &Connection, mut inv: Inv) -> Result<Inv, Error> {
     for id in empty {
         inv = inv.restore(db, "group_member", "inst", id)?;
         inv = inv.restore(db, "group_inst", "id", id)?;
+        inv = drop_values(db, id, inv)?;
         db.execute("DELETE FROM group_member WHERE inst=?1", [id])?;
         db.execute("DELETE FROM group_inst WHERE id=?1", [id])?;
     }
@@ -469,6 +470,18 @@ fn turn_instance(db: &Connection, s: &mut Snapshots, inst: i64, xf: &Xf) -> Resu
         .map(|m| (m.0, m.1))
         .collect();
     crate::modify::turn_members(db, s, &ms, xf)
+}
+
+/// Parameter values of an instance go with it (undo brings them back).
+fn drop_values(db: &Connection, inst: i64, inv: Inv) -> Result<Inv, Error> {
+    let inv = inv.restore_where(
+        db,
+        "pparam_val",
+        "kind='group_inst' AND ref=?1",
+        &[Value::Integer(inst)],
+    )?;
+    db.execute("DELETE FROM pparam_val WHERE kind='group_inst' AND ref=?1", [inst])?;
+    Ok(inv)
 }
 
 fn members_of(db: &Connection, inst: i64) -> Result<Vec<(String, i64, i64)>, Error> {
@@ -749,6 +762,7 @@ impl Model {
             let inv = Inv::default()
                 .restore(db, "group_inst", "id", inst)?
                 .restore(db, "group_member", "inst", inst)?;
+            let inv = drop_values(db, inst, inv)?;
             db.execute("DELETE FROM group_member WHERE inst=?1", [inst])?;
             db.execute("DELETE FROM group_inst WHERE id=?1", [inst])?;
             Ok(((), inst, inv))

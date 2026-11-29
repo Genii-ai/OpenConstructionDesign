@@ -1873,3 +1873,48 @@ fn pasted_turned_instance_stays_turned_and_follows() {
     let v = lin(0.7, true, (0.0, 1.0));
     near3(col_xy(&m, pasted, 1), (before.0 + v.0, before.1 + v.1), "pasted follows");
 }
+
+#[test]
+fn group_instance_takes_parameters_and_loses_them_with_the_instance() {
+    use ddc_model::{PVal, ParamSet, ParamSpec, ParamType};
+    let (mut m, b) = base();
+    let (g, first) = flat(&mut m, &b);
+    let second = m.group_place(g, b.l1, 0.0, 30.0).unwrap();
+    let pid = m
+        .add_param(&ParamSpec {
+            name: "Unit number".into(),
+            ptype: ParamType::Text,
+            per_type: false,
+            unit: String::new(),
+            group: String::new(),
+            guid: None,
+            categories: vec!["group".into()],
+        })
+        .unwrap();
+    let set = |id: i64, v: &str| ParamSet {
+        param: pid,
+        kind: "group_inst".into(),
+        id,
+        value: Some(PVal::Text(v.into())),
+    };
+    m.set_param_values(&[set(first, "A1"), set(second, "A2")]).unwrap();
+    // a member element is not a group: the parameter is refused there
+    let w = member(&m, first, "wall")[0];
+    let on_wall = ParamSet { kind: "wall".into(), id: w, ..set(first, "x") };
+    assert!(m.set_param_values(&[on_wall]).is_err());
+    // values stay with their instance across a definition edit
+    let c = member(&m, first, "col")[0];
+    m.move_elements(&[Target::Column(c)], (1.0, 0.0)).unwrap();
+    m.group_finish_edit(first, &[], &[]).unwrap();
+    let val = |m: &Model, id: i64| m.param_value(pid, "group_inst", id).unwrap();
+    assert_eq!(val(&m, first), Some(PVal::Text("A1".into())));
+    assert_eq!(val(&m, second), Some(PVal::Text("A2".into())));
+    // ungrouping takes the value along, undo brings it back
+    let h = content_hash(&m);
+    m.group_ungroup(second).unwrap();
+    assert_eq!(val(&m, second), None);
+    clean(&m);
+    m.undo().unwrap();
+    assert_eq!(val(&m, second), Some(PVal::Text("A2".into())));
+    assert_eq!(h, content_hash(&m));
+}
