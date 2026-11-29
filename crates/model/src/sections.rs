@@ -307,7 +307,34 @@ pub fn compass_elevations_around(bb: [f64; 4], margin: f64) -> Vec<SectionSpec> 
         .collect()
 }
 
+/// Bodies drawn from their own geometry in a view: walls and slabs cut by joints (per layer) and
+/// structural members, roofs, forms.
+struct ViewBodies {
+    parts: Vec<(&'static str, i64, Vec<(i64, ddc_geom::csg::Body)>)>,
+    structural: Vec<(&'static str, i64, ddc_geom::mesh::Mesh)>,
+}
+
 impl Model {
+    fn view_bodies(&self) -> Result<ViewBodies, Error> {
+        let mut parts = vec![];
+        for (k, id) in self.cut_elements()? {
+            if k != "wall" && k != "slab" {
+                continue;
+            }
+            let table: &'static str = if k == "wall" { "wall" } else { "slab" };
+            // the uncut prisms stay when the cut cannot be built
+            if let Ok(p) = self.joined_parts(table, id) {
+                parts.push((table, id, p));
+            }
+        }
+        let structural = self
+            .struct_bodies(None)?
+            .into_iter()
+            .map(|(kind, id, mesh, _)| (if kind == "column" { "col" } else { kind }, id, mesh))
+            .collect();
+        Ok(ViewBodies { parts, structural })
+    }
+
     /// Full plan extent: the outlines of all scene solids (wall thickness, arcs, slabs, mullions).
     pub fn plan_bbox(&self) -> Result<Option<[f64; 4]>, Error> {
         let sc = self.scene()?;
@@ -351,15 +378,13 @@ impl Model {
         depth: f64,
         is_cut: bool,
         grow: &mut dyn FnMut(V2),
+        pre: ViewBodies,
+        occ: &ddc_geom::section::Occluders,
     ) -> Result<(), Error> {
-        let cut: Vec<(String, i64)> = self
-            .cut_elements()?
-            .into_iter()
-            .filter(|c| c.0 == "wall" || c.0 == "slab")
-            .collect();
+        let ViewBodies { parts: cut_parts, structural } = pre;
         let mut bodies: Vec<(&'static str, i64, String, ddc_geom::csg::Body)> = vec![];
-        for (k, id) in &cut {
-            let table: &'static str = if k == "wall" { "wall" } else { "slab" };
+        for (table, id, parts) in cut_parts {
+            let id = &id;
             let fallback = prims
                 .iter()
                 .find_map(|p| match p {
@@ -383,10 +408,6 @@ impl Model {
                 .prepare(sql)?
                 .query_map([*id], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<Result<_, _>>()?;
-            let Ok(parts) = self.joined_parts(table, *id) else {
-                // the uncut prisms stay when the cut cannot be built
-                continue;
-            };
             prims.retain(|p| match p {
                 ViewPrim::SectionCut {
                     table: t, element, ..
@@ -404,11 +425,7 @@ impl Model {
                 bodies.push((table, *id, mat, b));
             }
         }
-        for (kind, id, mesh, _) in self.struct_bodies(None)? {
-            let table: &'static str = match kind {
-                "column" => "col",
-                k => k,
-            };
+        for (table, id, mesh) in structural {
             let mat = if table == "mass" { "mass" } else { "concrete" };
             bodies.push((
                 table,
@@ -455,15 +472,17 @@ impl Model {
                     continue;
                 }
                 let (pa, pb) = (to(p), to(q));
-                grow(pa);
-                grow(pb);
-                prims.push(ViewPrim::Edge {
-                    table,
-                    element: id,
-                    class,
-                    a: (pa.x, pa.y),
-                    b: (pb.x, pb.y),
-                });
+                for (x, y) in occ.visible(pa, pb, wp, wq) {
+                    grow(x);
+                    grow(y);
+                    prims.push(ViewPrim::Edge {
+                        table,
+                        element: id,
+                        class,
+                        a: (x.x, x.y),
+                        b: (y.x, y.y),
+                    });
+                }
             }
         }
         Ok(())
@@ -498,13 +517,26 @@ impl Model {
         let (a, b) = (v2(spec.a.0, spec.a.1), v2(spec.b.0, spec.b.1));
         let u = (b - a) * (1.0 / (b - a).len());
         let is_cut = spec.kind == ViewKind::Section;
+        let stairs = self.stair_bodies()?;
+        let plants = self.plant_bodies().unwrap_or_default();
+        let stored = crate::mesh_edit::stored_meshes(&self.db)?;
+        let vb = self.view_bodies()?;
+        // faces of every body hide the edges of the others (the prisms bring their own)
+        let mut tris: Vec<[ddc_geom::V3; 3]> = vec![];
+        let mut add = |m: &ddc_geom::mesh::Mesh| {
+            tris.extend(m.triangles.iter().map(|t| t.map(|i| m.positions[i as usize])))
+        };
+        stored.iter().for_each(|(_, m)| add(m));
+        stairs.iter().chain(&plants).for_each(|b| add(&b.3));
+        vb.structural.iter().for_each(|b| add(&b.2));
+        vb.parts.iter().flat_map(|p| &p.2).for_each(|(_, b)| add(&b.to_mesh()));
         let fr = Frame {
             o: a,
             u,
             far: spec.far_clip.then_some(spec.depth),
             cut: is_cut,
         };
-        let out = section::section_with_arcs(&sc.prisms, &sc.arcs, &fr);
+        let out = section::section_occ(&sc.prisms, &sc.arcs, &tris, &fr);
         if ddc_geom::cancel::requested() {
             return Err(Error::Cancelled);
         }
@@ -557,11 +589,10 @@ impl Model {
         }
         cut_el.sort_unstable();
         cut_el.dedup();
-        crate::mesh_edit::section_prims(&self.db, a, u, fr.far, is_cut, &mut prims, &mut grow)?;
-        let stairs = self.stair_bodies()?;
-        crate::mesh_edit::section_bodies(&stairs, a, u, fr.far, is_cut, &mut prims, &mut grow);
-        let plants = self.plant_bodies().unwrap_or_default();
-        crate::mesh_edit::section_bodies(&plants, a, u, fr.far, is_cut, &mut prims, &mut grow);
+        let occ = &out.occ;
+        crate::mesh_edit::section_prims(&stored, a, u, fr.far, is_cut, &mut prims, &mut grow, occ);
+        crate::mesh_edit::section_bodies(&stairs, a, u, fr.far, is_cut, &mut prims, &mut grow, occ);
+        crate::mesh_edit::section_bodies(&plants, a, u, fr.far, is_cut, &mut prims, &mut grow, occ);
         for l in &out.lines {
             let (el, tb) = (sc.meta[l.item].0, sc.meta[l.item].2);
             grow(l.a);
@@ -579,7 +610,7 @@ impl Model {
                 b: (l.b.x, l.b.y),
             });
         }
-        self.cut_section_prims(&mut prims, a, u, spec.depth, is_cut, &mut grow)?;
+        self.cut_section_prims(&mut prims, a, u, spec.depth, is_cut, &mut grow, vb, occ)?;
         let depth = spec.far_clip.then_some(spec.depth);
         // a network with a graph error does not break the view: shown without it, but with a message
         let mep = self

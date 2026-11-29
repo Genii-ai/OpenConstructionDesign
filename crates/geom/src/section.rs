@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use crate::layered::par_map;
-use crate::math::{v2, V2};
+use crate::math::{v2, V2, V3};
 
 /// Depth tolerance: an edge is hidden only if it lies farther than the face by more than this, in metres.
 const DEPTH_EPS: f64 = 1e-6;
@@ -177,10 +177,13 @@ pub struct Line2 {
     pub b: V2,
 }
 
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Default)]
 pub struct SectionOut {
     pub cuts: Vec<CutRegion>,
     pub lines: Vec<Line2>,
+    /// Every visible-surface face of the view (prisms and extra triangles) for hiding the edges of
+    /// other bodies drawn by the caller.
+    pub occ: Occluders,
 }
 
 /// Intervals of parameter t of the line o + u·t inside a polygon (even-odd rule, half-open).
@@ -782,6 +785,127 @@ impl Grid {
     }
 }
 
+/// Faces of a view with a grid, for hidden-line tests of edges given in (s, z) with depths.
+#[derive(Default)]
+pub struct Occluders {
+    faces: Vec<Face>,
+    grid: Option<Grid>,
+}
+
+impl Occluders {
+    fn new(faces: Vec<Face>) -> Self {
+        let grid = (!faces.is_empty()).then(|| Grid::new(&faces));
+        Occluders { faces, grid }
+    }
+
+    /// Visible parts of the edge a→b (view coordinates) whose end depths are da, db; `own` is the
+    /// index of the face the edge belongs to.
+    fn visible_intervals(
+        &self,
+        a: V2,
+        b: V2,
+        da: f64,
+        db: f64,
+        own: Option<usize>,
+    ) -> Vec<(f64, f64)> {
+        let (bb, dmax) = ([a.x.min(b.x), a.y.min(b.y), a.x.max(b.x), a.y.max(b.y)], da.max(db));
+        let (Some(grid), faces) = (&self.grid, &self.faces) else {
+            return vec![(0.0, 1.0)];
+        };
+        let (x0, y0, x1, y1) = grid.span(bb);
+        let mut cand: Vec<u32> = vec![];
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                for &k in &grid.cells[y * grid.nx + x] {
+                    let fc = &faces[k as usize];
+                    if Some(k as usize) != own
+                        && fc.dmin < dmax - DEPTH_EPS
+                        && fc.bb[0] <= bb[2]
+                        && fc.bb[2] >= bb[0]
+                        && fc.bb[1] <= bb[3]
+                        && fc.bb[3] >= bb[1]
+                    {
+                        // A face spanning several cells is taken once, in the first cell shared with the edge.
+                        let (fx, fy, _, _) = grid.span(fc.bb);
+                        if x == x0.max(fx) && y == y0.max(fy) {
+                            cand.push(k);
+                        }
+                    }
+                }
+            }
+        }
+        cand.sort_by(|&p, &q| faces[p as usize].dmin.total_cmp(&faces[q as usize].dmin));
+        let mut hid: Vec<(f64, f64)> = vec![];
+        for k in cand {
+            let before = hid.len();
+            hidden_by(&faces[k as usize], a, b, da, db, &mut hid);
+            if hid.len() != before {
+                hid = merge(hid);
+                if hid.len() == 1 && hid[0].0 <= 1e-12 && hid[0].1 >= 1.0 - 1e-12 {
+                    return vec![];
+                }
+            }
+        }
+        let len = (b - a).len();
+        diff(&[(0.0, 1.0)], &hid)
+            .into_iter()
+            .filter(|(x, y)| (y - x) * len > 1e-9)
+            .collect()
+    }
+
+    /// Visible parts of the edge p→q given as (s, z) with depths dp, dq.
+    pub fn visible(&self, p: V2, q: V2, dp: f64, dq: f64) -> Vec<(V2, V2)> {
+        let d = q - p;
+        self.visible_intervals(p, q, dp, dq, None)
+            .into_iter()
+            .map(|(x, y)| (p + d * x, p + d * y))
+            .collect()
+    }
+}
+
+/// A triangle (counter-clockwise seen from outside) as a face of the view; None when it faces
+/// away, is seen edge-on, or lies entirely outside the depth band.
+fn tri_face(t: &[V3; 3], f: &Frame) -> Option<Face> {
+    let q = |p: &V3| (f.s(v2(p.x, p.y)), f.d(v2(p.x, p.y)), p.z);
+    let (a, b, c) = (q(&t[0]), q(&t[1]), q(&t[2]));
+    // normal in (s, d, z); the frame (s, d, z) has the handedness of (x, y, z)
+    let (u, v) = ((b.0 - a.0, b.1 - a.1, b.2 - a.2), (c.0 - a.0, c.1 - a.1, c.2 - a.2));
+    let nm = (
+        u.1 * v.2 - u.2 * v.1,
+        u.2 * v.0 - u.0 * v.2,
+        u.0 * v.1 - u.1 * v.0,
+    );
+    let len = (nm.0 * nm.0 + nm.1 * nm.1 + nm.2 * nm.2).sqrt();
+    if len <= 1e-18 || nm.1 >= -FACING_EPS * len {
+        return None;
+    }
+    let dep = [
+        a.1 + (nm.0 * a.0 + nm.2 * a.2) / nm.1,
+        -nm.0 / nm.1,
+        -nm.2 / nm.1,
+    ];
+    let mut fc = Face {
+        rings: vec![vec![
+            (v2(a.0, a.2), false),
+            (v2(b.0, b.2), false),
+            (v2(c.0, c.2), false),
+        ]],
+        dep,
+        item: usize::MAX,
+        bb: [0.0; 4],
+        dmin: 0.0,
+    };
+    if a.1.min(b.1).min(c.1) < 0.0 {
+        fc.clip(|fc, p| fc.depth(p));
+    }
+    if let Some(far) = f.far {
+        if a.1.max(b.1).max(c.1) > far {
+            fc.clip(|fc, p| far - fc.depth(p));
+        }
+    }
+    fc.finish()
+}
+
 struct Edge {
     a: V2,
     b: V2,
@@ -798,6 +922,17 @@ pub fn section(prisms: &[Prism], f: &Frame) -> SectionOut {
 
 /// Like `section`, plus arc-wall voids: `arcs[k]` belongs to prism k (if shorter, the rest have none).
 pub fn section_with_arcs(prisms: &[Prism], arcs: &[Vec<ArcVoid>], f: &Frame) -> SectionOut {
+    section_occ(prisms, arcs, &[], f)
+}
+
+/// Like `section_with_arcs`; `extra` are triangles of other bodies (counter-clockwise seen from
+/// outside) that hide prism edges and, through `SectionOut::occ`, each other's edges.
+pub fn section_occ(
+    prisms: &[Prism],
+    arcs: &[Vec<ArcVoid>],
+    extra: &[[V3; 3]],
+    f: &Frame,
+) -> SectionOut {
     let far = f.far.unwrap_or(f64::INFINITY);
     let per: Vec<(Vec<CutRegion>, Vec<Face>)> = par_map(
         &prisms.iter().enumerate().collect::<Vec<_>>(),
@@ -857,10 +992,12 @@ pub fn section_with_arcs(prisms: &[Prism], arcs: &[Vec<ArcVoid>], f: &Frame) -> 
         faces.extend(fs);
     }
     if crate::cancel::requested() {
-        return SectionOut { cuts: vec![], lines: vec![] };
+        return SectionOut::default();
     }
+    let drawn = faces.len();
+    faces.extend(extra.iter().filter_map(|t| tri_face(t, f)));
     let mut edges = vec![];
-    for (i, fc) in faces.iter().enumerate() {
+    for (i, fc) in faces.iter().enumerate().take(drawn) {
         for r in &fc.rings {
             for j in 0..r.len() {
                 let ((a, draw), (b, _)) = (r[j], r[(j + 1) % r.len()]);
@@ -877,60 +1014,12 @@ pub fn section_with_arcs(prisms: &[Prism], arcs: &[Vec<ArcVoid>], f: &Frame) -> 
             }
         }
     }
-    drop_seams(&mut edges, &faces);
-    if faces.is_empty() {
-        return SectionOut {
-            cuts,
-            lines: vec![],
-        };
-    }
-    let grid = Grid::new(&faces);
+    drop_seams(&mut edges, &faces[..drawn]);
+    let occ = Occluders::new(faces);
     let vis: Vec<Vec<Line2>> = par_map(&edges, |e| {
-        let bb = [
-            e.a.x.min(e.b.x),
-            e.a.y.min(e.b.y),
-            e.a.x.max(e.b.x),
-            e.a.y.max(e.b.y),
-        ];
-        let dmax = e.da.max(e.db);
-        let (x0, y0, x1, y1) = grid.span(bb);
-        let mut cand: Vec<u32> = vec![];
-        for y in y0..=y1 {
-            for x in x0..=x1 {
-                for &k in &grid.cells[y * grid.nx + x] {
-                    let fc = &faces[k as usize];
-                    if k as usize != e.face
-                        && fc.dmin < dmax - DEPTH_EPS
-                        && fc.bb[0] <= bb[2]
-                        && fc.bb[2] >= bb[0]
-                        && fc.bb[1] <= bb[3]
-                        && fc.bb[3] >= bb[1]
-                    {
-                        // A face spanning several cells is taken once, in the first cell shared with the edge.
-                        let (fx, fy, _, _) = grid.span(fc.bb);
-                        if x == x0.max(fx) && y == y0.max(fy) {
-                            cand.push(k);
-                        }
-                    }
-                }
-            }
-        }
-        cand.sort_by(|&p, &q| faces[p as usize].dmin.total_cmp(&faces[q as usize].dmin));
-        let mut hid: Vec<(f64, f64)> = vec![];
-        for k in cand {
-            let before = hid.len();
-            hidden_by(&faces[k as usize], e.a, e.b, e.da, e.db, &mut hid);
-            if hid.len() != before {
-                hid = merge(hid);
-                if hid.len() == 1 && hid[0].0 <= 1e-12 && hid[0].1 >= 1.0 - 1e-12 {
-                    return vec![];
-                }
-            }
-        }
         let d = e.b - e.a;
-        diff(&[(0.0, 1.0)], &hid)
+        occ.visible_intervals(e.a, e.b, e.da, e.db, Some(e.face))
             .into_iter()
-            .filter(|(x, y)| (y - x) * d.len() > 1e-9)
             .map(|(x, y)| Line2 {
                 item: e.item,
                 a: e.a + d * x,
@@ -941,6 +1030,7 @@ pub fn section_with_arcs(prisms: &[Prism], arcs: &[Vec<ArcVoid>], f: &Frame) -> 
     SectionOut {
         cuts,
         lines: collinear_merge(vis.into_iter().flatten().collect()),
+        occ,
     }
 }
 

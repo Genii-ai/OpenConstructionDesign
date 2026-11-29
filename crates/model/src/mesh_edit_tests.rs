@@ -307,7 +307,7 @@ fn plan_and_section_of_a_mesh() {
     let mut prims = vec![];
     let mut pts = vec![];
     // view line at y = 0.5 along +x: the solid lies on both sides, so the section is 4 × 3
-    section_prims(
+    section_prims_db(
         m.sql(),
         v2(-1.0, 0.5),
         v2(1.0, 0.0),
@@ -639,7 +639,7 @@ fn section_hides_edges_behind_cut_faces() {
         &prism(rect(10.0, 2.0, 11.0, 3.0), 1.0, &Affine::IDENTITY),
     );
     let mut prims = vec![];
-    section_prims(
+    section_prims_db(
         m.sql(),
         v2(-1.0, 0.5),
         v2(1.0, 0.0),
@@ -885,4 +885,19 @@ fn batch_convert_removing_sources_takes_only_converted_and_undoes_in_one_step() 
     for (i, &id) in ids.iter().enumerate() {
         assert_eq!(blobs(&m, id), before[i]);
     }
+}
+
+/// Stored meshes of the database in a view without other bodies' faces.
+fn section_prims_db(
+    db: &Connection,
+    a: V2,
+    u: V2,
+    far: Option<f64>,
+    is_cut: bool,
+    prims: &mut Vec<ViewPrim>,
+    grow: &mut dyn FnMut(V2),
+) -> Result<(), Error> {
+    let meshes = stored_meshes(db)?;
+    section_prims(&meshes, a, u, far, is_cut, prims, grow, &Default::default());
+    Ok(())
 }

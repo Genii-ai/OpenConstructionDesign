@@ -12,6 +12,7 @@ use ddc_geom::mesh::Mesh;
 use ddc_geom::mesh_fit::{self, Candidate, Fit, Kind, Options};
 use ddc_geom::mesh_ops::{self, Affine, CleanReport, Keep, Plane, Region, Stats};
 use ddc_geom::profile::signed_area;
+use ddc_geom::section::Occluders;
 use ddc_geom::slope::Plane as Slope;
 use ddc_geom::{v2, v3, V2, V3};
 use rusqlite::{params, types::Value, Connection, OptionalExtension};
@@ -1357,26 +1358,15 @@ fn clip(p: V3, q: V3, d: &dyn Fn(V3) -> f64, lo: f64, hi: f64) -> Option<(V3, V3
     (t1 - t0 > 1e-12).then(|| (p + (q - p) * t0, p + (q - p) * t1))
 }
 
-/// Meshes in a section/elevation along a→u: the section by plane d = 0 (fill) and edges in the band
-/// d ∈ [0, far] (d is to the left of the view line). Coordinates (s, z), like other view elements.
-pub(crate) fn section_prims(
-    db: &Connection,
-    a: V2,
-    u: V2,
-    far: Option<f64>,
-    is_cut: bool,
-    prims: &mut Vec<ViewPrim>,
-    grow: &mut dyn FnMut(V2),
-) -> Result<(), Error> {
+/// Stored meshes in view order, within the view triangle budget.
+pub(crate) fn stored_meshes(db: &Connection) -> Result<Vec<(i64, Mesh)>, Error> {
     if !has_table(db, "mesh")? {
-        return Ok(());
+        return Ok(vec![]);
     }
-    let Some(mut c) = Cutter::new(a, u, far, is_cut, prims) else {
-        return Ok(());
-    };
     let mut st = db.prepare("SELECT id, positions, indices FROM mesh ORDER BY id")?;
     let mut rows = st.query([])?;
     let mut budget = VIEW_TRIS;
+    let mut out = vec![];
     while let Some(r) = rows.next()? {
         let id: i64 = r.get(0)?;
         let idx: Vec<u8> = r.get(2)?;
@@ -1387,11 +1377,30 @@ pub(crate) fn section_prims(
         let Ok(m) = decode(&r.get::<_, Vec<u8>>(1)?, &idx) else {
             continue;
         };
-        if c.add("mesh", id, "", &m, prims, grow) {
-            budget -= tris;
+        budget -= tris;
+        out.push((id, m));
+    }
+    Ok(out)
+}
+
+/// Meshes in a section/elevation along a→u: the section by plane d = 0 (fill) and edges in the band
+/// d ∈ [0, far] (d is to the left of the view line). Coordinates (s, z), like other view elements.
+/// `occ` holds the faces of every body of the view: an edge behind any of them is hidden.
+pub(crate) fn section_prims(
+    meshes: &[(i64, Mesh)],
+    a: V2,
+    u: V2,
+    far: Option<f64>,
+    is_cut: bool,
+    prims: &mut Vec<ViewPrim>,
+    grow: &mut dyn FnMut(V2),
+    occ: &Occluders,
+) {
+    if let Some(mut c) = Cutter::new(a, u, far, is_cut, prims, occ) {
+        for (id, m) in meshes {
+            c.add("mesh", *id, "", m, prims, grow);
         }
     }
-    Ok(())
 }
 
 /// Other bodies (stairs) cut and seen the same way as stored meshes: (table, id, material, mesh).
@@ -1403,8 +1412,9 @@ pub(crate) fn section_bodies(
     is_cut: bool,
     prims: &mut Vec<ViewPrim>,
     grow: &mut dyn FnMut(V2),
+    occ: &Occluders,
 ) {
-    if let Some(mut c) = Cutter::new(a, u, far, is_cut, prims) {
+    if let Some(mut c) = Cutter::new(a, u, far, is_cut, prims, occ) {
         for (t, id, mat, m) in bodies {
             c.add(t, *id, mat, m, prims, grow);
         }
@@ -1412,7 +1422,7 @@ pub(crate) fn section_bodies(
 }
 
 /// Section plane along a→u with the fills drawn so far, which hide edges behind them.
-struct Cutter {
+struct Cutter<'a> {
     a: V2,
     u: V2,
     n: V2,
@@ -1420,10 +1430,19 @@ struct Cutter {
     far: f64,
     is_cut: bool,
     occ: Vec<Occluder>,
+    /// Faces of every body of the view: depth-aware hidden lines.
+    all: &'a Occluders,
 }
 
-impl Cutter {
-    fn new(a: V2, u: V2, far: Option<f64>, is_cut: bool, prims: &[ViewPrim]) -> Option<Self> {
+impl<'a> Cutter<'a> {
+    fn new(
+        a: V2,
+        u: V2,
+        far: Option<f64>,
+        is_cut: bool,
+        prims: &[ViewPrim],
+        all: &'a Occluders,
+    ) -> Option<Self> {
         Some(Self {
             a,
             u,
@@ -1433,6 +1452,7 @@ impl Cutter {
             is_cut,
             // cut fills (of every element) hide the edges behind the plane
             occ: prims.iter().filter_map(Occluder::of).collect(),
+            all,
         })
     }
 
@@ -1449,6 +1469,7 @@ impl Cutter {
         let (a, u, n, far, is_cut) = (self.a, self.u, self.n, self.far, self.is_cut);
         let pl = &self.pl;
         let occ = &mut self.occ;
+        let all = self.all;
         let sz = |p: V3| v2((v2(p.x, p.y) - a).dot(u), p.z);
         let dd = |p: V3| (v2(p.x, p.y) - a).dot(n);
         let tris = m.triangles.len();
@@ -1523,20 +1544,26 @@ impl Cutter {
             let Some((p, q)) = clip(p, q, &dd, 0.0, far) else {
                 continue;
             };
+            let (dp, dq) = (dd(p), dd(q));
             let (p, q) = (sz(p), sz(q));
             if (q - p).len() < 1e-9 {
                 continue;
             }
-            for (p, q) in visible_parts(p, q, occ) {
-                grow(p);
-                grow(q);
-                prims.push(ViewPrim::Edge {
-                    table,
-                    element: id,
-                    class,
-                    a: (p.x, p.y),
-                    b: (q.x, q.y),
-                });
+            let (e, ee) = (q - p, (q - p).dot(q - p));
+            for (p1, q1) in visible_parts(p, q, occ) {
+                // end depths of the portion along the edge
+                let dep = |x: V2| dp + (dq - dp) * ((x - p).dot(e) / ee);
+                for (p2, q2) in all.visible(p1, q1, dep(p1), dep(q1)) {
+                    grow(p2);
+                    grow(q2);
+                    prims.push(ViewPrim::Edge {
+                        table,
+                        element: id,
+                        class,
+                        a: (p2.x, p2.y),
+                        b: (q2.x, q2.y),
+                    });
+                }
             }
         }
         true

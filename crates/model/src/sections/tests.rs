@@ -660,3 +660,113 @@ fn section_on_the_ridge_cuts_the_roof_behind_it() {
         .fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p.0), b.max(p.0)));
     assert!((x0 - 1.0).abs() < 1e-6 && (x1 - 13.0).abs() < 1e-6, "{x0} {x1}");
 }
+
+#[test]
+fn gable_elevation_draws_only_visible_lines() {
+    // a gable house with a column inside: the south elevation shows the front wall and the front
+    // roof slope; lines behind them (column, back walls, the roof underside) are hidden
+    let mut m = Model::open(":memory:").unwrap();
+    let l = m.add_level("L1", 0.0).unwrap();
+    let wt = m.add_wall_type("W", &layer("Brick", 0.2)).unwrap();
+    let c = [(0.0, 0.0), (8.0, 0.0), (8.0, 6.0), (0.0, 6.0)];
+    let specs: Vec<WallSpec> = (0..4)
+        .map(|k| WallSpec {
+            a: c[k],
+            b: c[(k + 1) % 4],
+            level: l,
+            base_offset: 0.0,
+            height: 3.0,
+            wall_type: wt,
+            offset0: Some(0.0),
+        })
+        .collect();
+    let w = m.add_walls(&specs).unwrap();
+    let st = m.add_slab_type("R", &layer("Tiles", 0.2)).unwrap();
+    let roof = m
+        .add_roof(&crate::RoofSpec {
+            level: l,
+            slab_type: st,
+            offset: 3.0,
+            overhang: 0.3,
+            fascia: 0.0,
+            kind: crate::RoofKind::Footprint {
+                ring: c.to_vec(),
+                slopes: vec![Some(30.0), None, Some(30.0), None],
+                mansard: None,
+            },
+        })
+        .unwrap();
+    let mt = m
+        .add_member_type("C300", &crate::MemberShape::Rect { b: 0.3, h: 0.3 }, "Concrete")
+        .unwrap();
+    let col = m
+        .add_column(&crate::ColumnSpec {
+            level: l,
+            top_level: None,
+            member_type: mt,
+            structural: true,
+            at: (4.0, 3.0),
+            base_offset: 0.0,
+            top_offset: 3.0,
+            rotation: 0.0,
+            top_at: None,
+        })
+        .unwrap();
+    let spec = SectionSpec {
+        kind: ViewKind::Elevation,
+        name: "South".into(),
+        a: (-2.0, -3.0),
+        b: (10.0, -3.0),
+        depth: 20.0,
+        far_clip: false,
+    };
+    let v = m.section_view(&spec, &[]).unwrap();
+    let edges: Vec<(&str, i64, (f64, f64), (f64, f64))> = v
+        .prims
+        .iter()
+        .filter_map(|p| match p {
+            ViewPrim::Edge {
+                table,
+                element,
+                a,
+                b,
+                ..
+            } => Some((*table, *element, *a, *b)),
+            _ => None,
+        })
+        .collect();
+    // the view line starts at x = -2: s = x + 2
+    let s = |x: f64| x + 2.0;
+    assert_eq!(edges_of(&v, "col", col), 0.0, "column inside the house");
+    assert_eq!(edges_of(&v, "wall", w[2]), 0.0, "north wall behind the south one");
+    assert!(edges_of(&v, "wall", w[0]) >= 13.0, "{}", edges_of(&v, "wall", w[0]));
+    let inside = |p: (f64, f64), x0: f64, x1: f64, z0: f64, z1: f64| {
+        p.0 > x0 && p.0 < x1 && p.1 > z0 && p.1 < z1
+    };
+    let mid = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let in_wall: Vec<_> = edges
+        .iter()
+        .filter(|e| inside(mid(e.2, e.3), s(0.05), s(7.95), 0.05, 2.5))
+        .collect();
+    assert!(in_wall.is_empty(), "lines inside the front wall face: {in_wall:?}");
+    let rz: Vec<f64> = edges
+        .iter()
+        .filter(|e| e.0 == "roof" && e.1 == roof)
+        .flat_map(|e| [e.2 .1, e.3 .1])
+        .collect();
+    let (zlo, zhi) = rz.iter().fold((f64::MAX, f64::MIN), |(a, b), z| (a.min(*z), b.max(*z)));
+    let ridge: f64 = edges
+        .iter()
+        .filter(|e| e.0 == "roof" && (e.2 .1 - zhi).abs() < 1e-6 && (e.3 .1 - zhi).abs() < 1e-6)
+        .map(|e| (e.3 .0 - e.2 .0).abs())
+        .sum();
+    assert!(ridge >= 8.5, "ridge {ridge}");
+    let in_slope: Vec<_> = edges
+        .iter()
+        .filter(|e| {
+            inside(e.2, s(-0.25), s(8.25), zlo + 0.4, zhi - 0.1)
+                && inside(e.3, s(-0.25), s(8.25), zlo + 0.4, zhi - 0.1)
+        })
+        .collect();
+    assert!(in_slope.is_empty(), "lines inside the front roof slope: {in_slope:?}");
+}
