@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Stínovaný",
  "cmd.view.style_realistic.short": "Realistický",
  "cmd.str.analytical_export.short": "Exportovat model…",
- "cmd.mod.curtain_edit.short": "Upravit stěnu",
+ "cmd.mod.curtain_edit.short": "Fasádní stěna",
  "cmd.arch.roof_join.short": "Spojit střechy",
  "cmd.arch.roof_unjoin.short": "Rozpojit",
  "cmd.arch.roof_taper.short": "Izolace",

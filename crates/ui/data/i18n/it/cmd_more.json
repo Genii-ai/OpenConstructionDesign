@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Ombreggiato",
  "cmd.view.style_realistic.short": "Realistico",
  "cmd.str.analytical_export.short": "Esporta modello…",
- "cmd.mod.curtain_edit.short": "Modifica muro",
+ "cmd.mod.curtain_edit.short": "Facciata continua",
  "cmd.arch.roof_join.short": "Unisci tetti",
  "cmd.arch.roof_unjoin.short": "Separa",
  "cmd.arch.roof_taper.short": "Isolamento",

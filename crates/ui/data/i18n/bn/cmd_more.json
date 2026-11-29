@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "ছায়াযুক্ত",
  "cmd.view.style_realistic.short": "বাস্তবসম্মত",
  "cmd.str.analytical_export.short": "মডেল রপ্তানি…",
- "cmd.mod.curtain_edit.short": "দেয়াল সম্পাদনা",
+ "cmd.mod.curtain_edit.short": "কার্টেন ওয়াল",
  "cmd.arch.roof_join.short": "ছাদ জোড়া",
  "cmd.arch.roof_unjoin.short": "জোড় খুলুন",
  "cmd.arch.roof_taper.short": "অন্তরণ",

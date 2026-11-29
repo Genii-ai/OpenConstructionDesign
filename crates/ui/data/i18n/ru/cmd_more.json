@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Тонирование",
  "cmd.view.style_realistic.short": "Реалистичный",
  "cmd.str.analytical_export.short": "Выгрузить модель…",
- "cmd.mod.curtain_edit.short": "Изменить стену",
+ "cmd.mod.curtain_edit.short": "Витраж",
  "cmd.arch.roof_join.short": "Соединить крыши",
  "cmd.arch.roof_unjoin.short": "Разъединить",
  "cmd.arch.roof_taper.short": "Изоляция",

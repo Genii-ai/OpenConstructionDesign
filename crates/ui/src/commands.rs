@@ -18,6 +18,10 @@ use crate::fragments::COMMAND_FRAGMENTS;
 /// Mnemonic sequence timeout, seconds (SHELL_AND_COMMANDS §4).
 pub const MNEMONIC_TIMEOUT: f64 = 1.5;
 
+/// Fixed order of the built-in ribbon tabs.
+pub const TAB_ORDER: [&str; 9] = [
+    "arch", "struct", "systems", "modify", "annotate", "view", "manage", "data", "mass",
+];
 /// Group order of the Modify tab. The contextual tab repeats it, so a group never moves when a
 /// selection swaps the tabs; groups not listed follow in registry order.
 pub const MODIFY_GROUPS: [&str; 5] = ["modify", "visib", "clip", "geometry", "measure"];
@@ -257,7 +261,7 @@ impl Registry {
             .iter()
             .find(|c| !c.hold && c.parsed_shortcuts().iter().any(|s| s.matches(key, m)))
     }
-    /// Ribbon tabs in document order.
+    /// Ribbon tabs: the built-in ones in their fixed order, then others in document order.
     pub fn tabs(&self) -> Vec<String> {
         let mut v: Vec<String> = Vec::new();
         for t in self.cmds.iter().filter_map(|c| c.tab.clone()) {
@@ -265,6 +269,8 @@ impl Registry {
                 v.push(t);
             }
         }
+        let rank = |t: &String| TAB_ORDER.iter().position(|k| k == t).unwrap_or(TAB_ORDER.len());
+        v.sort_by_key(rank);
         v
     }
 
@@ -674,6 +680,24 @@ mod tests {
             for g in want {
                 assert!(got.iter().any(|x| x == g), "{tab}: {g} missing in {got:?}");
             }
+        }
+    }
+
+    /// The tab row never reshuffles: built-in tabs keep one order, whatever the registry order.
+    #[test]
+    fn tabs_keep_their_fixed_order() {
+        let r = Registry::builtin();
+        assert_eq!(r.tabs(), TAB_ORDER.map(String::from));
+    }
+
+    /// Two commands on one tab never carry the same ribbon caption, in any language.
+    #[test]
+    fn wall_and_curtain_wall_edit_have_different_captions() {
+        let r = Registry::builtin();
+        for lang in crate::Lang::ALL {
+            let cat = crate::Catalog::new(*lang);
+            let cap = |id: &str| crate::widgets::ribbon::short_label(&cat, r.get(id).unwrap());
+            assert_ne!(cap("mod.wall_edit"), cap("mod.curtain_edit"), "{lang:?}");
         }
     }
 

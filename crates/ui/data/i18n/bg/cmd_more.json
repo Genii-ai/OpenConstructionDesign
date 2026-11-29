@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Засенчен",
  "cmd.view.style_realistic.short": "Реалистичен",
  "cmd.str.analytical_export.short": "Експорт на модела…",
- "cmd.mod.curtain_edit.short": "Редактирай стена",
+ "cmd.mod.curtain_edit.short": "Фасадна стена",
  "cmd.arch.roof_join.short": "Свържи покриви",
  "cmd.arch.roof_unjoin.short": "Раздели",
  "cmd.arch.roof_taper.short": "Изолация",

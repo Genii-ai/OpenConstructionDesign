@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Skravert",
  "cmd.view.style_realistic.short": "Realistisk",
  "cmd.str.analytical_export.short": "Eksporter modell…",
- "cmd.mod.curtain_edit.short": "Rediger vegg",
+ "cmd.mod.curtain_edit.short": "Glassfasade",
  "cmd.arch.roof_join.short": "Koble tak",
  "cmd.arch.roof_unjoin.short": "Koble fra",
  "cmd.arch.roof_taper.short": "Isolasjon",

@@ -84,10 +84,17 @@ pub fn recent_bar(
     let repeat = frecency::with(|u| u.last_repeatable(&app.sh.reg).map(String::from));
     let enter = super::keys_text(app, "app.repeat");
     // (id, chip label, tooltip title, tooltip keys, repeated by Enter)
+    let mut seen: Vec<String> = Vec::new();
     let rows: Vec<(String, String, String, String, bool)> = ids
         .iter()
-        .map(|id| {
+        .filter_map(|id| {
             let name = super::label(app, id);
+            // the ribbon's short caption tells apart what a long shared prefix would cut off
+            let chip = chip_label(&app.sh.cat, app.sh.reg.get(id), &name);
+            if seen.contains(&chip) {
+                return None;
+            }
+            seen.push(chip.clone());
             let rep = repeat.as_deref() == Some(id.as_str());
             let (tip, keys) = if rep {
                 let t = app.sh.cat.tf("quick.bar.repeat_tip", &[("cmd", &name)]);
@@ -95,7 +102,7 @@ pub fn recent_bar(
             } else {
                 (name.clone(), super::keys_text(app, id))
             };
-            (id.clone(), short(&name, 18), tip, keys, rep)
+            Some((id.clone(), chip, tip, keys, rep))
         })
         .collect();
     let th = &app.sh.theme;
@@ -178,6 +185,12 @@ fn keycaps_w(ui: &egui::Ui, th: &ddc_ui::Theme, keys: &str) -> f32 {
         })
         .collect();
     caps.iter().sum::<f32>() + space::XS * caps.len().saturating_sub(1) as f32
+}
+
+/// Chip caption of a recent command: its ribbon short label, else its name, cut to the chip.
+fn chip_label(cat: &ddc_ui::Catalog, cmd: Option<&ddc_ui::Command>, name: &str) -> String {
+    let full = cmd.map_or_else(|| name.to_string(), |c| ddc_ui::widgets::ribbon::short_label(cat, c));
+    short(&full, 18)
 }
 
 fn short(s: &str, n: usize) -> String {
@@ -265,6 +278,21 @@ pub fn tips(app: &mut EditorApp, ctx: &egui::Context, area: egui::Rect) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn style_chips_differ_in_every_language() {
+        let reg = ddc_ui::Registry::builtin();
+        for lang in ddc_ui::Lang::ALL {
+            let cat = ddc_ui::Catalog::new(*lang);
+            let mut seen = std::collections::HashSet::new();
+            for id in ["view.style_xray", "view.style_realistic", "view.style_hidden", "view.style_wireframe"] {
+                let name = cat.t(&format!("cmd.{id}"));
+                let chip = super::chip_label(&cat, reg.get(id), &name);
+                assert!(seen.insert(chip.clone()), "{lang:?}: '{chip}' repeats");
+                assert!(!chip.ends_with('…'), "{lang:?}: '{chip}' is cut");
+            }
+        }
+    }
+
     #[test]
     fn short_labels() {
         assert_eq!(super::short("Wall", 18), "Wall");

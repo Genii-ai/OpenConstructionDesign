@@ -393,12 +393,14 @@ impl BigFile {
     }
 }
 
-/// Lowest level holding walls or meshes: the one to show (and to load) first.
+/// The ground level (the lowest at or above elevation 0) holding walls or meshes, else the lowest
+/// one with content: the one to show (and to load) first, so basements are not the first view.
 pub fn first_level(m: &Model) -> Option<i64> {
     m.sql()
         .query_row(
             "SELECT l.id FROM level l WHERE EXISTS (SELECT 1 FROM wall w WHERE w.level=l.id) \
-             OR EXISTS (SELECT 1 FROM mesh s WHERE s.level=l.id) ORDER BY l.elevation, l.id LIMIT 1",
+             OR EXISTS (SELECT 1 FROM mesh s WHERE s.level=l.id) \
+             ORDER BY l.elevation < -0.05, l.elevation, l.id LIMIT 1",
             [],
             |r| r.get(0),
         )
@@ -1096,6 +1098,18 @@ mod tests {
         assert_eq!(first_level(&m), Some(a));
         let e = Model::open(":memory:").unwrap();
         assert_eq!(first_level(&e), None);
+    }
+
+    #[test]
+    fn first_level_skips_a_basement_for_the_ground_floor() {
+        let (mut m, a, _) = model();
+        let base = m.add_level("Basement", -2.4).unwrap();
+        cube(&m, Some(base), 40.0, 1.0);
+        assert_eq!(first_level(&m), Some(a));
+        let mut only = Model::open(":memory:").unwrap();
+        let b = only.add_level("Basement", -2.4).unwrap();
+        cube(&only, Some(b), 0.0, 1.0);
+        assert_eq!(first_level(&only), Some(b));
     }
 
     fn echo(k: &str, a: &[(&str, &str)]) -> String {

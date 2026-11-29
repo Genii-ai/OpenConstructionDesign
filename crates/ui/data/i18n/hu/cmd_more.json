@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Árnyalt",
  "cmd.view.style_realistic.short": "Valósághű",
  "cmd.str.analytical_export.short": "Modell exportálása…",
- "cmd.mod.curtain_edit.short": "Fal szerkesztése",
+ "cmd.mod.curtain_edit.short": "Függönyfal",
  "cmd.arch.roof_join.short": "Tetők egyesítése",
  "cmd.arch.roof_unjoin.short": "Szétválasztás",
  "cmd.arch.roof_taper.short": "Szigetelés",

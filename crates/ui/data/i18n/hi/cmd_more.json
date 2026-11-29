@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "छायांकित",
  "cmd.view.style_realistic.short": "यथार्थवादी",
  "cmd.str.analytical_export.short": "मॉडल निर्यात करें…",
- "cmd.mod.curtain_edit.short": "दीवार संपादित करें",
+ "cmd.mod.curtain_edit.short": "कर्टेन वॉल",
  "cmd.arch.roof_join.short": "छतें जोड़ें",
  "cmd.arch.roof_unjoin.short": "जोड़ हटाएँ",
  "cmd.arch.roof_taper.short": "इंसुलेशन",

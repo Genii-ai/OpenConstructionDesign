@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "Shaded",
  "cmd.view.style_realistic.short": "Realistic",
  "cmd.str.analytical_export.short": "Export model…",
- "cmd.mod.curtain_edit.short": "Edit wall",
+ "cmd.mod.curtain_edit.short": "Curtain wall",
  "cmd.arch.roof_join.short": "Join roofs",
  "cmd.arch.roof_unjoin.short": "Unjoin",
  "cmd.arch.roof_taper.short": "Insulation",

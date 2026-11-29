@@ -34,7 +34,7 @@
  "cmd.view.style_shaded_plain.short": "シェード",
  "cmd.view.style_realistic.short": "リアル",
  "cmd.str.analytical_export.short": "モデルを書き出し…",
- "cmd.mod.curtain_edit.short": "壁を編集",
+ "cmd.mod.curtain_edit.short": "カーテンウォール",
  "cmd.arch.roof_join.short": "屋根を結合",
  "cmd.arch.roof_unjoin.short": "結合解除",
  "cmd.arch.roof_taper.short": "断熱",
