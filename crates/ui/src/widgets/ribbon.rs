@@ -259,7 +259,9 @@ fn basis_groups(
     tw: &dyn Fn(&str, bool) -> f32,
     m: &rl::Metrics,
 ) -> Vec<GroupIn> {
-    let sets: Vec<Vec<GroupIn>> = [Lang::En, Lang::Ru]
+    // en and ru stage every window alike; another language widens the basis only as far as its
+    // own captions need, so none is ever cut
+    let sets: Vec<Vec<GroupIn>> = [Lang::En, Lang::Ru, cat.lang]
         .into_iter()
         .map(|l| build_groups_in(cmds, reg, cat, l, split, tw, m).1)
         .collect();
@@ -313,8 +315,9 @@ fn build_groups_in<'a>(
                 let words: Vec<String> = label.split_whitespace().map(str::to_string).collect();
                 let ww: Vec<f32> = words.iter().map(|w| tw(w, false)).collect();
                 let mut wrap = rl::wrap2(&ww, space(false), !c.variants.is_empty(), m);
-                // a label past the cap is elided when drawn; shipped locales stay under it
-                wrap.w = wrap.w.min(k::LARGE_LABEL_MAX);
+                // a button is as wide as its caption: nothing is cut; a ribbon that is too
+                // narrow collapses groups instead (see `rl::layout_by`)
+                wrap.w = wrap.w.max(0.0);
                 Entry {
                     cmd: c,
                     show,
@@ -346,7 +349,7 @@ fn build_groups_in<'a>(
                     .unwrap_or_else(|| e.size.default_priority())
                     .clamp(1, 9),
                 split: !e.cmd.variants.is_empty(),
-                label_w: tw(&e.label, false).min(k::MEDIUM_LABEL_MAX),
+                label_w: tw(&e.label, false),
                 large_w: e.wrap.w,
             })
             .collect();
@@ -580,9 +583,14 @@ impl Ribbon {
                 }
             }
         }
+        // measured on the text that is drawn: shaped and reordered in right-to-left languages
+        let shown_name = |name: &str| crate::rtl::display_for(name, cat.lang.is_rtl()).into_owned();
         let widths: Vec<f32> = tabs
             .iter()
-            .map(|(name, _)| text_w(ui, name, &font) + 24.0)
+            .map(|(name, _)| {
+                let g = ui.painter().layout_no_wrap(shown_name(name), font.clone(), Color32::PLACEHOLDER);
+                g.size().x + 24.0
+            })
             .collect();
         let active_tab = tabs.iter().position(|(_, t)| *t == self.tab).unwrap_or(0);
         // the collapse toggle holds the right end of the strip
@@ -606,7 +614,7 @@ impl Ribbon {
             let ctx_tab = t == CTX_TAB;
             let g = ui
                 .painter()
-                .layout_no_wrap(name.clone(), font.clone(), Color32::PLACEHOLDER);
+                .layout_no_wrap(shown_name(name), font.clone(), Color32::PLACEHOLDER);
             let r = Rect::from_min_size(pos2(x, strip.top()), Vec2::new(widths[i], k::TAB_H));
             x = r.right();
             let resp = ui.interact(r, ui.id().with(("tab", t.as_str())), Sense::click());
@@ -1923,6 +1931,55 @@ mod tests {
         }
     }
 
+    /// Tab captions never draw over each other, in the right-to-left languages too: the strip
+    /// measures the shaped text it draws.
+    #[test]
+    fn tab_captions_do_not_overlap_in_rtl_languages() {
+        fn texts(s: &egui::Shape, out: &mut Vec<Rect>) {
+            match s {
+                egui::Shape::Vec(v) => v.iter().for_each(|x| texts(x, out)),
+                egui::Shape::Text(t) => out.push(t.galley.rect.translate(t.pos.to_vec2())),
+                _ => {}
+            }
+        }
+        let ctx = egui::Context::default();
+        let _ = crate::theme::install_fonts(&ctx);
+        let _ = ctx.run(egui::RawInput::default(), |_| {});
+        let reg = Registry::builtin();
+        let th = Theme::new(crate::Mode::Light, crate::Density::Comfortable);
+        let mut icons = IconCache::default();
+        for lang in Lang::ALL.iter().copied().filter(|l| l.is_rtl()) {
+            let cat = Catalog::new(lang);
+            let mut r = Ribbon::default();
+            let mut rects: Vec<Rect> = vec![];
+            for _ in 0..2 {
+                let out = ctx.run(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1366.0, 768.0))),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        egui::CentralPanel::default().show(ctx, |ui| {
+                            r.show(ui, &th, &cat, &reg, &mut icons, None);
+                        });
+                    },
+                );
+                rects.clear();
+                for cs in &out.shapes {
+                    texts(&cs.shape, &mut rects);
+                }
+            }
+            let mut strip: Vec<Rect> = rects.into_iter().filter(|x| x.center().y < k::TAB_H + 24.0 && x.right() < 1100.0).collect();
+            strip.sort_by(|a, b| a.left().total_cmp(&b.left()));
+            assert!(strip.len() >= 6, "{lang:?}: {} tab captions drawn", strip.len());
+            for w in strip.windows(2) {
+                // each tab slot is its caption plus 24 px, so the gap holds only when measure and draw agree
+                let gap = (w[1].center().x - w[0].center().x) - (w[0].width() + w[1].width()) / 2.0;
+                assert!(gap >= 24.0 - 0.01, "{lang:?}: {:?} and {:?} are {gap} px apart", w[0], w[1]);
+            }
+        }
+    }
+
     #[test]
     fn headless_render_with_unknown_tab_keeps_a_body() {
         let ctx = egui::Context::default();
@@ -2002,46 +2059,8 @@ mod tests {
         assert!(bad.is_empty(), "two-line contextual labels: {bad:?}");
     }
 
-    /// A caption fits when it is one line under the medium cap and, on a large button, wraps to
-    /// at most two lines under the large cap.
-    fn caption_fits(label: &str, large: bool, margin: f32, tw: &dyn Fn(&str) -> f32) -> bool {
-        if tw(label) > k::MEDIUM_LABEL_MAX - margin {
-            return false;
-        }
-        if !large {
-            return true;
-        }
-        let space = tw("x x") - 2.0 * tw("x");
-        let ww: Vec<f32> = label.split_whitespace().map(|w| tw(w)).collect();
-        let w = rl::wrap2(&ww, space, false, &rl::Metrics::default());
-        w.lines() <= 2 && w.w <= k::LARGE_LABEL_MAX - margin
-    }
-
     #[test]
-    fn ru_captions_fit_with_margin_and_short_keys_pair_up() {
-        let ctx = egui::Context::default();
-        let _ = crate::theme::install_fonts(&ctx);
-        let reg = Registry::builtin();
-        let mut bad: Vec<String> = vec![];
-        let _ = ctx.run(Default::default(), |ctx| {
-            let f = crate::typo::font(Role::RibbonLabel);
-            let tw = |s: &str| {
-                ctx.fonts(|fo| {
-                    fo.layout_no_wrap(s.to_owned(), f.clone(), Color32::PLACEHOLDER)
-                        .size()
-                        .x
-                })
-            };
-            let cat = Catalog::new(Lang::Ru);
-            for c in reg.all().iter().filter(|c| c.on("R")) {
-                let large = c.size == Some(Size::Large);
-                if !caption_fits(&short_label(&cat, c), large, 8.0, &tw) {
-                    bad.push(c.id.clone());
-                }
-            }
-        });
-        assert!(bad.is_empty(), "ru captions without room (add a .short key): {bad:?}");
-
+    fn ru_short_keys_pair_up() {
         let keys = |frags: &[(&str, &str)]| -> std::collections::BTreeSet<String> {
             let mut out = std::collections::BTreeSet::new();
             // en keeps ui/commands at the root (not in its fragments): skip them for a like-for-like pair.
@@ -2064,13 +2083,14 @@ mod tests {
         assert_eq!(en, ru, "en and ru .short keys differ");
     }
 
+    /// A long caption widens its button: nothing is cut, whatever the caption.
     #[test]
-    fn caption_budget_rejects_planted_long_label_until_short_exists() {
-        let tw = |s: &str| s.chars().count() as f32 * 7.0;
-        let long = "A caption that is clearly longer than the button";
-        assert!(!caption_fits(long, false, 0.0, &tw));
-        assert!(!caption_fits(long, true, 0.0, &tw));
-        assert!(caption_fits("Caption", true, 0.0, &tw));
+    fn a_planted_long_label_widens_its_button() {
+        let m = rl::Metrics::default();
+        let it = rl::ItemIn { size: Size::Medium, priority: 5, split: false, label_w: 400.0, large_w: 400.0 };
+        for size in [Size::Medium, Size::Large] {
+            assert!(rl::button_w(&it, size, &m) >= 400.0, "{size:?}");
+        }
     }
 
     #[test]
@@ -2132,51 +2152,75 @@ mod tests {
         });
     }
 
-    /// The caption of every ribbon command fits its button at the ribbon label size in every
-    /// shipped locale: one line under the medium cap, two lines under the large cap, no "…".
+    /// The caption of every ribbon command fits its button in every shipped locale: a button is
+    /// as wide as its caption (medium on one line, large wrapped to at most two), so no label is
+    /// cut; at 1366 px a locale may collapse groups but never overflows the ribbon.
     #[test]
     fn every_locale_label_fits_its_button() {
         let ctx = egui::Context::default();
         let _ = crate::theme::install_fonts(&ctx);
+        let _ = ctx.run(Default::default(), |_| {});
         let reg = Registry::builtin();
+        let th = Theme::new(crate::theme::Mode::Light, crate::theme::Density::Compact);
         let m = rl::Metrics::default();
         let mut bad: Vec<String> = vec![];
         let _ = ctx.run(Default::default(), |ctx| {
-            let f = crate::typo::font(Role::RibbonLabel);
-            let tw = |s: &str| {
+            let caption = th.font(Role::RibbonLabel);
+            let title = th.font(Role::GroupTitle);
+            let tw = |s: &str, t: bool| {
                 ctx.fonts(|fo| {
-                    fo.layout_no_wrap(s.to_owned(), f.clone(), Color32::PLACEHOLDER)
-                        .size()
-                        .x
+                    fo.layout_no_wrap(
+                        s.to_owned(),
+                        if t { title.clone() } else { caption.clone() },
+                        Color32::PLACEHOLDER,
+                    )
+                    .size()
+                    .x
                 })
             };
-            let space = tw("x x") - 2.0 * tw("x");
-            for lang in [Lang::En, Lang::Ru] {
+            let mut tabs = reg.tabs();
+            tabs.push(CTX_TAB.into());
+            for lang in Lang::ALL.iter().copied() {
                 let cat = Catalog::new(lang);
-                for c in reg.all() {
-                    if !c.on("R") {
-                        continue;
+                for tab in &tabs {
+                    let r = Ribbon {
+                        tab: tab.clone(),
+                        context: Some(("wall".into(), "Walls".into())),
+                        ..Default::default()
+                    };
+                    let cmds = r.tab_commands(&reg);
+                    let (draws, ins) = build_groups(&cmds, &reg, &cat, &r.split, &tw, &m);
+                    for (gd, gi) in draws.iter().zip(&ins) {
+                        for (e, it) in gd.entries.iter().zip(&gi.items) {
+                            if (it.label_w - tw(&e.label, false)).abs() > 0.01 {
+                                bad.push(format!("{lang:?} {} medium {:.1}", e.cmd.id, it.label_w));
+                            }
+                            if e.wrap.lines() > 2 {
+                                bad.push(format!("{lang:?} {} {} lines", e.cmd.id, e.wrap.lines()));
+                            }
+                        }
                     }
-                    let label = short_label(&cat, c);
-                    let one = tw(&label);
-                    if one > k::MEDIUM_LABEL_MAX {
-                        bad.push(format!("{lang:?} {} one line {one:.1}", c.id));
+                    let basis = basis_groups(&cmds, &reg, &cat, &r.split, &tw, &m);
+                    let avail = 1366.0 - 12.0 - 2.0 * k::EDGE;
+                    let lay = rl::layout_by(&basis, &ins, avail, Stage::Full, &m);
+                    if lay.overflow_from != ins.len() || lay.width > avail + 0.01 {
+                        bad.push(format!("{lang:?} {tab} overflows at 1366: {:.0}", lay.width));
                     }
-                    if c.size != Some(Size::Large) {
-                        continue;
-                    }
-                    let ww: Vec<f32> = label.split_whitespace().map(|w| tw(w)).collect();
-                    let w = rl::wrap2(&ww, space, !c.variants.is_empty(), &m);
-                    let job = label_job(&label, &f, Color32::WHITE, k::LARGE_LABEL_MAX);
-                    let g = ctx.fonts(|fo| fo.layout_job(job));
-                    if w.w > k::LARGE_LABEL_MAX || w.lines() > 2 || g.elided {
-                        bad.push(format!("{lang:?} {} two lines {:.1}", c.id, w.w));
+                    for (go, (gi, gd)) in lay.groups.iter().zip(ins.iter().zip(&draws)) {
+                        for p in &go.items {
+                            let need = rl::button_w(&gi.items[p.item], p.size, &m);
+                            if need > p.rect.width() + 0.01 {
+                                bad.push(format!("{lang:?} {} cut", gd.entries[p.item].label));
+                            }
+                        }
                     }
                 }
             }
         });
-        let msg = bad.join("\n");
-        assert!(bad.is_empty(), "{} labels over the cap:\n{msg}", bad.len());
+        let msg = bad.join("
+");
+        assert!(bad.is_empty(), "{} labels cut or overflowing:
+{msg}", bad.len());
     }
 
     /// Variants and launchers in the commands json point at real ribbon commands of the same tab.
@@ -2257,7 +2301,7 @@ mod tests {
                 let cmds = r.tab_commands(&reg);
                 let (draws, ins) = build_groups(&cmds, &reg, &cat, &r.split, &tw, &m);
                 let basis = basis_groups(&cmds, &reg, &cat, &r.split, &tw, &m);
-                for w in [1024.0, 1280.0, 1440.0, 1600.0, 1920.0, 2560.0] {
+                for w in [1024.0, 1280.0, 1366.0, 1440.0, 1600.0, 1920.0, 2560.0] {
                     // the band spans the window inside the panel frame and the edge insets
                     let avail = w - 12.0 - 2.0 * k::EDGE;
                     let lay = rl::layout_by(&basis, &ins, avail, Stage::Full, &m);

@@ -76,6 +76,7 @@ const ACTIONS: &[&str] = &[
     "view",
     "quiet",
     "run",
+    "tab",
     "mode",
     "at",
     "hover",
@@ -429,6 +430,7 @@ pub fn run(
                     app.sh.toasts.dismiss(t);
                 }
             }
+            "tab" => app.sh.ribbon.tab = s.arg.clone(),
             "run" => {
                 if !app.run(&s.arg) {
                     return Err(err("not a command"));
