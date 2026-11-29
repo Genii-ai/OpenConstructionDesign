@@ -200,8 +200,7 @@ pub fn open_sample(app: &mut EditorApp) {
 
 /// The replacement itself: only from `project_ui` (the question is already asked). Lowest-level plan, view fit to size.
 pub(crate) fn load_sample(app: &mut EditorApp) {
-    let ru = app.sh.cat.lang == Lang::Ru;
-    let r = sample::build(ru).and_then(|m| {
+    let r = sample::build_in(app.sh.cat.lang).and_then(|m| {
         let level = sample::first_level(&m);
         app.ed.adopt_untitled(m, level)
     });

@@ -109,16 +109,21 @@ fn openings(m: &mut Model, f: &Floor, entrance: bool) -> Result<Vec<i64>, Error>
     Ok(out)
 }
 
-/// The sample in the UI language (`ru`): names of levels, types, rooms, views, sheets.
+/// The sample with names in the Russian (`ru`) or the current interface language.
 pub fn build(ru: bool) -> Result<Model, Error> {
-    let t = |r: &'static str, e: &'static str| if ru { r } else { e };
+    build_in(crate::flag_lang(ru))
+}
+
+/// The sample in any interface language: names of levels, types, rooms, views, sheets.
+pub fn build_in(lang: ddc_ui::i18n::Lang) -> Result<Model, Error> {
+    let t = |k: &str| crate::tr_in(lang, &format!("help_sample.{k}"), &[]);
     let (w, d) = SIZE;
     let mut m = Model::open(":memory:")?;
-    let l1 = m.add_level(t("\u{42d}\u{442}\u{430}\u{436} 1", "Level 1"), 0.0)?;
-    let l2 = m.add_level(t("\u{42d}\u{442}\u{430}\u{436} 2", "Level 2"), STOREY)?;
+    let l1 = m.add_level(&t("level_1"), 0.0)?;
+    let l2 = m.add_level(&t("level_2"), STOREY)?;
 
     let ext = m.add_wall_type(
-        t("\u{41d}\u{430}\u{440}\u{443}\u{436}\u{43d}\u{430}\u{44f} 380", "Exterior 380"),
+        &t("exterior_380"),
         &layers(&[
             ("plaster", 0.02),
             ("masonry", 0.25),
@@ -127,19 +132,19 @@ pub fn build(ru: bool) -> Result<Model, Error> {
         ]),
     )?;
     let part = m.add_wall_type(
-        t("\u{41f}\u{435}\u{440}\u{435}\u{433}\u{43e}\u{440}\u{43e}\u{434}\u{43a}\u{430} 120", "Partition 120"),
+        &t("partition_120"),
         &layers(&[("gypsum", 0.12)]),
     )?;
     let floor_t = m.add_slab_type(
-        t("\u{41f}\u{435}\u{440}\u{435}\u{43a}\u{440}\u{44b}\u{442}\u{438}\u{435} 250", "Floor 250"),
+        &t("floor_250"),
         &layers(&[("screed", 0.05), ("concrete", 0.2)]),
     )?;
     let roof_t = m.add_slab_type(
-        t("\u{41a}\u{440}\u{43e}\u{432}\u{43b}\u{44f} 300", "Roof 300"),
+        &t("roof_300"),
         &layers(&[("roofing", 0.02), ("insulation", 0.2), ("timber", 0.08)]),
     )?;
     let ceil_t = m.add_slab_type(
-        t("\u{41f}\u{43e}\u{442}\u{43e}\u{43b}\u{43e}\u{43a} \u{413}\u{41a}\u{41b}", "Gypsum ceiling"),
+        &t("gypsum_ceiling"),
         &layers(&[("gypsum", 0.0125)]),
     )?;
 
@@ -177,16 +182,16 @@ pub fn build(ru: bool) -> Result<Model, Error> {
     m.add_stair_railings(stair, &RailingSpec::new(l1, RailingHost::Path(vec![])))?;
 
     let names1 = [
-        (t("\u{413}\u{43e}\u{441}\u{442}\u{438}\u{43d}\u{430}\u{44f}", "Living room"), "101", (3.0, 2.5)),
-        (t("\u{425}\u{43e}\u{43b}\u{43b}", "Hall"), "102", (3.0, 8.4)),
-        (t("\u{41a}\u{443}\u{445}\u{43d}\u{44f}", "Kitchen"), "103", (9.0, 2.5)),
-        (t("\u{41a}\u{430}\u{431}\u{438}\u{43d}\u{435}\u{442}", "Study"), "104", (9.0, 7.0)),
+        (t("living_room"), "101", (3.0, 2.5)),
+        (t("hall"), "102", (3.0, 8.4)),
+        (t("kitchen"), "103", (9.0, 2.5)),
+        (t("study"), "104", (9.0, 7.0)),
     ];
     let names2 = [
-        (t("\u{421}\u{43f}\u{430}\u{43b}\u{44c}\u{43d}\u{44f}", "Bedroom"), "201", (3.0, 2.5)),
-        (t("\u{425}\u{43e}\u{43b}\u{43b}", "Landing"), "202", (3.0, 8.4)),
-        (t("\u{414}\u{435}\u{442}\u{441}\u{43a}\u{430}\u{44f}", "Kids room"), "203", (9.0, 2.5)),
-        (t("\u{412}\u{430}\u{43d}\u{43d}\u{430}\u{44f}", "Bathroom"), "204", (9.0, 7.0)),
+        (t("bedroom"), "201", (3.0, 2.5)),
+        (t("landing"), "202", (3.0, 8.4)),
+        (t("kids_room"), "203", (9.0, 2.5)),
+        (t("bathroom"), "204", (9.0, 7.0)),
     ];
     let mut rooms = vec![];
     for (level, names) in [(l1, names1), (l2, names2)] {
@@ -229,12 +234,12 @@ pub fn build(ru: bool) -> Result<Model, Error> {
 
     // a terrace on the east: columns on axis 4 and beams along the top
     let col_t = m.add_member_type(
-        t("\u{41a}\u{43e}\u{43b}\u{43e}\u{43d}\u{43d}\u{430} 300×300", "Column 300x300"),
+        &t("column_300x300"),
         &MemberShape::Rect { b: 0.3, h: 0.3 },
         "Concrete",
     )?;
     let beam_t = m.add_member_type(
-        t("\u{411}\u{430}\u{43b}\u{43a}\u{430} 200×400", "Beam 200x400"),
+        &t("beam_200x400"),
         &MemberShape::Rect { b: 0.2, h: 0.4 },
         "Concrete",
     )?;
@@ -310,7 +315,7 @@ pub fn build(ru: bool) -> Result<Model, Error> {
 
     m.add_view_def(&SectionSpec {
         kind: ViewKind::Section,
-        name: t("\u{420}\u{430}\u{437}\u{440}\u{435}\u{437} 1", "Section 1").into(),
+        name: t("section_1"),
         a: (3.0, -3.0),
         b: (3.0, d + 3.0),
         depth: 10.0,
@@ -318,7 +323,7 @@ pub fn build(ru: bool) -> Result<Model, Error> {
     })?;
     m.add_compass_elevations(4.0)?;
     m.add_plan_sheets(
-        &SheetDef::new("A-101", t("\u{41f}\u{43b}\u{430}\u{43d} \u{44d}\u{442}\u{430}\u{436}\u{430}", "Floor plan")),
+        &SheetDef::new("A-101", &t("floor_plan")),
         &[l1, l2],
         100.0,
         (200.0, 160.0),
@@ -330,7 +335,7 @@ pub fn build(ru: bool) -> Result<Model, Error> {
         "curtain",
         m.add_curtain_wall(&CurtainSpec {
             level: l1,
-            name: t("\u{412}\u{438}\u{442}\u{440}\u{430}\u{436} \u{432}\u{435}\u{440}\u{430}\u{43d}\u{434}\u{44b}", "Porch glazing").into(),
+            name: t("porch_glazing"),
             a: (2.0, -2.5),
             b: (10.0, -2.5),
             bulge: 0.0,
@@ -364,7 +369,7 @@ pub fn build(ru: bool) -> Result<Model, Error> {
     // a supply duct under the kitchen ceiling
     if let Some(sys) = soft(
         "mep system",
-        m.add_mep_system(t("\u{41f}\u{440}\u{438}\u{442}\u{43e}\u{43a} \u{41f}1", "Supply S1"), SystemKind::SupplyAir),
+        m.add_mep_system(&t("supply_s1"), SystemKind::SupplyAir),
     ) {
         let sec = MepSection::new(MepDomain::Duct, MepShape::Rect { w: 0.4, h: 0.25 });
         soft(
@@ -382,7 +387,7 @@ pub fn build(ru: bool) -> Result<Model, Error> {
         "mass",
         m.add_mass(&MassSpec {
             level: l1,
-            name: t("\u{424}\u{43e}\u{440}\u{43c}\u{430} \u{433}\u{430}\u{440}\u{430}\u{436}\u{430}", "Garage mass").into(),
+            name: t("garage_mass"),
             void: false,
             inplace: false,
             form: Form::Cuboid {
@@ -393,16 +398,16 @@ pub fn build(ru: bool) -> Result<Model, Error> {
     );
     soft(
         "phase",
-        m.add_phase(t("\u{411}\u{43b}\u{430}\u{433}\u{43e}\u{443}\u{441}\u{442}\u{440}\u{43e}\u{439}\u{441}\u{442}\u{432}\u{43e}", "Landscaping"), None),
+        m.add_phase(&t("landscaping"), None),
     );
     soft(
         "param",
         m.add_param(&ParamSpec {
-            name: t("\u{41e}\u{433}\u{43d}\u{435}\u{441}\u{442}\u{43e}\u{439}\u{43a}\u{43e}\u{441}\u{442}\u{44c}", "Fire rating").into(),
+            name: t("fire_rating"),
             ptype: ParamType::Text,
             per_type: false,
             unit: String::new(),
-            group: t("\u{41f}\u{440}\u{43e}\u{447}\u{435}\u{435}", "Other").into(),
+            group: t("other"),
             guid: None,
             categories: vec!["wall".into()],
         }),
@@ -481,5 +486,24 @@ mod tests {
         ed.replace_model(m).unwrap();
         assert_eq!(ed.walls.len(), 7);
         assert!(!ed.openings.is_empty() && !ed.rooms.is_empty());
+    }
+
+    /// The sample is named in every interface language, never half in English.
+    #[test]
+    fn sample_names_follow_every_interface_language() {
+        use ddc_ui::i18n::Lang;
+        let en = build_in(Lang::En).unwrap();
+        let en_level = en.level_list().unwrap()[0].1.clone();
+        let mut same = vec![];
+        for &lang in Lang::ALL {
+            let m = build_in(lang).unwrap();
+            let name = m.level_list().unwrap()[0].1.clone();
+            assert!(!name.starts_with("help_sample."), "{lang:?}: raw key {name}");
+            assert_eq!(name, crate::tr_in(lang, "help_sample.level_1", &[]), "{lang:?}");
+            if name == en_level && !matches!(lang, Lang::En | Lang::EnGb | Lang::EnUs) {
+                same.push(lang);
+            }
+        }
+        assert!(same.is_empty(), "sample level stays English in {same:?}");
     }
 }
