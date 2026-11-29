@@ -32,6 +32,7 @@
 
 mod build;
 pub mod catalog;
+pub mod classify;
 pub mod ddcf;
 #[cfg(test)]
 mod ddcf_tests;

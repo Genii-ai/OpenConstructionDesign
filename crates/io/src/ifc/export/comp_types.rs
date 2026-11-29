@@ -3,11 +3,12 @@
 //! Component types: one type object per component type, of the subtype that matches the
 //! occurrence class (IfcFurnitureType for IfcFurniture, ...), with its representation map, the
 //! `DDC_ComponentType` property set of resolved type values and IfcRelDefinesByType to every
-//! placed instance. A text type parameter `Classification` («System: Code» or a bare code) gives an
-//! IfcClassificationReference on the type; one IfcClassification per system.
+//! placed instance. Every classification code of the type (`ddc_geom::component::classify::type_codes`)
+//! gives an IfcClassificationReference on the type; one IfcClassification per system.
 
 use std::collections::BTreeMap;
 
+use ddc_geom::component::classify;
 use ddc_model::{Model, ParamKind, ParamValue};
 
 use super::super::step::{list, r, real, text};
@@ -19,9 +20,6 @@ pub(super) struct Members {
     pub members: Vec<u32>,
     pub map: Option<u32>,
 }
-
-/// Name of the type parameter that carries a classification code.
-pub const CLASSIFICATION_PARAM: &str = "Classification";
 
 /// IFC4 type class of an occurrence class (as the family names it) and whether it has the
 /// AssemblyPlace attribute before PredefinedType. `None`: the class has no type object of its own
@@ -83,20 +81,6 @@ fn predefined_and_tail(type_class: &str, pre: &str) -> (String, Vec<String>) {
     }
 }
 
-/// (system, code) of a classification value: «System: Code» or a bare code.
-pub fn classification(v: &str) -> Option<(String, String)> {
-    let v = v.trim();
-    if v.is_empty() {
-        return None;
-    }
-    Some(match v.split_once(':') {
-        Some((sys, code)) if !sys.trim().is_empty() && !code.trim().is_empty() => {
-            (sys.trim().to_string(), code.trim().to_string())
-        }
-        _ => ("Classification".to_string(), v.to_string()),
-    })
-}
-
 /// Typed IFC value of a resolved parameter.
 fn measure(kind: ParamKind, num: Option<f64>, txt: Option<&str>) -> Option<String> {
     Some(match (kind, num, txt) {
@@ -138,13 +122,9 @@ pub(super) fn write(
             model.comp_type_values(ctype).map_err(|e| e.to_string())?;
         let res = fam.resolve(&tv, &[]).map_err(|e| e.to_string())?;
         let mut props = vec![];
-        let mut code = None;
         for p in fam.params.iter().filter(|p| !p.instance) {
             let num = res.nums.get(&p.name).map(|q| q.v).filter(|v| v.is_finite());
             let txt = res.texts.get(&p.name).map(String::as_str);
-            if p.name.eq_ignore_ascii_case(CLASSIFICATION_PARAM) {
-                code = txt.and_then(classification);
-            }
             if let Some(v) = measure(p.kind, num, txt) {
                 props.push(c.s.add(
                     "IFCPROPERTYSINGLEVALUE",
@@ -188,13 +168,14 @@ pub(super) fn write(
             ctype,
             &[list(&t.members), r(ty)],
         );
-        if let Some((sys, code)) = code {
+        for (sys, code) in classify::type_codes(&fam, &res) {
             let cls = match systems.get(&sys) {
                 Some(&x) => x,
                 None => {
+                    // Source is required in IFC2X3; the system name is all we know of its publisher
                     let x = c.s.add(
                         "IFCCLASSIFICATION",
-                        &[s(NONE), text(""), s(NONE), text(&sys), s(NONE), s(NONE), s(NONE)],
+                        &[text(&sys), text(""), s(NONE), text(&sys), s(NONE), s(NONE), s(NONE)],
                     );
                     systems.insert(sys.clone(), x);
                     x
@@ -204,9 +185,10 @@ pub(super) fn write(
                 "IFCCLASSIFICATIONREFERENCE",
                 &[s(NONE), text(&code), s(NONE), r(cls), s(NONE), s(NONE)],
             );
+            // one relation per system: a GlobalId key is (kind, id), so the system is in the kind
             c.rel(
                 "IFCRELASSOCIATESCLASSIFICATION",
-                "comp-type-class",
+                &format!("comp-type-class/{sys}"),
                 ctype,
                 &[list(&[ty]), r(refe)],
             );
@@ -241,22 +223,5 @@ mod tests {
         assert_eq!(t("IFCDOORTYPE", "GATE"), (".GATE.".into(), vec![".NOTDEFINED.".into(), "$".into(), "$".into()]));
         assert_eq!(t("IFCWINDOWTYPE", "WINDOW").1.len(), 3);
         assert_eq!(t("IFCMEMBERTYPE", "MULLION"), (".MULLION.".into(), vec![]));
-    }
-
-    #[test]
-    fn classification_values() {
-        assert_eq!(
-            classification("Uniclass 2015: Pr_40_50_12"),
-            Some(("Uniclass 2015".into(), "Pr_40_50_12".into()))
-        );
-        assert_eq!(
-            classification("23-21 11 13"),
-            Some(("Classification".into(), "23-21 11 13".into()))
-        );
-        assert_eq!(classification("  "), None);
-        assert_eq!(
-            classification(":x"),
-            Some(("Classification".into(), ":x".into()))
-        );
     }
 }

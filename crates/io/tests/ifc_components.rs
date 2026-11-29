@@ -160,7 +160,7 @@ fn line_of<'a>(t: &'a str, ent: &str) -> Vec<&'a str> {
 
 /// Every component type goes as its own type object of the subtype of its class, with its
 /// representation map, a property set of resolved type values, IfcRelDefinesByType to its
-/// instances and the classification reference of a `Classification` value. Export → import keeps
+/// instances and the classification references of the type's codes. Export → import keeps
 /// family, type and values; the re-export writes the same type objects.
 #[test]
 fn component_types_with_property_sets_and_classification_round_trip() {
@@ -210,14 +210,15 @@ fn component_types_with_property_sets_and_classification_round_trip() {
     assert!(text.contains("IFCPROPERTYSINGLEVALUE('Shelves',$,IFCINTEGER(5),$)"));
     assert!(text.contains("IFCPROPERTYSINGLEVALUE('Width',$,IFCLENGTHMEASURE(1.6),$)"));
     assert_eq!(text.matches("'DDC_ComponentType'").count(), 4);
-    // classification: one system, one reference per shelf type, tied to the type objects
+    // classification: the shelf types carry the old single parameter (system "Uniclass 2015"), the
+    // library table and light one reference per system (DIN276, Uniclass), each tied to its type
     let cls = line_of(&text, "IFCCLASSIFICATION");
-    assert_eq!(cls.len(), 1, "{cls:?}");
-    assert!(cls[0].contains("'Uniclass 2015'"));
+    assert_eq!(cls.len(), 3, "{cls:?}");
+    assert!(cls.iter().any(|l| l.contains("'Uniclass 2015'")));
     let refs = line_of(&text, "IFCCLASSIFICATIONREFERENCE");
-    assert_eq!(refs.len(), 2);
-    assert!(refs.iter().all(|l| l.contains("($,'Pr_40_30_25',$,#")), "{refs:?}");
-    assert_eq!(count(&text, "IFCRELASSOCIATESCLASSIFICATION"), 2);
+    assert_eq!(refs.len(), 6);
+    assert_eq!(refs.iter().filter(|l| l.contains("($,'Pr_40_30_25',$,#")).count(), 2, "{refs:?}");
+    assert_eq!(count(&text, "IFCRELASSOCIATESCLASSIFICATION"), 6);
 
     // round trip: family, type and values come back; a re-export writes the same types
     let mut dst = Model::open(":memory:").unwrap();

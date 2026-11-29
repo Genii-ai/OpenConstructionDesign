@@ -24,10 +24,7 @@ pub use export::sink::{
     export_ifc_file, export_ifc_file_with, export_ifc_to, file_sha256, file_sha256_until, verify_ifc_over_source,
     ExportStats, NotExported,
 };
-pub use export::comp_types::{
-    classification as component_classification, type_class as component_type_class,
-    CLASSIFICATION_PARAM,
-};
+pub use export::comp_types::type_class as component_type_class;
 pub use export::{
     export_ifc, export_ifc_with, export_ifc_with_warnings, write_ifc_file, IfcOptions, IfcSchema,
 };

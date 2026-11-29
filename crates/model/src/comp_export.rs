@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ddc_geom::component::{Family, Kind, Value};
+use ddc_geom::component::{classify, Family, Kind, Value};
 use rusqlite::OptionalExtension;
 
 use crate::components::{CompHost, Placement};
@@ -16,7 +16,7 @@ use crate::params::PVal;
 use crate::{Error, Model};
 
 /// Parameter name prefix of a classification system (`Classification.<system>`).
-pub const CLASSIFICATION_PREFIX: &str = "Classification.";
+pub const CLASSIFICATION_PREFIX: &str = ddc_geom::component::classify::PREFIX;
 
 /// One resolved parameter of an instance.
 #[derive(Clone, Debug, PartialEq)]
@@ -118,11 +118,27 @@ pub fn resolved_params(
         .collect())
 }
 
+/// Codes of a type with the project-parameter codes of one component laid over them: a system
+/// given by the parameter replaces the type's code for that system.
+fn merge_codes(
+    base: &[(String, String)],
+    over: Option<&Vec<(String, String)>>,
+) -> Vec<(String, String)> {
+    let mut out = base.to_vec();
+    for (sys, code) in over.into_iter().flatten() {
+        out.retain(|(s, _)| s != sys);
+        out.push((sys.clone(), code.clone()));
+    }
+    out.sort();
+    out
+}
+
 type RawRow = (i64, i64, i64, String, Option<i64>, Option<i64>, Option<i64>, Placement);
 
 impl Model {
-    /// Classification codes of every component: id -> (system, code), systems sorted. Codes are
-    /// project parameters named `Classification.<system>` (on the instance or its type).
+    /// Project-parameter classification codes of every component: id -> (system, code), systems
+    /// sorted. Codes are project parameters named `Classification.<system>`; the records overlay
+    /// them on the type's codes (`ddc_geom::component::classify::type_codes`).
     pub fn component_classifications(&self) -> Result<HashMap<i64, Vec<(String, String)>>, Error> {
         let defs: Vec<_> = self
             .params()?
@@ -188,6 +204,7 @@ impl Model {
         let classes = self.component_classifications()?;
         let mut fams: HashMap<i64, (String, Arc<Family>)> = HashMap::new();
         let mut types: HashMap<i64, (i64, String, Vec<(String, Value)>)> = HashMap::new();
+        let mut type_codes: HashMap<i64, Vec<(String, String)>> = HashMap::new();
         let mut out = Vec::with_capacity(raw.len());
         for (id, lvl, ctype, vals, hw, hs, hc, placement) in raw {
             if !types.contains_key(&ctype) {
@@ -210,6 +227,8 @@ impl Model {
                 }
                 let f = &fams[&fid].1;
                 let tv = f.assignments(&tvals).map_err(fam_err)?;
+                let res = f.resolve(&tv, &[]).map_err(fam_err)?;
+                type_codes.insert(ctype, classify::type_codes(f, &res));
                 types.insert(ctype, (fid, name, tv));
             }
             let (fid, tname, tv) = &types[&ctype];
@@ -240,7 +259,7 @@ impl Model {
                 placement,
                 vals,
                 params,
-                classification: classes.get(&id).cloned().unwrap_or_default(),
+                classification: merge_codes(&type_codes[&ctype], classes.get(&id)),
             });
         }
         Ok(out)
@@ -280,7 +299,8 @@ mod tests {
         }
         assert!((r.placement.origin.0 - 2.0).abs() < 1e-9);
         assert!((r.placement.rotation - 0.5).abs() < 1e-9);
-        assert!(r.classification.is_empty());
+        // the library table carries its type codes
+        assert!(r.classification.iter().any(|(s, _)| s == "DIN276"));
     }
 
     #[test]
@@ -305,7 +325,11 @@ mod tests {
         }])
         .unwrap();
         let r = m.component_records(None).unwrap();
-        assert_eq!(r[0].classification, vec![("Uniclass".into(), "Pr_40_50_12".into())]);
+        // the parameter replaces the type's Uniclass code, the type's DIN276 code stays
+        assert_eq!(
+            r[0].classification,
+            vec![("DIN276".into(), "610".into()), ("Uniclass".into(), "Pr_40_50_12".into())]
+        );
     }
 
     #[test]

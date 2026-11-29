@@ -368,7 +368,15 @@ fn in_ring(r: &[(f64, f64)], x: f64, y: f64) -> bool {
 type Provs = std::collections::BTreeMap<(String, i64), crate::provenance::Prov>;
 
 /// Parameters other than the key properties, and `DDC_Provenance.*`, as flat JSON text.
-fn props_json(m: &Model, prov: &Provs, table: &str, cat: &str, id: i64) -> Result<Option<String>, String> {
+/// `codes` (classification of a component, from the component record) go in as `Classification.<system>`.
+fn props_json(
+    m: &Model,
+    prov: &Provs,
+    table: &str,
+    cat: &str,
+    id: i64,
+    codes: &[(String, String)],
+) -> Result<Option<String>, String> {
     let mut o = serde_json::Map::new();
     for (n, v) in prov.get(&(table.to_string(), id)).map(crate::provenance::fields).unwrap_or_default() {
         o.insert(format!("DDC_Provenance.{n}"), v);
@@ -391,6 +399,9 @@ fn props_json(m: &Model, prov: &Provs, table: &str, cat: &str, id: i64) -> Resul
         if cat == table {
             break;
         }
+    }
+    for (sys, code) in codes {
+        o.insert(format!("{}{sys}", ddc_model::CLASSIFICATION_PREFIX), serde_json::json!(code));
     }
     Ok(if o.is_empty() { None } else { Some(serde_json::Value::Object(o).to_string()) })
 }
@@ -582,7 +593,7 @@ pub fn collect(m: &mut Model, geo: &GeoMap) -> Result<Collected, String> {
                     weight_kg: None,
                     count: Some(1),
                     bbox,
-                    props: props_json(m, &prov, sp.table, sp.cat, id)?,
+                    props: props_json(m, &prov, sp.table, sp.cat, id, &[])?,
                 },
                 sp.table,
                 id
@@ -676,7 +687,7 @@ pub fn collect(m: &mut Model, geo: &GeoMap) -> Result<Collected, String> {
                     weight_kg: None,
                     count: Some(1),
                     bbox,
-                    props: props_json(m, &prov, "comp", "component", r.id)?,
+                    props: props_json(m, &prov, "comp", "component", r.id, &r.classification)?,
                 },
                 "comp",
                 r.id
