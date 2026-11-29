@@ -402,8 +402,9 @@ impl<'a> TextField<'a> {
         }
         let mut committed = false;
         let mut cancelled = false;
-        if resp.gained_focus() && !ui.input(|i| i.pointer.any_pressed()) {
-            // focus by Tab or code takes the whole text, so typing replaces it; a click keeps its caret
+        if resp.gained_focus() && ui.input(|i| i.key_pressed(Key::Tab)) {
+            // Tab into a field takes the whole text, so typing replaces it; a click or a focus
+            // asked for by code keeps the caret where it is
             select_all(ui.ctx(), resp.id, self.buf.chars().count());
         }
         if resp.has_focus() {
@@ -1220,7 +1221,23 @@ mod dropdown_tests {
             egui::TextEdit::load_state(ctx, Id::new("f")).and_then(|s| s.cursor.char_range())
         };
         let _ = run_field(&th, &ctx, Default::default(), false, &mut buf);
-        // focus requested during the pass, as Tab does; before the pass egui counts it as already held
+        let tab = egui::RawInput {
+            events: vec![egui::Event::Key {
+                key: Key::Tab,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Default::default(),
+            }],
+            ..Default::default()
+        };
+        let _ = run_field(&th, &ctx, tab, false, &mut buf);
+        let r = sel(&ctx).expect("a cursor");
+        assert_eq!((r.primary.index, r.secondary.index), (5, 0), "whole text selected");
+        // a focus asked for by code keeps the caret at the end
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        let _ = run_field(&th, &ctx, Default::default(), false, &mut buf);
         let _ = ctx.run(Default::default(), |c| {
             egui::CentralPanel::default().show(c, |ui| {
                 ui.memory_mut(|m| m.request_focus(Id::new("f")));
@@ -1228,7 +1245,7 @@ mod dropdown_tests {
             });
         });
         let r = sel(&ctx).expect("a cursor");
-        assert_eq!((r.primary.index, r.secondary.index), (5, 0), "whole text selected");
+        assert_eq!((r.primary.index, r.secondary.index), (5, 5), "caret kept");
     }
 
     /// Fields sit on the 4 grid and keep their size when focused.
