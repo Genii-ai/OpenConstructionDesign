@@ -1272,8 +1272,8 @@ fn complete_packs_state_every_key_and_partial_ones_list_their_gaps() {
         assert!(p.complete() || !p.missing().is_empty(), "{id}: complete, or partial with its gap list");
     }
     let total: usize = FULL_PACKS.iter().map(|id| set.resolve(id).unwrap().missing().len()).sum();
-    // ratchet: the gap lists only shrink
-    assert!(total <= 57, "{total} gaps, the data card lists 57");
+    // ratchet: the gap lists only shrink; 57 plus the stair, ramp and door keys not yet sourced for these packs
+    assert!(total <= 87, "{total} gaps, the data card lists 87");
 }
 
 #[test]
@@ -1339,4 +1339,97 @@ fn not_applicable_keys_drop_the_parent_value_and_say_why() {
     assert!(e.contains("null value") && e.contains("note"), "{e}");
     let r = with("de/rules/x.json", json!({"rules": [{"id": "de.res.h", "disabled": true, "na": true}]}));
     assert!(format!("{:?}", r.problems).contains("note"), "an n/a rule says why");
+}
+
+/// Stair, ramp and door keys every pack either states, marks `na` or lists in `missing`.
+const STAIR_RAMP_DOOR_KEYS: [&str; 13] = [
+    "stair.riser_min", "stair.riser_max", "stair.going_min", "stair.step_rule", "stair.headroom_min",
+    "stair.handrail_height", "ramp.slope_max", "ramp.landing_rise_max", "ramp.landing_length_min", "ramp.width_min",
+    "door.clear_min.accessible", "door.height_min", "door.threshold_max",
+];
+
+#[test]
+fn every_pack_defines_or_lists_each_stair_ramp_door_key() {
+    let set = PackSet::embedded();
+    let de = set.resolve("de").unwrap();
+    for k in STAIR_RAMP_DOOR_KEYS {
+        assert!(de.dim(k).is_some_and(|d| d.pack == "de"), "reference pack states {k}");
+    }
+    let mut bad = vec![];
+    for id in set.ids() {
+        let p = set.resolve(id).unwrap();
+        let own = |pack: &str| pack == id || pack.starts_with(&format!("{id}-"));
+        for k in STAIR_RAMP_DOOR_KEYS {
+            let stated = p.dim(k).is_some_and(|d| own(&d.pack));
+            let listed = p.missing().iter().any(|m| m == k) || p.na.get(k).is_some_and(|w| !w.trim().is_empty());
+            if stated == listed {
+                bad.push(format!("{id}: {k} stated={stated} listed={listed}"));
+            }
+            if let Some(d) = p.dim(k).filter(|d| own(&d.pack) && !p.na.contains_key(k)) {
+                let ok = d.value.is_number() || d.value.as_array().is_some_and(|a| a.len() == 2 && a.iter().all(|x| x.is_number()));
+                assert!(ok && p.source(&d.source).is_some() && !d.clause.is_empty(), "{id}: {k} number, document, clause");
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Pack rule -> the dimension holding the same limit.
+const WIRED: [(&str, &str, &str); 5] = [
+    ("us", "us.stair.riser_min", "stair.riser_min"),
+    ("us", "us.stair.headroom", "stair.headroom_min"),
+    ("us", "us.door.height", "door.height_min"),
+    ("uk", "uk.step", "stair.step_rule"),
+    ("ca", "ca.stair.riser_min", "stair.riser_min"),
+];
+
+fn wired_stair(riser: f64, tread: f64, headroom: f64) -> PlanFacts {
+    let mut f = PlanFacts::default();
+    f.stairs = vec![FactStair {
+        key: ("stair".into(), 1),
+        vals: [("riser", riser), ("tread", tread), ("headroom", headroom)].into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
+    }];
+    f.door_sizes = vec![FactStair {
+        key: ("opening".into(), 2),
+        vals: [("width", 0.9), ("height", 1.9)].into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
+    }];
+    f
+}
+
+#[test]
+fn wired_stair_and_door_rules_match_their_dimension_and_fire_on_violations() {
+    let set = PackSet::embedded();
+    for (pack, rid, key) in WIRED {
+        let p = set.resolve(pack).unwrap();
+        let r = p.rule(rid).unwrap_or_else(|| panic!("{rid}"));
+        assert_eq!(r.raw["value"], p.dim(key).unwrap().value, "{rid} against {key}");
+        let c = &r.raw["check"];
+        let (min, max) = (c["min"].as_f64(), c["max"].as_f64());
+        assert!(min.is_some() || max.is_some());
+        // an element just under the minimum (or over the maximum) must be found; one on the limit not
+        let bad = if let Some(m) = min { m - 0.01 } else { max.unwrap() + 0.01 };
+        let good = min.or(max).unwrap();
+        let f = |v: f64| match rid.rsplit('.').next().unwrap() {
+            "riser_min" => wired_stair(v, 0.28, 2.1),
+            "headroom" => wired_stair(0.17, 0.28, v),
+            "height" => {
+                let mut f = wired_stair(0.17, 0.28, 2.1);
+                f.door_sizes[0].vals.insert("height".into(), v);
+                f
+            }
+            _ => wired_stair(0.17, 0.28, 2.1), // step rule is judged on 2R+G below
+        };
+        if rid.ends_with(".step") {
+            let (lo, hi) = (min.unwrap(), max.unwrap());
+            let k = kind(c.clone());
+            let st = |r: f64, t: f64| eval_kind(&k, &wired_stair(r, t, 2.1), &p, &[]);
+            assert_eq!(st(0.17, hi - 0.34 + 0.02).len(), 1, "{rid}: 2R+G above {hi}");
+            assert_eq!(st(0.17, lo - 0.34 - 0.02).len(), 1, "{rid}: 2R+G below {lo}");
+            assert!(st(0.17, (lo + hi) / 2.0 - 0.34).is_empty(), "{rid}: inside");
+            continue;
+        }
+        let k = kind(c.clone());
+        assert_eq!(eval_kind(&k, &f(bad), &p, &[]).len(), 1, "{rid}: violation found");
+        assert!(eval_kind(&k, &f(good), &p, &[]).is_empty(), "{rid}: the limit itself passes");
+    }
 }

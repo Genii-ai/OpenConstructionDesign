@@ -229,6 +229,25 @@
    },
    "verified": true,
    "note": "read 2026-11-14; Dubai emirate rule, value 1 is the studio to 2-bedroom case"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.28,
+   "unit": "m",
+   "source": "ae-du-dbc",
+   "clause": "B.6.4.1.4",
+   "url": "https://dm.gov.ae/wp-content/uploads/2021/12/Dubai%20Building%20Code_English_2021%20Edition_compressed.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Tread depth must be at least 280 mm; regular-use stairs are recommended at 300 mm or more.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14"
   }
  ]
 }

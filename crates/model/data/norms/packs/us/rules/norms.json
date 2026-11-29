@@ -610,6 +610,85 @@
    "text": {
     "en": "No stride formula: the code limits riser and tread separately."
    }
+  },
+  {
+   "depth": 2,
+   "discipline": "arch",
+   "applies": {},
+   "check": {
+    "kind": "formula",
+    "cat": "stair",
+    "expr": "riser",
+    "min": 0.1016
+   },
+   "unit": "m",
+   "value": 0.1016,
+   "text": {
+    "en": "Stair riser at least 4 in (0.102 m)"
+   },
+   "source": {
+    "doc": "ibc2021",
+    "clause": "1011.5.2",
+    "note": "value as in the pack dimension, clause not re-read in this pass"
+   },
+   "verified": false,
+   "severity": "warning",
+   "id": "us.stair.riser_min"
+  },
+  {
+   "depth": 2,
+   "discipline": "arch",
+   "applies": {},
+   "check": {
+    "kind": "formula",
+    "cat": "stair",
+    "expr": "headroom",
+    "min": 2.032
+   },
+   "unit": "m",
+   "value": 2.032,
+   "text": {
+    "en": "Stair headroom at least 80 in (2.032 m)"
+   },
+   "source": {
+    "doc": "ibc2021",
+    "clause": "1011.3",
+    "note": "value as in the pack dimension, clause not re-read in this pass"
+   },
+   "verified": false,
+   "severity": "warning",
+   "id": "us.stair.headroom"
+  },
+  {
+   "depth": 2,
+   "discipline": "arch",
+   "applies": {},
+   "check": {
+    "kind": "formula",
+    "cat": "door",
+    "expr": "height",
+    "min": 2.032
+   },
+   "unit": "m",
+   "value": 2.032,
+   "text": {
+    "en": "Door clear height at least 80 in (2.032 m)"
+   },
+   "source": {
+    "doc": "ibc2021",
+    "clause": "1010.1.1",
+    "note": "value as in the pack dimension, clause not re-read in this pass"
+   },
+   "verified": false,
+   "severity": "warning",
+   "id": "us.door.height"
+  },
+  {
+   "id": "generic.stair.headroom",
+   "disabled": true,
+   "source": {
+    "note": "replaced by us.stair.headroom"
+   }
   }
  ]
 }

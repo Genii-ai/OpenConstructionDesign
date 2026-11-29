@@ -161,6 +161,25 @@
    },
    "verified": true,
    "note": "read 2026-11-14 in the regional government copy (pelayanan.jakarta.go.id) of the ministerial regulation; official jdih.pu.go.id unreachable. "
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.3,
+   "unit": "m",
+   "source": "id-pp16",
+   "clause": "Annex, public stairs",
+   "url": "https://dpmptsp.subang.go.id/izin/contoh_doc/PP-Nomor-16-Tahun-2021-Lamp.-Bagian-1-compressed.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Public stair tread at least 30 cm.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14 in scanned annex part 1 of PP 16/2021 hosted by a regional government licensing site; OCR text, annex page ~410."
   }
  ]
 }

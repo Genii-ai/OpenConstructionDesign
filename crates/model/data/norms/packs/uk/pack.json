@@ -22,7 +22,10 @@
  "missing": [
   "fire.stair_enclosure_rating_tall",
   "acoustic.rw_party",
-  "acoustic.rw_floor"
+  "acoustic.rw_floor",
+  "stair.riser_min",
+  "ramp.width_min",
+  "door.height_min"
  ],
  "climate": {
   "zones": [],

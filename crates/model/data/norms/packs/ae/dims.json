@@ -434,6 +434,25 @@
    "accessed": "2026-11-14",
    "paraphrase": "Exit stairs in mid-rise and taller buildings need reinforced concrete enclosure with 2 hour resistance.",
    "note": "read 2026-11-14: archived dcd.gov.ae PDF (pdftotext), CDGH-OP-25 September 2018; mid-rise = above 15 m; same rating, material changes to RCC"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.28,
+   "unit": "m",
+   "source": "ae-flsc",
+   "clause": "Table 3.4 item 3 (stair tread depth), p.255",
+   "url": "https://web.archive.org/web/20250615020406if_/https://www.dcd.gov.ae/portal/eng/UAEFIRECODE_ENG_SEPTEMBER_2018.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Exit-stair tread depth must be at least 280 mm.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14 via web.archive.org snapshot 20250615 of the official September 2018 PDF, p.255"
   }
  ]
 }

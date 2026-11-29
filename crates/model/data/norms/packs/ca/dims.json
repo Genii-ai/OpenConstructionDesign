@@ -247,6 +247,35 @@
    },
    "verified": true,
    "note": "read 2026-11-14: publications.gc.ca/collections/collection_2022/cnrc-nrc/NR24-28-2020-eng.pdf; pairing from row order in scrambled extraction; 2.4 applies to upper floors"
+  },
+  {
+   "key": "stair.riser_min",
+   "value": 0.125,
+   "unit": "m",
+   "source": "ca-nbc20",
+   "clause": "3.4.6.8.(2); Table 9.8.4.1 (public)",
+   "verified": true,
+   "url": "https://publications.gc.ca/collections/collection_2022/cnrc-nrc/NR24-28-2020-eng.pdf",
+   "accessed": "2026-11-14"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.28,
+   "unit": "m",
+   "source": "ca-nbc20",
+   "clause": "3.4.6.8.(1); Table 9.8.4.2 (public)",
+   "url": "https://publications.gc.ca/collections/collection_2022/cnrc-nrc/NR24-28-2020-eng.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Exit and public stairs: run at least 280 mm.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14"
   }
  ]
 }

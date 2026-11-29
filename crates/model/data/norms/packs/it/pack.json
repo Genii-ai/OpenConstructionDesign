@@ -20,6 +20,7 @@
  "status": "tier3",
  "complete": false,
  "missing": [
+  "stair.step_rule",
   "fire.compartment_area_max",
   "climate.heating_design_temp",
   "climate.cooling_design_temp",
@@ -32,6 +33,7 @@
   "fire.compartment_wall_rating",
   "fire.stair_enclosure_rating",
   "fire.stair_enclosure_rating_tall",
+  "stair.headroom_min",
   "building.high_rise_height",
   "fire.wall_spacing_max",
   "envelope.u_wall",
@@ -39,6 +41,13 @@
   "envelope.u_ground",
   "acoustic.rw_party",
   "acoustic.rw_floor",
+  "stair.riser_min",
+  "stair.handrail_height",
+  "ramp.landing_rise_max",
+  "ramp.landing_length_min",
+  "ramp.width_min",
+  "door.height_min",
+  "door.threshold_max",
   "de.egr.res"
  ],
  "climate": {

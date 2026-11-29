@@ -400,6 +400,15 @@
    "clause": "dims",
    "verified": false,
    "note": "unverifiable_free: searched 2026-11-14: no single governing document; intl-baseline is an editor default for fire and egress, country packs carry the cited values"
+  },
+  {
+   "key": "stair.headroom_min",
+   "value": 2.0,
+   "unit": "m",
+   "source": "intl-baseline",
+   "clause": "stair.headroom",
+   "verified": false,
+   "note": "matches generic.stair.headroom"
   }
  ]
 }

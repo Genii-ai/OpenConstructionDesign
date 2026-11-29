@@ -109,6 +109,18 @@
    "paraphrase": "Boverket guidance says stair going in the walking line should be at least 0.25 m indoors; outdoor stairs 0.30 m. Newer rules after 1 Dec 2025 drop fixed figures.",
    "verified": true,
    "note": "read 2026-11-14: boverket.se publication on BBR section 8 guidance (pre-1 Dec 2025 rules); caveat: Boverket states newer rules from 1 Dec 2025 give no fixed dimensions and older rules may be applied until 30 June 2026"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.25,
+   "unit": "m",
+   "source": "se-bbr8-guidance-2025",
+   "clause": "BBR 8:232 general advice: stairs in or at buildings should have tread depth at least 0.25 m on the walking line; outdoor stairs on plots 0.30 m",
+   "url": "https://www.boverket.se/globalassets/publikationer/dokument/2026/boverkets-byggregler-bbr-avsnitt-8---sakerhet-vid-anvandning---vagledning-fran-pbl-kunskapsbanken-fore-1-december-2025.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Boverket guidance says stair going in the walking line should be at least 0.25 m indoors; outdoor stairs 0.30 m. Newer rules after 1 Dec 2025 drop fixed figures.",
+   "verified": true,
+   "note": "read 2026-11-14: boverket.se publication on BBR section 8 guidance (pre-1 Dec 2025 rules); caveat: Boverket states newer rules from 1 Dec 2025 give no fixed dimensions and older rules may be applied until 30 June 2026"
   }
  ]
 }

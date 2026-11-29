@@ -272,6 +272,25 @@
    },
    "verified": true,
    "note": "read 2026-11-14 at 2024 consolidated text; a lowering was announced for 2026, not verified"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.185,
+   "unit": "m",
+   "source": "nl-bbl",
+   "clause": "Art. 4.26, Table 4.26, other-use column",
+   "url": "https://iplo.nl/publish/pages/191119/besluit-bouwwerken-leefomgeving-tekst-bij-inwerkingtreding-1.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Going measured on the climbing line is at least 0.185 m for these stairs.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14 at consolidated Stb text"
   }
  ]
 }

@@ -492,6 +492,65 @@
    "accessed": "2026-11-15",
    "paraphrase": "Guarding at a balcony or open edge is at least 1100 mm high.",
    "note": "to_verify: number from the published approved document as known to the editor; clause not opened in this pass"
+  },
+  {
+   "key": "stair.step_rule",
+   "value": [
+    0.55,
+    0.7
+   ],
+   "unit": "m",
+   "source": "ad-k",
+   "clause": "section 1 (550 mm <= 2 rises + going <= 700 mm)",
+   "verified": true
+  },
+  {
+   "key": "stair.headroom_min",
+   "value": 2.0,
+   "unit": "m",
+   "source": "ad-k",
+   "clause": "section 1, headroom 2.0 m (loft stair 1.9 m)",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "stair.handrail_height",
+   "value": [
+    0.9,
+    1.0
+   ],
+   "unit": "m",
+   "source": "ad-k",
+   "clause": "section 1, handrail 900 to 1000 mm above the pitch line",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "ramp.landing_rise_max",
+   "value": 0.5,
+   "unit": "m",
+   "source": "ad-m-v2",
+   "clause": "Table 1: flight at 1:20 up to 10 m going, rise 500 mm",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "ramp.landing_length_min",
+   "value": 1.5,
+   "unit": "m",
+   "source": "ad-m-v2",
+   "clause": "1.26: landings 1.5 m long",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "door.threshold_max",
+   "value": 0.015,
+   "unit": "m",
+   "source": "ad-m",
+   "clause": "section 1 entrance: threshold at most 15 mm",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
   }
  ]
 }

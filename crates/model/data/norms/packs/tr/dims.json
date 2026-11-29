@@ -245,6 +245,25 @@
    },
    "verified": true,
    "note": "read 2026-11-14"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.27,
+   "unit": "m",
+   "source": "tr-planli",
+   "clause": "Art. 31 para 2 item b",
+   "url": "https://www.alomaliye.com/wp-content/uploads/2017/07/planli-alanlar-01-07-2026.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Tread is computed from twice the riser plus the tread being 60 to 64 cm, but never below 27 cm.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14; fire regulation escape stairs: 0.25 m minimum"
   }
  ]
 }

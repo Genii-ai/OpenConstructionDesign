@@ -246,6 +246,24 @@
    "paraphrase": "Accessible ramp slope is at most 1:12.",
    "verified": true,
    "note": "read 2026-11-14 via www.law.go.kr (official text). Up to 1:8 only for existing buildings, height under 1 m, with staff assistance."
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.26,
+   "unit": "m",
+   "source": "kr-housing-std",
+   "clause": "Art. 16(1) table, row common stairs",
+   "url": "https://www.law.go.kr/LSW/lsLinkProc.do?lsNm=%EC%A3%BC%ED%83%9D%EA%B1%B4%EC%84%A4%EA%B8%B0%EC%A4%80%20%EB%93%B1%EC%97%90%20%EA%B4%80%ED%95%9C%20%EA%B7%9C%EC%A0%95&joNo=001600000&mode=11",
+   "accessed": "2026-11-14",
+   "paraphrase": "Common stairs have a tread of at least 26 cm.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14 via www.law.go.kr (official text). Table is an image on law.go.kr; read the image. Outdoor stairs row: 90 cm / 20 cm / 24 cm."
   }
  ]
 }

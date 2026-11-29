@@ -223,6 +223,25 @@
    },
    "verified": true,
    "note": "read 2026-11-14; value 0 is the minimum, maximum is 3 per dwelling; capital-city rule only"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.25,
+   "unit": "m",
+   "source": "mx-cdmx-ntcpa",
+   "clause": "2.2.2.5, Table 2.2.2.5.1",
+   "url": "https://amraci.org/wp-content/uploads/2024/12/2024-12-12_NTCPA.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Minimum tread depth is 25 cm between the vertical projections of two adjacent nosings.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14"
   }
  ]
 }

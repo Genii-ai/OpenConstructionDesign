@@ -329,6 +329,93 @@
    "accessed": "2026-11-15",
    "paraphrase": "A guard where the fall is 1 to 12 m stands at least 0.90 m, above 12 m at least 1.10 m.",
    "note": "read 2026-11-15: bauministerkonferenz.de/Dokumente/42323530.pdf, par. 38(4)"
+  },
+  {
+   "key": "stair.riser_min",
+   "value": 0.14,
+   "unit": "m",
+   "source": "din18065",
+   "clause": "table 1, riser 14 to 19 cm",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "stair.step_rule",
+   "value": [
+    0.59,
+    0.65
+   ],
+   "unit": "m",
+   "source": "din18065",
+   "clause": "table 1, stride rule 2 risers + going 59 to 65 cm",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "stair.headroom_min",
+   "value": 2.0,
+   "unit": "m",
+   "source": "din18065",
+   "clause": "clear passage height at least 2.00 m",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "stair.handrail_height",
+   "value": [
+    0.8,
+    1.15
+   ],
+   "unit": "m",
+   "source": "din18065",
+   "clause": "handrail height 80 to 115 cm above the nosing line",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "ramp.landing_rise_max",
+   "value": 0.36,
+   "unit": "m",
+   "source": "din18040-2",
+   "clause": "ramps: run at most 6.00 m at 6 percent, so 0.36 m rise between landings (derived)",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "ramp.landing_length_min",
+   "value": 1.5,
+   "unit": "m",
+   "source": "din18040-2",
+   "clause": "ramps: landing at the end of each run 1.50 m",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "ramp.width_min",
+   "value": 1.2,
+   "unit": "m",
+   "source": "din18040-2",
+   "clause": "ramps: usable width 1.20 m",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "door.height_min",
+   "value": 2.05,
+   "unit": "m",
+   "source": "din18040-2",
+   "clause": "doors: clear height 2.05 m",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
+  },
+  {
+   "key": "door.threshold_max",
+   "value": 0.02,
+   "unit": "m",
+   "source": "din18040-2",
+   "clause": "doors: thresholds only where unavoidable, at most 2 cm",
+   "verified": false,
+   "note": "clause from the public summaries; DIN text is paywalled, not re-read"
   }
  ]
 }

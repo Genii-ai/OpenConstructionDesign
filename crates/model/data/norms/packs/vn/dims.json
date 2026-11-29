@@ -207,6 +207,18 @@
    "paraphrase": "The regulation asks for 1.4 m x 1.4 m clear wheelchair manoeuvring squares at ramp ends and doors; no circle diameter is given.",
    "verified": false,
    "note": "read 2026-11-14: datafiles.chinhphu.vn/cpp/files/vbpq/2024/8/06-bxd.pdf; full text has no circle diameter, only 1.4 m squares, kept unverified as a proxy"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.25,
+   "unit": "m",
+   "source": "vn-qcvn06",
+   "clause": "3.4.2",
+   "url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-06-2022-tt-bxd-38322.htm",
+   "accessed": "2026-11-14",
+   "paraphrase": "Escape stair tread at least 25 cm, except external stairs.",
+   "verified": true,
+   "note": "read 2026-11-14 in the Government Gazette PDF text layer (congbao.chinhphu.vn, issue 921-926/2022). Tread 25 cm minimum except outdoor stairs; riser max 22 cm."
   }
  ]
 }

@@ -530,6 +530,81 @@
    "text": {
     "en": "No building height class: height limits come from construction type and occupancy tables."
    }
+  },
+  {
+   "key": "stair.riser_min",
+   "value": 0.1016,
+   "unit": "m",
+   "source": "ibc2021",
+   "clause": "1011.5.2 riser height at least 4 in",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "stair.step_rule",
+   "na": true,
+   "value": null,
+   "unit": "m",
+   "source": "ibc2021",
+   "verified": false,
+   "note": "na: the code sets no stride formula, riser and tread are limited separately"
+  },
+  {
+   "key": "stair.headroom_min",
+   "value": 2.032,
+   "unit": "m",
+   "source": "ibc2021",
+   "clause": "1011.3 stairway headroom at least 80 in",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "stair.handrail_height",
+   "value": [
+    0.864,
+    0.965
+   ],
+   "unit": "m",
+   "source": "ibc2021",
+   "clause": "1014.2 handrail height 34 to 38 in above the nosings",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "ramp.landing_rise_max",
+   "value": 0.762,
+   "unit": "m",
+   "source": "ada-2010",
+   "clause": "405.6 rise of a ramp run at most 30 in",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "ramp.landing_length_min",
+   "value": 1.524,
+   "unit": "m",
+   "source": "ada-2010",
+   "clause": "405.7.3 landing length at least 60 in",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "door.height_min",
+   "value": 2.032,
+   "unit": "m",
+   "source": "ibc2021",
+   "clause": "1010.1.1 door clear height at least 80 in",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
+  },
+  {
+   "key": "door.threshold_max",
+   "value": 0.0127,
+   "unit": "m",
+   "source": "ada-2010",
+   "clause": "404.2.5 threshold height at most 1/2 in",
+   "verified": false,
+   "note": "clause stated from the public code text, not re-read in this pass"
   }
  ]
 }

@@ -334,6 +334,30 @@
   {
    "id": "generic.egress.distance",
    "disabled": true
+  },
+  {
+   "depth": 2,
+   "discipline": "arch",
+   "applies": {},
+   "check": {
+    "kind": "formula",
+    "cat": "stair",
+    "expr": "riser",
+    "min": 0.125
+   },
+   "unit": "m",
+   "value": 0.125,
+   "text": {
+    "en": "Stair riser at least 125 mm"
+   },
+   "source": {
+    "doc": "ca-nbc20",
+    "clause": "3.4.6.8.(2); Table 9.8.4.1 (public)",
+    "note": "value as in the pack dimension, clause not re-read in this pass"
+   },
+   "verified": false,
+   "severity": "warning",
+   "id": "ca.stair.riser_min"
   }
  ]
 }

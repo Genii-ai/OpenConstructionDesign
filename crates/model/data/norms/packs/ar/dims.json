@@ -278,6 +278,25 @@
    },
    "verified": true,
    "note": "read 2026-11-14; office classified as first class (permanent work) by interpretation"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.26,
+   "unit": "m",
+   "source": "ar-caba-ce",
+   "clause": "3.4.3.1(b)",
+   "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/PL-LEY-LCABA-LCBA-6100-18-ANX.pdf",
+   "accessed": "2026-11-14",
+   "paraphrase": "Main stair tread (going) between 0.26 and 0.30 m.",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14; decree 914/97 requires 0.28-0.30 m for accessible stairs"
   }
  ]
 }

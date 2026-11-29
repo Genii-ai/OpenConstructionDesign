@@ -299,6 +299,25 @@
    "paraphrase": "Floor slab design load for offices is 2900 N/m2 (1800 for frames, 800 for seismic).",
    "verified": true,
    "note": "read 2026-11-14 via e-Gov law data API (consolidated text)"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.24,
+   "unit": "m",
+   "source": "jp-bsa-order",
+   "clause": "Art. 23 para 1 table, row 3",
+   "url": "https://laws.e-gov.go.jp/law/325CO0000000338",
+   "accessed": "2026-11-14",
+   "paraphrase": "Same row: tread at least 24 cm (21 cm in row 4).",
+   "applies": {
+    "typology": [
+     "apartment",
+     "apartment_section",
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14 via e-Gov law data API (consolidated text)"
   }
  ]
 }

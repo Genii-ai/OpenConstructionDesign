@@ -253,6 +253,23 @@
    },
    "verified": true,
    "note": "read 2026-11-14; offices not named but fall under the general rule"
+  },
+  {
+   "key": "stair.going_min",
+   "value": 0.25,
+   "unit": "m",
+   "source": "au-ncc22-v1",
+   "clause": "D3D14, Table D3D14",
+   "url": "https://ncc.abcb.gov.au/editions/ncc-2022/adopted/volume-one/d-access-and-egress/part-d3-construction-exits",
+   "accessed": "2026-11-14",
+   "paraphrase": "Going at least 250 mm in public stairs, 240 mm in private stairs, maximum 355 mm; 2R+G between 550 and 700 mm.",
+   "applies": {
+    "typology": [
+     "office"
+    ]
+   },
+   "verified": true,
+   "note": "read 2026-11-14; private (within a dwelling unit) 240 mm"
   }
  ]
 }

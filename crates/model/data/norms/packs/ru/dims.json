@@ -512,6 +512,14 @@
    "verified": false,
    "note": "unverifiable_free: not opened for this key; recalled from the same total-area rule, check the clause before relying on it",
    "paraphrase": "A terrace counts in the total area of a dwelling at three tenths of its area."
+  },
+  {
+   "key": "stair.riser_min",
+   "value": 0.05,
+   "unit": "m",
+   "source": "sp1.13130",
+   "clause": "4.4.3, step height not more than 22 cm and not less than 5 cm",
+   "verified": true
   }
  ]
 }
