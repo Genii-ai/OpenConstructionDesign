@@ -9,6 +9,7 @@ use super::fmt::{self, Out};
 use super::plan::{ElRef, IdOrNew};
 use super::qspatial::{self, Space};
 use super::session::{Core, Done};
+use ddc_ai::registry::{CmdError, ErrorCode};
 use ddc_ai::CallCx;
 use ddc_geom::gsolid::Form;
 use ddc_geom::mesh::Mesh;
@@ -59,7 +60,7 @@ fn resolve(c: &Core, v: &J, space: &mut Option<Space>) -> Result<Tgt, String> {
         return Ok(Tgt::Solid { id, level: s.level });
     }
     if r.cat == "mass" {
-        return Err("mass elements cannot be measured yet".to_string());
+        return Err(CmdError::wire(ErrorCode::InvalidArgs, "mass elements cannot be measured yet"));
     }
     let cat = super::sets::norm_cat(&r.cat)
         .ok_or_else(|| format!("unknown category: {}", fmt::text(&r.cat)))?;
@@ -69,7 +70,10 @@ fn resolve(c: &Core, v: &J, space: &mut Option<Space>) -> Result<Tgt, String> {
     let el = space
         .as_ref()
         .and_then(|s| s.els.iter().find(|e| e.cat == cat && e.id == id))
-        .ok_or_else(|| format!("no measurable body for {}:{id}", fmt::text(&r.cat)))?;
+        .ok_or_else(|| match qspatial::body_table(cat) {
+            Some(_) => CmdError::wire(ErrorCode::NotFound, format!("{}:{id} has no 3D body in the model", fmt::text(&r.cat))),
+            None => CmdError::wire(ErrorCode::InvalidArgs, format!("{} elements have no 3D body to measure", fmt::text(&r.cat))),
+        })?;
     Ok(Tgt::Boxed { lo: el.lo, hi: el.hi, level: Some(el.level), axis: el.axis })
 }
 
@@ -79,7 +83,7 @@ fn solid_box(c: &Core, id: i64) -> Result<([f64; 3], [f64; 3]), String> {
         .model
         .solid_quantities(id)
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| format!("solid:{id} has no valid geometry"))?;
+        .ok_or_else(|| CmdError::wire(ErrorCode::NotFound, format!("solid:{id} has no valid geometry")))?;
     Ok(([q.bbox[0], q.bbox[1], q.bbox[2]], [q.bbox[3], q.bbox[4], q.bbox[5]]))
 }
 
@@ -249,10 +253,10 @@ pub fn measure_of(c: &Core, kind: &str, a: &Tgt, b: Option<&Tgt>) -> Result<Meas
                     .model
                     .solid_quantities(*id)
                     .map_err(|e| e.to_string())?
-                    .ok_or_else(|| format!("solid:{id} has no valid geometry"))?;
+                    .ok_or_else(|| CmdError::wire(ErrorCode::NotFound, format!("solid:{id} has no valid geometry")))?;
                 Ok(Meas { value: q.net_volume, unit: "m3", source: EXACT, at: None })
             }
-            Tgt::Point(_) => Err("a point has no volume".to_string()),
+            Tgt::Point(_) => Err(CmdError::wire(ErrorCode::InvalidArgs, "a point has no volume")),
             Tgt::Boxed { lo, hi, .. } => {
                 let v: f64 = (0..3).map(|k| hi[k] - lo[k]).product();
                 Ok(Meas { value: v, unit: "m3", source: BBOX, at: None })
@@ -470,5 +474,77 @@ mod tests {
         assert!((form_length(&f(0.0)).unwrap() - 2.0).abs() < 1e-12);
         // bulge 1: a half circle of diameter 2
         assert!((form_length(&f(1.0)).unwrap() - std::f64::consts::PI).abs() < 1e-12);
+    }
+
+    /// Every category with a body has world bounds on every level, so `measure` and
+    /// `query_spatial` see doors, windows, roofs and the rest, not only the structure.
+    #[test]
+    fn every_category_with_a_body_is_measured_on_every_level() {
+        let m = crate::help::sample::build(false).unwrap();
+        let level = crate::help::sample::first_level(&m);
+        let mut ed = crate::editor::Editor::start_project().unwrap();
+        ed.adopt_untitled(m, level).unwrap();
+        // an imported body on the upper level: its box comes from the stored mesh
+        let top: (i64, f64) = ed.model.sql()
+            .query_row("SELECT id, elevation FROM level ORDER BY elevation DESC LIMIT 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        let cube = Mesh {
+            positions: vec![v3(1.0, 1.0, top.1), v3(2.0, 1.0, top.1), v3(1.0, 2.0, top.1), v3(1.0, 1.0, top.1 + 1.0)],
+            triangles: vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+            face_of: vec![0, 1, 2, 3],
+        };
+        let (pos, idx) = ddc_model::mesh_blobs(&cube);
+        ed.model.sql()
+            .execute("INSERT INTO mesh(level,category,name,positions,indices) VALUES (?1,'Furniture','box',?2,?3)",
+                rusqlite::params![top.0, pos, idx])
+            .unwrap();
+        ed.reload().unwrap();
+        let space = qspatial::space_of(&ed).unwrap();
+        let imported = space.els.iter().find(|e| e.cat == "imported").expect("the imported body has bounds");
+        assert!((imported.lo[2] - top.1).abs() < 1e-6 && (imported.hi[2] - top.1 - 1.0).abs() < 1e-6, "{imported:?}");
+        let mut seen = std::collections::BTreeSet::new();
+        for r in super::super::rows::rows(&ed).iter() {
+            if r.cat == "room" {
+                continue;
+            }
+            assert!(qspatial::body_table(r.cat).is_some(), "{}: no body table", r.cat);
+            let el = space.els.iter().find(|e| e.cat == r.cat && e.id == r.id());
+            let el = el.unwrap_or_else(|| panic!("{}:{} has no bounds", r.cat, r.id()));
+            assert!((0..3).all(|k| el.lo[k] <= el.hi[k]), "{el:?}");
+            seen.insert(r.cat);
+        }
+        for cat in ["wall", "door", "window", "floor", "roof", "stair", "railing", "column", "beam", "imported"] {
+            assert!(seen.contains(cat), "the sample has no {cat}: {seen:?}");
+        }
+        // an opening lies inside its host wall, at the wall's own elevation on every level
+        let host = |id: i64| -> i64 {
+            ed.model.sql().query_row("SELECT wall FROM opening WHERE id=?1", [id], |r| r.get(0)).unwrap()
+        };
+        let box_of = |cat: &str, id: i64| space.els.iter().find(|e| e.cat == cat && e.id == id).unwrap();
+        let mut levels = std::collections::BTreeSet::new();
+        for o in space.els.iter().filter(|e| matches!(e.cat, "door" | "window")) {
+            let w = box_of("wall", host(o.id));
+            assert!((0..3).all(|k| o.lo[k] >= w.lo[k] - 1e-6 && o.hi[k] <= w.hi[k] + 1e-6), "{o:?} not in {w:?}");
+            levels.insert(o.level);
+        }
+        assert!(levels.len() > 1, "openings on one level only prove nothing about elevations");
+        let doors: Vec<i64> = space.els.iter().filter(|e| e.cat == "door").map(|e| e.id).collect();
+        let mut run = crate::ai::session::pure_exec::PureRun::of_editor(&ed, "measure_doors");
+        let a = format!("door:{}", doors[0]);
+        let b = format!("door:{}", doors[doors.len() - 1]);
+        for args in [
+            json!({"kind": "distance", "a": a, "b": b}),
+            json!({"kind": "height", "a": a}),
+            json!({"kind": "length", "a": b}),
+        ] {
+            let o = run.call("measure", &args);
+            assert!(!o.is_error, "{args}: {}", o.text);
+        }
+        let near = run.call("query_spatial", &json!({"near": {"ref": a, "radius": 3.0}}));
+        assert!(!near.is_error && near.text.contains("door:"), "{}", near.text);
+        // a category without a body is the model's argument, not an editor fault
+        let o = run.call("measure", &json!({"kind": "length", "a": "grid:1"}));
+        let v: J = serde_json::from_str(&o.text).unwrap();
+        assert!(o.is_error && v["refused"]["code"] != "internal", "{}", o.text);
     }
 }

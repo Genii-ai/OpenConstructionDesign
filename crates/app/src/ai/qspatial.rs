@@ -77,13 +77,8 @@ pub fn space_of(ed: &Editor) -> Result<Space, String> {
             }
             continue;
         }
-        let kind = match r.cat {
-            "wall" => "wall",
-            "floor" => "slab",
-            "column" => "column",
-            "beam" => "beam",
-            "mep" => "duct",
-            _ => continue,
+        let Some(kind) = body_table(r.cat) else {
+            continue;
         };
         keys.push((kind.to_string(), r.id()));
         meta.push((r.cat, r.id(), r.level, r.nums.iter().find(|n| n.0 == "length").map(|n| n.1)));
@@ -105,6 +100,27 @@ pub fn space_of(ed: &Editor) -> Result<Space, String> {
         }
     }
     Ok(sp)
+}
+
+/// The table whose body bounds an AI category; `None` only for categories without a 3D body
+/// (annotations, grids, levels).
+pub fn body_table(cat: &str) -> Option<&'static str> {
+    Some(match cat {
+        "wall" => "wall",
+        "floor" => "slab",
+        "column" => "column",
+        "beam" => "beam",
+        "mep" => "duct",
+        "door" | "window" | "opening" => "opening",
+        "curtain" => "curtain_wall",
+        "comp" => "comp",
+        "roof" => "roof",
+        "ceiling" => "ceiling",
+        "stair" => "stair",
+        "railing" => "railing",
+        "imported" => "mesh",
+        _ => return None,
+    })
 }
 
 pub(crate) fn parse_ref(s: &str) -> Result<(&str, i64), String> {

@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use ddc_geom::math::v2;
+use ddc_geom::math::{v2, v3};
 use ddc_geom::mep::clash::{Aabb, Body, Bvh, Convex};
 use ddc_geom::mep::Domain;
 use rusqlite::{params, types::Value, Connection, OptionalExtension};
@@ -31,6 +31,14 @@ pub type ElKey = (String, i64);
 /// A network run (not a structure).
 pub fn is_mep(kind: &str) -> bool {
     matches!(kind, "duct" | "pipe" | "tray" | "conduit")
+}
+
+/// Element tables whose extents come from their own geometry, not from `structure_bodies`.
+pub fn is_body(kind: &str) -> bool {
+    matches!(
+        kind,
+        "opening" | "curtain_wall" | "comp" | "roof" | "ceiling" | "stair" | "railing" | "mesh"
+    )
 }
 
 fn cat_of(d: Domain) -> &'static str {
@@ -774,7 +782,7 @@ impl Model {
                 .map(|(i, b)| (i, b.aabb))
                 .collect()
         };
-        let st: HashMap<ElKey, Aabb> = if keys.iter().any(|k| !is_mep(&k.0)) {
+        let st: HashMap<ElKey, Aabb> = if keys.iter().any(|k| !is_mep(&k.0) && !is_body(&k.0)) {
             let (ids, bodies) = self.structure_bodies()?;
             ids.into_iter()
                 .zip(bodies)
@@ -783,16 +791,114 @@ impl Model {
         } else {
             HashMap::new()
         };
-        Ok(keys
-            .iter()
+        keys.iter()
             .map(|k| {
                 if is_mep(&k.0) {
-                    runs.get(&k.1).copied()
+                    Ok(runs.get(&k.1).copied())
+                } else if is_body(&k.0) {
+                    self.body_box(&k.0, k.1)
                 } else {
-                    st.get(k).copied()
+                    Ok(st.get(k).copied())
                 }
             })
-            .collect())
+            .collect()
+    }
+
+    /// World extents of an element that is not a structure body or a run; `None` when it has
+    /// no geometry (a broken row is left out of a view, not an error).
+    fn body_box(&self, kind: &str, id: i64) -> Result<Option<Aabb>, Error> {
+        let of_meshes = |ms: Vec<ddc_geom::mesh::Mesh>| {
+            let pts: Vec<_> = ms.iter().flat_map(|m| m.positions.iter().copied()).collect();
+            (!pts.is_empty()).then(|| Aabb::of(pts))
+        };
+        Ok(match kind {
+            "opening" => self.opening_box(id)?,
+            "curtain_wall" => self.curtain_box(id)?,
+            "comp" => self.stored_box("SELECT x0,y0,z0,x1,y1,z1 FROM comp_qty WHERE comp=?1", id)?,
+            "roof" => of_meshes(self.roof_mesh(id).into_iter().collect()),
+            "ceiling" => of_meshes(self.ceiling_mesh(id).into_iter().collect()),
+            "stair" => of_meshes(self.stair_meshes(id).unwrap_or_default()),
+            "railing" => of_meshes(self.railing_meshes(id).unwrap_or_default()),
+            // the derived cache holds the world box; a row not built yet is read from the mesh
+            "mesh" => match self.stored_box(
+                "SELECT minx,miny,minz,maxx,maxy,maxz FROM mesh_geo WHERE mesh=?1 AND proto IS NOT NULL",
+                id,
+            )? {
+                Some(b) => Some(b),
+                None => of_meshes(self.imported_mesh(id).map(|m| m.mesh).into_iter().collect()),
+            },
+            _ => None,
+        })
+    }
+
+    fn stored_box(&self, sql: &str, id: i64) -> Result<Option<Aabb>, Error> {
+        let b = self
+            .db
+            .query_row(sql, [id], |r| {
+                Ok([r.get::<_, f64>(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?])
+            })
+            .optional()?;
+        Ok(b.map(|b| Aabb::of([v3(b[0], b[1], b[2]), v3(b[3], b[4], b[5])])))
+    }
+
+    /// A door, window or void: its part of the host wall's body, sill to head.
+    fn opening_box(&self, id: i64) -> Result<Option<Aabb>, Error> {
+        let row = self
+            .db
+            .query_row(
+                "SELECT w.ax,w.ay,w.bx,w.by,w.bulge,w.base_offset+l.elevation,w.offset0,                 (SELECT SUM(thickness) FROM wall_type_layer WHERE wtype=w.wtype),                 o.along,o.width,o.sill,o.height                  FROM opening o JOIN wall w ON w.id=o.wall JOIN level l ON l.id=w.level WHERE o.id=?1",
+                [id],
+                |r| {
+                    Ok((
+                        [r.get::<_, f64>(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?],
+                        r.get::<_, Option<f64>>(6)?,
+                        r.get::<_, Option<f64>>(7)?.unwrap_or(0.0),
+                        [r.get::<_, f64>(8)?, r.get(9)?, r.get(10)?, r.get(11)?],
+                    ))
+                },
+            )
+            .optional()?;
+        let Some(([ax, ay, bx, by, bulge, z0], off0, t, [along, width, sill, h])) = row else {
+            return Ok(None);
+        };
+        let pts = super::arc_points(v2(ax, ay), v2(bx, by), bulge);
+        let seg = super::arc_len(v2(ax, ay), v2(bx, by), bulge) / (pts.len() - 1) as f64;
+        if seg.is_nan() || seg <= 1e-9 {
+            return Ok(None);
+        }
+        let off = off0.map(|o| o - t / 2.0).unwrap_or(0.0);
+        let (zl, zh) = (z0 + sill, z0 + sill + h);
+        let mut corners = vec![];
+        for (k, w) in pts.windows(2).enumerate() {
+            let s0 = seg * k as f64;
+            let (u0, u1) = (along.max(s0), (along + width).min(s0 + seg));
+            if u1 - u0 <= 1e-9 {
+                continue;
+            }
+            let at = |u: f64| w[0] + (w[1] - w[0]) * ((u - s0) / seg);
+            for p in ddc_geom::mep::clash::wall_footprint(at(u0), at(u1), t, off) {
+                corners.extend([v3(p.x, p.y, zl), v3(p.x, p.y, zh)]);
+            }
+        }
+        Ok((!corners.is_empty()).then(|| Aabb::of(corners)))
+    }
+
+    /// A curtain wall's plane: its axis from base to top.
+    fn curtain_box(&self, id: i64) -> Result<Option<Aabb>, Error> {
+        let row = self
+            .db
+            .query_row(
+                "SELECT c.ax,c.ay,c.bx,c.by,c.bulge,c.base_offset+l.elevation,c.height                  FROM curtain_wall c JOIN level l ON l.id=c.level WHERE c.id=?1",
+                [id],
+                |r| Ok([r.get::<_, f64>(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?]),
+            )
+            .optional()?;
+        let Some([ax, ay, bx, by, bulge, z0, h]) = row else {
+            return Ok(None);
+        };
+        let pts = super::arc_points(v2(ax, ay), v2(bx, by), bulge);
+        let corners = pts.iter().flat_map(|p| [v3(p.x, p.y, z0), v3(p.x, p.y, z0 + h)]);
+        Ok(Some(Aabb::of(corners)))
     }
 
     /// Obstacle bypass: the run rises (`up`) over it or drops under it at 45° with clearance
