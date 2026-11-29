@@ -274,7 +274,7 @@ fn check_pair(a: &Body, b: &Body, kind: &str) -> Vec<String> {
 
 /// Cases of the main run (seed `MAIN_SEED`) with an open defect. Each has its own ignored
 /// test; the loop skips them so that long runs can still look for other failures.
-const KNOWN_BAD: [usize; 2] = [1780, 2019];
+const KNOWN_BAD: [usize; 1] = [1780];
 const MAIN_SEED: u64 = 0xB001EA11;
 
 fn replay(n: usize) -> (Body, Body) {
@@ -412,11 +412,26 @@ fn mesh_route_never_returns_an_open_or_wrong_body() {
     }
 }
 
+/// Case 2019 of the main run (two bodies turned alike): a split point on an edge that lies in
+/// the other face up to rounding had a filtered 0 / 0 position (NaN), so faces were dropped.
+#[test]
+fn mesh_path_rotated_pair_case_2019() {
+    let (a, b) = replay(2019);
+    let v = OPS.map(|op| {
+        let r = boolean_bodies(&a, &b, op, TOL).unwrap_or_else(|e| panic!("{}: {e}", op.name()));
+        assert!(r.check_closed(TOL).is_ok(), "{} open", op.name());
+        volume_of(&r)
+    });
+    let (va, vb) = (volume_of(&a), volume_of(&b));
+    assert!((v[0] + v[2] - va - vb).abs() < 1e-6, "{v:?}");
+    assert!((v[1] - (va - v[2])).abs() < 1e-6, "{v:?}");
+}
+
 /// Cases 1780 and 2019 of the main run (two bodies turned alike): the mesh path returns `Ok`
 /// with a body that has open edges and a wrong volume (case 1780: union 7.33 where
 /// 4.5 + 4.0 - common 0 is expected). Worse than a refusal: the answer looks like a result.
 #[test]
-#[ignore = "mesh path returns an open body with a wrong volume for a rotated pair (csg2)"]
+#[ignore = "mesh path refuses rotated pair 1780 with OpenResult (csg2 near-coplanar slivers)"]
 fn mesh_path_rotated_pair_open_result() {
     for n in KNOWN_BAD {
         let (a, b) = replay(n);

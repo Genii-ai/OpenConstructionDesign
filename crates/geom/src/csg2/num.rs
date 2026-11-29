@@ -233,7 +233,16 @@ impl P {
             P::E(v) => v,
             P::L { p, q, f } => {
                 let (dp, dq): (F, F) = (f.at(p), f.at(q));
-                let t = (dp.v / (dp.v - dq.v)).clamp(0.0, 1.0);
+                let den = dp.sub(&dq);
+                let (a, d) = if den.sign().is_some_and(|s| s != 0) {
+                    (dp.v, den.v)
+                } else {
+                    // segment nearly in the plane: filtered values cancel to 0 / 0 (NaN)
+                    let sum = |x: X| x.0.iter().sum::<f64>();
+                    let (dp, dq): (X, X) = (f.at(p), f.at(q));
+                    (sum(dp.clone()), sum(dp.sub(&dq)))
+                };
+                let t = (a / d).clamp(0.0, 1.0);
                 p + (q - p) * t
             }
         }
