@@ -19,7 +19,8 @@ struct U {
     sel_n: vec4<u32>,       // x: ranges in sel_tex (0: sel.xy alone), y: texels per row, z: generation
     wind: vec4<f32>,        // x: foliage sway, m at 10 m (0: still), y: time, s
     sky: array<vec4<f32>, 3>, // linear colours: zenith, horizon (w: haze density), ground
-    look: vec4<f32>,        // x: edge width in pixels, y: normal-edge weight, z: penumbra, w: reserved
+    look: vec4<f32>,        // x: edge width in pixels, y: normal-edge weight, z: penumbra, w: edge smoothing on
+    tone: vec4<f32>,        // x: exposure before the tone curve (realistic), yzw: reserved
 };
 @group(0) @binding(0) var<uniform> u: U;
 // whole selection: sorted merged [start, end) element ranges, one per texel, rows of sel_n.y
@@ -150,6 +151,14 @@ fn sky_dir(d: vec3<f32>) -> vec3<f32> {
 fn sky_ambient(n: vec3<f32>) -> vec3<f32> {
     let top = mix(u.sky[1].xyz, u.sky[0].xyz, 0.6);
     return mix(u.sky[2].xyz, top, n.z * 0.5 + 0.5);
+}
+
+// Exact sRGB decode (piecewise): the inverse of the transfer the sRGB target applies on write,
+// so a material colour comes back unchanged.
+fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
+    let lo = c / 12.92;
+    let hi = pow((c + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4));
+    return select(hi, lo, c <= vec3<f32>(0.04045));
 }
 
 // Filmic curve (published fit): contrast and soft shoulder, for the realistic style.

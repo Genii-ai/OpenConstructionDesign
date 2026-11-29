@@ -163,7 +163,7 @@ fn foliage(base0: vec3<f32>, n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, world: ve
     // only a faint sky sheen at grazing angles (rough)
     let fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
     c = mix(c, mix(bounce, sky, 0.7) * ao, fres * 0.1 * 0.5);
-    return tone_filmic(c);
+    return tone_neutral(c * u.tone.x);
 }
 
 @fragment
@@ -181,7 +181,7 @@ fn fs_real(i: VOut) -> @location(0) vec4<f32> {
     if (dot(n, to_eye) < 0.0) { n = -n; }
     if ((i.tag & 0xF0000000u) == 0x10000000u) {
         let pc = vec3<f32>(f32((i.tag >> 16u) & 255u), f32((i.tag >> 8u) & 255u), f32(i.tag & 255u)) / 255.0;
-        return vec4<f32>(mark(pow(pc, vec3<f32>(2.2)), n, to_eye, selected, hovered, i.elem), 1.0);
+        return vec4<f32>(mark(srgb_to_linear(pc), n, to_eye, selected, hovered, i.elem), 1.0);
     }
     let tag = base_tag(i.tag);
     let v = normalize(to_eye);
@@ -267,6 +267,6 @@ fn fs_real(i: VOut) -> @location(0) vec4<f32> {
     let f0 = mix(0.04, 0.6, metal);
     c = mix(c, refl * ao, (f0 + (1.0 - f0) * fres) * (1.0 - rough) * 0.6);
     // filmic curve keeps highlights from clipping, then distance haze
-    c = haze(tone_filmic(c), dist);
+    c = haze(tone_neutral(c * u.tone.x), dist);
     return vec4<f32>(mark(c, n, to_eye, selected, hovered, i.elem), 1.0);
 }

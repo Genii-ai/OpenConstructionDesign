@@ -256,6 +256,8 @@ pub struct Look<'a> {
     /// Section box `[x0, y0, z0, x1, y1, z1]`: only what lies inside is drawn.
     pub clip: Option<[f32; 6]>,
     pub quality: Quality,
+    /// Lit with the realistic pipeline (flat colours, no image textures).
+    pub realistic: bool,
 }
 
 impl Default for Look<'_> {
@@ -265,6 +267,7 @@ impl Default for Look<'_> {
             accent: None,
             clip: None,
             quality: Quality::High,
+            realistic: false,
         }
     }
 }
@@ -349,6 +352,10 @@ pub fn render_rgba_on(
     );
     renderer.set_adapter(info);
     renderer.set_selection(std::sync::Arc::from(look.highlight.to_vec()));
+    if look.realistic {
+        let fx = crate::graphics::FrameFx { samples: 1, realistic: true, ..crate::graphics::FrameFx::from_quality(look.quality) };
+        renderer.set_fx(Some(fx));
+    }
     renderer.chunks.build_all(device);
     let row = (w * 4).div_ceil(256) * 256;
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
@@ -1049,5 +1056,39 @@ mod tests {
         let gone = |p: [u8; 3]| p.iter().zip(at(&cut, 1, 1)).all(|(a, b)| a.abs_diff(b) <= 2);
         assert!(gone(at(&cut, x, y)), "everything outside the section box is gone: {:?} vs {:?}", at(&cut, x, y), at(&cut, 1, 1));
         assert!(!gone(at(&plain, x, y)), "the probe tells the quad from the background");
+    }
+
+    #[test]
+    fn realistic_wall_keeps_the_colour_of_the_shaded_style() {
+        // a wall facing the camera: the realistic style decodes sRGB exactly and tone-maps with the
+        // neutral curve at an exposure that matches the shaded style's lit wall
+        let rgb = [0xC8u8, 0xC0, 0xB0];
+        let wall = SceneMesh {
+            element: 1,
+            tag: crate::scene::tag_rgb(rgb, false),
+            positions: vec![[-2., 0., 0.], [2., 0., 0.], [2., 0., 3.], [-2., 0., 3.]],
+            triangles: vec![[0, 1, 2], [0, 2, 3]],
+        };
+        let s = Scene::new(vec![wall]);
+        let mut cam = OrbitCamera { yaw: -std::f32::consts::FRAC_PI_2, pitch: 0.15, ..Default::default() };
+        cam.fit(&Aabb { min: Vec3::new(-2., 0., 0.), max: Vec3::new(2., 0., 3.) }, 1.0);
+        let shot = |realistic| {
+            render_rgba(&s, &cam, (96, 96), &Look { realistic, ..Look::default() })
+        };
+        let (Ok(shaded), Ok(real)) = (shot(false), shot(true)) else {
+            eprintln!("offscreen skipped: no adapter");
+            return;
+        };
+        let at = |i: &Image| {
+            let k = (48 * 96 + 48) * 4;
+            [i.rgba[k], i.rgba[k + 1], i.rgba[k + 2]]
+        };
+        let (a, b) = (at(&shaded), at(&real));
+        for c in 0..3 {
+            assert!(
+                (f32::from(a[c]) - f32::from(b[c])).abs() / f32::from(a[c]) <= 0.03,
+                "realistic {b:?} matches shaded {a:?}"
+            );
+        }
     }
 }

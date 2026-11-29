@@ -74,9 +74,15 @@ pub struct FrameUniforms {
     /// light, reflections and haze use them; `with_sky` sets them from the painted background.
     pub sky: [[f32; 4]; 3],
     /// x: edge width in pixels at the base scale, y: weight of normal edges, z: shadow penumbra,
-    /// w: reserved. Set by `Renderer::prepare` from `FrameFx`.
+    /// w: edge smoothing on. Set by `Renderer::prepare` from `FrameFx`.
     pub look: [f32; 4],
+    /// x: exposure before the tone curve of the realistic style; yzw: reserved.
+    pub tone: [f32; 4],
 }
+
+/// Exposure of the realistic style before its tone curve: its sun and sky add up brighter than
+/// the shaded style's, so this puts a lit wall where the shaded style draws it.
+pub const REALISTIC_EXPOSURE: f32 = 0.72;
 
 /// `FrameUniforms::look` of a frame: outline width in pixels grows with the frame height (a 4K
 /// frame keeps the line weight of a 1080p one); fold edges only when the level pays for them.
@@ -189,6 +195,7 @@ impl FrameUniforms {
             wind: [0.0; 4],
             sky: SKY_DEFAULT,
             look: [1.0, 1.0, 0.0, 0.0],
+            tone: [1.0, 0.0, 0.0, 0.0],
         }
     }
     /// Shifts the projection by a sub-pixel amount (pixels, y up) for frame accumulation.
@@ -1606,6 +1613,7 @@ impl Renderer {
         u.look[2] = f32::from(u8::from(fx.shadow_px >= 2048));
         // without multisampling the composite smooths the stair steps (a scaled frame is filtered already)
         u.look[3] = f32::from(u8::from(key.samples == 1 && !self.cpu));
+        u.tone[0] = if fx.realistic { REALISTIC_EXPOSURE } else { 1.0 };
         u.wind = if fx.wind > 0.0 { [fx.wind, wind_time(), 0.0, 0.0] } else { [0.0; 4] };
         u.fx = [
             f32::from(u8::from(fx.edges)),

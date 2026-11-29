@@ -349,7 +349,7 @@ fn palette(t: u32) -> vec3<f32> {
     // colour in the tag (sRGB 0xRRGGBB) - network systems
     if ((t & 0xC0000000u) == 0x40000000u) {
         let c = vec3<f32>(f32((t >> 16u) & 255u), f32((t >> 8u) & 255u), f32(t & 255u)) / 255.0;
-        return pow(c, vec3<f32>(2.2));
+        return srgb_to_linear(c);
     }
     switch (t) {
         case 5u: { return vec3<f32>(0.55, 0.40, 0.27); }   // door
@@ -445,7 +445,7 @@ fn fs(i: VOut) -> @location(0) vec4<f32> {
     if ((i.tag & 0xF0000000u) == 0x10000000u) {
         // section fill (poche): material colour from the tag, unlit
         let pc = vec3<f32>(f32((i.tag >> 16u) & 255u), f32((i.tag >> 8u) & 255u), f32(i.tag & 255u)) / 255.0;
-        return vec4<f32>(mark(pow(pc, vec3<f32>(2.2)), n, to_eye, selected, hovered, i.elem), 1.0);
+        return vec4<f32>(mark(srgb_to_linear(pc), n, to_eye, selected, hovered, i.elem), 1.0);
     }
     if (u.style.x > 1.5 && u.style.x < 2.5) {
         // hidden lines: paper-coloured faces cover invisible edges
@@ -497,6 +497,7 @@ fn fs_glass(i: VOut) -> @location(0) vec4<f32> {
     var tint = palette(8u) * (0.55 + 0.45 * max(dot(n, l), 0.0));
     if (shell) { tint = palette(i.tag & 0x5FFFFFFFu) * (0.7 + 0.3 * max(dot(n, l), 0.0)); }
     var c = mix(tint, skyc, select(0.25 + fres * 0.6, 0.1 + fres * 0.3, shell)) + vec3<f32>(spec * 0.9);
+    c = tone_neutral(c);
     c = mark(c, n, to_eye, selected, hovered, i.elem);
     // the pane darkens what is behind it a little, more where it reflects
     var a = clamp(0.30 + fres * 0.6 + spec, 0.0, 0.9);

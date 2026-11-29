@@ -506,7 +506,7 @@ mod foliage_tests {
         assert!(!fs.contains("vec3<f32>(0.93, 0.96, 1.0)"), "no private sky colour");
         let real = include_str!("realistic.wgsl");
         let fr = &real[real.find("fn fs_real").unwrap()..];
-        assert!(fr.contains("tone_filmic(") && fr.contains("sky_dir(r)") && fr.contains("sky_ambient(n)"));
+        assert!(fr.contains("tone_neutral(c * u.tone.x)") && fr.contains("sky_dir(r)") && fr.contains("sky_ambient(n)"));
         let common = include_str!("common.wgsl");
         for f in ["fn tone_neutral(", "fn tone_filmic(", "fn sky_ambient(", "fn sky_dir(", "fn haze("] {
             assert!(common.contains(f), "{f}");
