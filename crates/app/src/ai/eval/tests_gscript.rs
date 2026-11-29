@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Artem Boiko / DataDrivenConstruction.io and OpenConstructionDesign Contributors
-//! Every G case against a scripted build: where a recipe, the generator or a short script can
+//! Every G case against a scripted build: where the generator or a build of model elements can
 //! answer the brief, a scripted model runs it through the real session, the plan is applied and
 //! the case's own oracles judge it. The rest wait for a recipe on another branch or a live model.
 
 use super::case::{evals_dir, Case};
+use super::gcases;
 use super::metrics::Status;
 use super::run::{replay_profile, run_case, Made, Opts};
 use ddc_ai::fake::{Script, ScriptedProvider};
@@ -32,9 +33,7 @@ fn site() -> Vec<Script> {
 
 /// How a case is built without a live model.
 enum Build {
-    /// A scene script (test fixture) with these params, on a fresh site level.
-    Recipe(&'static str, fn() -> J),
-    /// A hand-written answer.
+    /// An answer made of model elements, numbers from the brief (`gcases`).
     Steps(fn() -> Vec<Vec<Script>>),
     /// A recipe that lands with another branch (name, branch): runs once it is here.
     Pending(&'static str, &'static str),
@@ -43,10 +42,6 @@ enum Build {
 }
 use Build::*;
 
-fn none() -> J {
-    json!({})
-}
-
 const LIVE: &str = "no recipe or generator path: a live model builds it";
 const SPIRAL: &str = "a spiral stair item lands with gen/spiral1";
 
@@ -54,12 +49,12 @@ const SPIRAL: &str = "a spiral stair item lands with gen/spiral1";
 const BUILDS: &[(&str, Build)] = &[
     ("G01_spiral_stair", Live(SPIRAL)),
     ("G02_ribbed_dome", Live(LIVE)),
-    ("G03_gridshell_canopy", Recipe("timber_gridshell", none)),
-    ("G04_hypar_roof", Recipe("hypar_umbrellas", none)),
-    ("G05_twisted_tower", Recipe("twisted_diagrid_tower", none)),
+    ("G03_gridshell_canopy", Steps(gcases::gridshell_canopy)),
+    ("G04_hypar_roof", Steps(gcases::hypar_roof)),
+    ("G05_twisted_tower", Steps(gcases::twisted_tower)),
     ("G06_cable_net", Live(LIVE)),
-    ("G07_vaulted_hall", Recipe("pointed_vault_cloister", none)),
-    ("G08_arch_bridge", Recipe("tied_arch_bridge", none)),
+    ("G07_vaulted_hall", Steps(gcases::vaulted_hall)),
+    ("G08_arch_bridge", Steps(gcases::arch_bridge)),
     ("G09_ship_hull", Live(LIVE)),
     ("G10_chair", Live(LIVE)),
     ("G11_lamp", Live(LIVE)),
@@ -67,20 +62,20 @@ const BUILDS: &[(&str, Build)] = &[
     ("G13_terrain_retaining", Live(LIVE)),
     ("G14_pipe_rack", Live(LIVE)),
     ("G15_tank_nozzles", Live(LIVE)),
-    ("G16_fins_facade", Recipe("fin_facade", none)),
-    ("G17_voronoi_screen", Recipe("voronoi_screen", none)),
+    ("G16_fins_facade", Steps(gcases::fin_block)),
+    ("G17_voronoi_screen", Steps(gcases::voronoi_screen)),
     ("G18_fractal_tree", Live(LIVE)),
-    ("G19_stadium_bowl", Recipe("stadium_roof", none)),
-    ("G20_amphitheatre", Steps(amphitheatre)),
+    ("G19_stadium_bowl", Steps(gcases::stadium_bowl)),
+    ("G20_amphitheatre", Steps(gcases::amphitheatre)),
     ("G21_minaret_tower", Live(SPIRAL)),
     ("G22_pagoda", Pending("pagoda_tiers", "gen/pagoda1")),
-    ("G23_geodesic_sphere", Recipe("sphere_pavilion", none)),
-    ("G24_mobius_pavilion", Steps(moebius)),
+    ("G23_geodesic_sphere", Steps(gcases::geodesic_sphere)),
+    ("G24_mobius_pavilion", Steps(gcases::moebius_pavilion)),
     ("G25_wind_turbine", Pending("wind_turbine", "gen/disp2")),
     ("G26_ferris_wheel", Pending("ferris_wheel", "gen/disp2")),
     ("G27_pylon", Live(LIVE)),
     ("G28_cooling_tower", Live(LIVE)),
-    ("G29_helical_ramp", Recipe("observation_ramp_tower", none)),
+    ("G29_helical_ramp", Steps(gcases::car_park)),
     ("G30_blob_museum", Live(LIVE)),
     ("G31_suspension_footbridge", Live(LIVE)),
     ("G32_guyed_mast", Live(LIVE)),
@@ -89,10 +84,10 @@ const BUILDS: &[(&str, Build)] = &[
     ("G35_ski_jump", Live(LIVE)),
     ("G36_grain_silos", Live(LIVE)),
     ("G37_arch_hangar", Live(LIVE)),
-    ("G38_tensile_sail", Recipe("membrane_canopy", none)),
+    ("G38_tensile_sail", Steps(gcases::tensile_sail)),
     ("G39_parabolic_dish", Live(LIVE)),
     ("G39_radio_dish", Live(LIVE)),
-    ("G40_stepped_pyramid", Steps(pyramid)),
+    ("G40_stepped_pyramid", Steps(gcases::stepped_pyramid)),
 ];
 
 fn recipe_steps(name: &str, params: J) -> Option<Vec<Vec<Script>>> {
@@ -117,11 +112,6 @@ fn g_ids() -> Vec<String> {
 fn every_g_case_says_how_it_is_built() {
     let have: Vec<&str> = BUILDS.iter().map(|b| b.0).collect();
     assert_eq!(g_ids().iter().map(String::as_str).collect::<Vec<_>>(), have);
-    for (id, b) in BUILDS {
-        if let Recipe(name, _) = b {
-            assert!(super::scenes::scene(name).is_some(), "{id}: no scene {name}");
-        }
-    }
 }
 
 #[test]
@@ -129,7 +119,6 @@ fn every_g_case_with_a_scripted_build_passes_its_oracles() {
     let mut bad = vec![];
     for (id, b) in BUILDS {
         let steps = match b {
-            Recipe(name, params) => recipe_steps(name, params()).expect("checked by every_g_case_says_how_it_is_built"),
             Steps(f) => f(),
             Pending(..) | Live(_) => continue,
         };
@@ -144,57 +133,10 @@ fn g_cases_with_a_pending_recipe_pass_once_it_lands() {
     let mut bad = vec![];
     for (id, b) in BUILDS {
         let Pending(name, branch) = b else { continue };
-        match recipe_steps(name, none()) {
+        match recipe_steps(name, json!({})) {
             Some(steps) => bad.extend(judged(id, steps)),
             None => bad.push(format!("{id}: recipe {name} is still on {branch}")),
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
-}
-
-/// G40: seven 4 m storeys, each plate set back 4 m all round (the generator's step rule).
-fn pyramid() -> Vec<Vec<Script>> {
-    let spec = json!({
-        "typology": "office", "floors": 7, "floor_height": 4.0,
-        "footprint": {"shape": "rectangle", "width": 60, "depth": 60},
-        "rules": {"massing.step_every": 1, "massing.step_setback": 4}
-    });
-    vec![tool("generate_project", json!({"spec": spec}))]
-}
-
-/// G24: a Moebius ribbon 3 m wide on an 18 m loop, a rib about every metre, one half twist.
-fn moebius() -> Vec<Vec<Script>> {
-    let script = "\
-local function band(u, v)
-  local th, s = 2 * math.pi * u, (v - 0.5) * 3
-  local r = 9 + s * math.cos(th / 2)
-  return vec3(r * math.cos(th), r * math.sin(th), 4.5 + s * math.sin(th / 2))
-end
-surface_grid{surface = band, nu = 56, nv = 3, closed_u = true, flip_seam = true, name = 'ribbon'}
-audit{strict = true}
-";
-    vec![site(), tool("run_script", json!({"title": "Moebius pavilion", "script": script, "params": {}}))]
-}
-
-/// G20: twenty stepped seat rows on a half circle of 30 m, a stage roof on four columns.
-fn amphitheatre() -> Vec<Vec<Script>> {
-    let script = "\
-for i = 0, 19 do
-  local r, z = 10 + i * 1, i * 0.45
-  for k = 0, 11 do
-    local a, b = math.pi * k / 12, math.pi * (k + 1) / 12
-    part('seat', extrude(profile.rect(0.9, 0.45), vec3(r * math.cos(a), r * math.sin(a), z),
-                         vec3(r * math.cos(b), r * math.sin(b), z)), 'concrete')
-  end
-end
-";
-    let posts: Vec<J> = [[-6.0, -2.0], [6.0, -2.0], [-6.0, -8.0], [6.0, -8.0]]
-        .iter()
-        .map(|p| json!({"at": p, "level": "Site", "top_offset": 6.0}))
-        .collect();
-    vec![
-        site(),
-        tool("run_script", json!({"title": "Seat rows", "script": script, "params": {}})),
-        tool("create_elements", json!({"title": "Stage columns", "cat": "column", "items": posts})),
-    ]
 }

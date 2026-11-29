@@ -20,6 +20,11 @@ pub mod run;
 pub mod shape_oracles;
 pub mod triggers;
 
+#[cfg(test)]
+mod gbuild;
+#[cfg(test)]
+mod gcases;
+
 // object scripts the scripted answers replay; never listed to the assistant
 #[cfg(test)]
 #[path = "../../../../script/tests/data/scenes.rs"]
