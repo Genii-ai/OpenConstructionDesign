@@ -39,7 +39,7 @@
 //!   shots N [EXTRA]   N frames into the sequence      ai-wait [MAXSEC [EVERYSEC]]  until the assistant settles
 //!   ai-apply          review and apply the plan of the assistant      save FILE.ddc   write the project
 //!   assert KIND [>=|<=]N   selected, walls, doors, windows, slabs, rooms, curtains; a miss exits non-zero
-//!   mark NAME  /  assert same NAME  the model content as it was at the mark  ·  assert no-dangling
+//!   mark NAME  /  assert same|changed NAME  the model content against the mark  ·  assert no-dangling
 use crate::shell::EditorApp;
 use crate::RenderState;
 use eframe::egui;
@@ -692,10 +692,14 @@ fn check(app: &EditorApp, marks: &std::collections::HashMap<String, u64>, arg: &
         return dangling(&app.ed.model);
     }
     let (kind, want) = arg.split_once(char::is_whitespace).ok_or("assert KIND [>=|<=]N")?;
-    if kind == "same" {
-        let was = marks.get(want.trim()).ok_or_else(|| format!("assert same: no mark {want}"))?;
+    if kind == "same" || kind == "changed" {
+        let was = marks.get(want.trim()).ok_or_else(|| format!("assert {kind}: no mark {want}"))?;
         let now = app.ed.model.content_hash().map_err(|e| e.to_string())?;
-        return if *was == now { Ok(()) } else { Err(format!("assert failed: the model differs from mark {want}")) };
+        return match (kind, *was == now) {
+            ("same", false) => Err(format!("assert failed: the model differs from mark {want}")),
+            ("changed", true) => Err(format!("assert failed: the model is the same as at mark {want}")),
+            _ => Ok(()),
+        };
     }
     let want = want.trim();
     let t = app.ed.model.model_totals().map_err(|e| e.to_string())?;
@@ -760,6 +764,9 @@ mod tests {
         assert!(check(&app, &marks, "same a").is_ok());
         marks.insert("a".to_string(), 1);
         assert!(check(&app, &marks, "same a").unwrap_err().contains("differs"));
+        assert!(check(&app, &marks, "changed a").is_ok());
+        marks.insert("a".to_string(), app.ed.model.content_hash().unwrap());
+        assert!(check(&app, &marks, "changed a").unwrap_err().contains("same as"));
         assert!(parse("assert walls 0
 shot a.png").is_ok());
     }

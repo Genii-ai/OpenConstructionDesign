@@ -17,7 +17,10 @@ assert walls 4
 mode select
 at 3,0
 assert selected 1
-drag 553,638 0,-40 8
+# walls move by their end grips (grips.rs Kind::Wall: End, Flip, Bulge; no body drag)
+mark before_move
+drag 793,638 0,-40 8
+assert changed before_move
 assert no-dangling
 # 6: delete, then undo
 key delete
