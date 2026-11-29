@@ -147,9 +147,9 @@ fn me<T>(e: ModifyError) -> Result<T, Error> {
 
 /// Orthogonal plane transform: p' = m·p + t (det −1 is a mirror).
 #[derive(Clone, Copy, Debug)]
-struct Xf {
-    m: [[f64; 2]; 2],
-    t: P,
+pub(crate) struct Xf {
+    pub(crate) m: [[f64; 2]; 2],
+    pub(crate) t: P,
     /// Uniform scale factor of `m` (1 for a rigid motion); directions divide it out.
     k: f64,
 }
@@ -159,6 +159,29 @@ impl Xf {
         Xf {
             m: [[1.0, 0.0], [0.0, 1.0]],
             t: v,
+            k: 1.0,
+        }
+    }
+    /// Frame of a turned group instance: flip across the vertical axis through `c` when
+    /// `mirror`, then rotate by `ang` about `c`.
+    pub(crate) fn about(c: P, ang: f64, mirror: bool) -> Self {
+        let (s, co) = ang.sin_cos();
+        let f = if mirror { -1.0 } else { 1.0 };
+        let m = [[co * f, -s], [s * f, co]];
+        let r = mul(m, c);
+        Xf {
+            m,
+            t: (c.0 - r.0, c.1 - r.1),
+            k: 1.0,
+        }
+    }
+    /// Inverse of a rigid motion or mirror.
+    pub(crate) fn inv(&self) -> Self {
+        let m = [[self.m[0][0], self.m[1][0]], [self.m[0][1], self.m[1][1]]];
+        let r = mul(m, self.t);
+        Xf {
+            m,
+            t: (-r.0, -r.1),
             k: 1.0,
         }
     }
@@ -198,10 +221,10 @@ impl Xf {
             k: 1.0,
         })
     }
-    fn mirrored(&self) -> bool {
+    pub(crate) fn mirrored(&self) -> bool {
         self.m[0][0] * self.m[1][1] - self.m[0][1] * self.m[1][0] < 0.0
     }
-    fn p(&self, p: P) -> P {
+    pub(crate) fn p(&self, p: P) -> P {
         let r = mul(self.m, p);
         (r.0 + self.t.0, r.1 + self.t.1)
     }
@@ -390,6 +413,68 @@ pub(crate) fn table_of(t: Target) -> (&'static str, i64) {
         Target::Railing(i) => ("railing", i),
         Target::Anno(i) => ("anno", i),
     }
+}
+
+/// The modifiable target of a table row, if the table is one.
+pub(crate) fn target_in(table: &str, id: i64) -> Option<Target> {
+    Some(match table {
+        "wall" => Target::Wall(id),
+        "opening" => Target::Opening(id),
+        "curtain_wall" => Target::Curtain(id),
+        "slab" => Target::Slab(id),
+        "room" => Target::Room(id),
+        "room_sep" => Target::RoomSep(id),
+        "comp" => Target::Component(id),
+        "mep_run" => Target::MepRun(id),
+        "solid" => Target::Solid(id),
+        "mesh" => Target::Mesh(id),
+        "col" => Target::Column(id),
+        "beam" => Target::Beam(id),
+        "ceiling" => Target::Ceiling(id),
+        "ramp" => Target::Ramp(id),
+        "roof" => Target::Roof(id),
+        "shaft" => Target::Shaft(id),
+        "grid" => Target::Grid(id),
+        "ref_plane" => Target::RefPlane(id),
+        "iso_footing" => Target::Footing(id),
+        "strip_footing" => Target::StripFooting(id),
+        "raft" => Target::Raft(id),
+        "brace" => Target::Brace(id),
+        "truss" => Target::Truss(id),
+        "beam_system" => Target::BeamSystem(id),
+        "mass" => Target::Mass(id),
+        "toposolid" => Target::Topo(id),
+        "zone" => Target::Zone(id),
+        "stair" => Target::Stair(id),
+        "railing" => Target::Railing(id),
+        _ => return None,
+    })
+}
+
+/// Turns group members (a whole instance) by `xf`; members of a kind that cannot be turned refuse.
+pub(crate) fn turn_members(
+    db: &Connection,
+    s: &mut Snapshots,
+    ms: &[(String, i64)],
+    xf: &Xf,
+) -> Result<(), Error> {
+    let mut ts = vec![];
+    for (k, id) in ms {
+        match target_in(k, *id) {
+            Some(t) => ts.push(t),
+            None => {
+                return Err(Error::Invalid(format!(
+                    "group: {k} members cannot be rotated or mirrored"
+                )))
+            }
+        }
+    }
+    if ts.is_empty() {
+        return Ok(());
+    }
+    validate(db, &ts)?;
+    apply(db, s, &ts, *xf, false)?;
+    Ok(())
 }
 
 /// Copies rows `table WHERE col=val`, overriding columns `set`; returns (old rowid, new rowid) pairs.
@@ -606,7 +691,7 @@ fn ordered(ts: &[Target]) -> Vec<Target> {
 }
 
 /// Applies `xf` to the elements (or to their copies when `copy`); new elements follow the order of `ts`.
-fn apply(
+pub(crate) fn apply(
     db: &Connection,
     s: &mut Snapshots,
     ts: &[Target],
@@ -1501,8 +1586,11 @@ impl Model {
         self.mep_follow("wall_rotate", ts, copy, |m| {
             m.modify("wall_rotate", |db, s| {
                 validate(db, ts)?;
-                crate::groups::reject_turn(db, ts, copy)?;
-                apply(db, s, ts, Xf::rotate(c, angle), copy)
+                let held = crate::groups::whole_instances(db, ts, copy)?;
+                let xf = Xf::rotate(c, angle);
+                let out = apply(db, s, ts, xf, copy)?;
+                crate::groups::note_turn(db, s, &held, &xf)?;
+                Ok(out)
             })
         })
     }
@@ -1518,9 +1606,11 @@ impl Model {
         self.mep_follow("wall_mirror", ts, copy, |m| {
             m.modify("wall_mirror", |db, s| {
                 validate(db, ts)?;
-                crate::groups::reject_turn(db, ts, copy)?;
+                let held = crate::groups::whole_instances(db, ts, copy)?;
                 let xf = Xf::mirror(a, b).ok_or(Error::Modify(ModifyError::Parallel))?;
-                apply(db, s, ts, xf, copy)
+                let out = apply(db, s, ts, xf, copy)?;
+                crate::groups::note_turn(db, s, &held, &xf)?;
+                Ok(out)
             })
         })
     }

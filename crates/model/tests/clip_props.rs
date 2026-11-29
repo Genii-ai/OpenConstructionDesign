@@ -1685,3 +1685,191 @@ fn a_deleted_element_is_not_copied() {
     let clip = m.clip_copy(&[("roof", gone), ("roof", kept)]).unwrap();
     assert_eq!(clip.roots, vec![("roof".to_string(), kept)]);
 }
+
+fn col_xy(m: &Model, inst: i64, nth: usize) -> (f64, f64) {
+    let mut ids = member(m, inst, "col");
+    ids.sort_unstable();
+    m.sql()
+        .query_row("SELECT x,y FROM col WHERE id=?1", [ids[nth]], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .unwrap()
+}
+
+fn wall_ab(m: &Model, inst: i64) -> [f64; 4] {
+    let w = member(m, inst, "wall")[0];
+    m.sql()
+        .query_row("SELECT ax,ay,bx,by FROM wall WHERE id=?1", [w], |r| {
+            Ok([r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?])
+        })
+        .unwrap()
+}
+
+/// Linear part of an instance turn: flip x when mirrored, then rotate.
+fn lin(rot: f64, mirror: bool, v: (f64, f64)) -> (f64, f64) {
+    let v = if mirror { (-v.0, v.1) } else { v };
+    let (s, c) = rot.sin_cos();
+    (c * v.0 - s * v.1, s * v.0 + c * v.1)
+}
+
+fn near3(a: (f64, f64), b: (f64, f64), what: &str) {
+    assert!((a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6, "{what}: {a:?} vs {b:?}");
+}
+
+fn turn_of(m: &Model, inst: i64) -> (f64, bool) {
+    m.sql()
+        .query_row("SELECT rot,mirror<>0 FROM group_inst WHERE id=?1", [inst], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .unwrap()
+}
+
+#[test]
+fn group_rotated_instance_follows_definition_edit() {
+    let (mut m, b) = base();
+    let (g, first) = flat(&mut m, &b);
+    let rot = 0.6;
+    let second = m.group_place_turned(g, b.l1, 0.0, 30.0, rot, false).unwrap();
+    clean(&m);
+    assert_eq!(turn_of(&m, second), (rot, false));
+    // the placed instance is the definition turned about its anchor
+    let (w1, w2) = (wall_ab(&m, first), wall_ab(&m, second));
+    let len = |w: [f64; 4]| (w[2] - w[0]).hypot(w[3] - w[1]);
+    assert!((len(w1) - len(w2)).abs() < 1e-9);
+    let d1 = (w1[2] - w1[0], w1[3] - w1[1]);
+    near3((w2[2] - w2[0], w2[3] - w2[1]), lin(rot, false, d1), "wall direction");
+    // edit the first instance: a column moves
+    let (before1, before2) = (col_xy(&m, first, 1), col_xy(&m, second, 1));
+    let walls2 = wall_ab(&m, second);
+    let c = {
+        let mut ids = member(&m, first, "col");
+        ids.sort_unstable();
+        ids[1]
+    };
+    m.move_elements(&[Target::Column(c)], (1.0, 2.0)).unwrap();
+    m.group_finish_edit(first, &[], &[]).unwrap();
+    clean(&m);
+    let now1 = col_xy(&m, first, 1);
+    near3(now1, (before1.0 + 1.0, before1.1 + 2.0), "edited instance");
+    let v = lin(rot, false, (1.0, 2.0));
+    near3(col_xy(&m, second, 1), (before2.0 + v.0, before2.1 + v.1), "rotated instance follows");
+    let w = wall_ab(&m, second);
+    for i in 0..4 {
+        assert!((w[i] - walls2[i]).abs() < 1e-6, "untouched wall stays");
+    }
+    assert_eq!(turn_of(&m, second), (rot, false));
+    // edit the rotated instance: the straight one follows by the inverse turn
+    let c2 = {
+        let mut ids = member(&m, second, "col");
+        ids.sort_unstable();
+        ids[0]
+    };
+    let (p1, p2) = (col_xy(&m, first, 0), col_xy(&m, second, 0));
+    m.move_elements(&[Target::Column(c2)], (0.0, 3.0)).unwrap();
+    m.group_finish_edit(second, &[], &[]).unwrap();
+    clean(&m);
+    near3(col_xy(&m, second, 0), (p2.0, p2.1 + 3.0), "edited rotated instance");
+    let back = lin(-rot, false, (0.0, 3.0));
+    near3(col_xy(&m, first, 0), (p1.0 + back.0, p1.1 + back.1), "straight instance follows");
+    // undo restores everything in one step
+    let h = content_hash(&m);
+    m.group_finish_edit(first, &[], &[]).unwrap();
+    m.undo().unwrap();
+    assert_eq!(h, content_hash(&m));
+}
+
+#[test]
+fn group_mirrored_instance_follows_definition_edit() {
+    let (mut m, b) = base();
+    let (g, first) = flat(&mut m, &b);
+    let rot = -0.4;
+    let mir = m.group_place_turned(g, b.l1, 20.0, 30.0, rot, true).unwrap();
+    let plain = m.group_place(g, b.l1, 40.0, 30.0).unwrap();
+    clean(&m);
+    assert_eq!(turn_of(&m, mir), (rot, true));
+    let wall_mirrored = wall_ab(&m, mir);
+    let (before_m, before_p) = (col_xy(&m, mir, 1), col_xy(&m, plain, 1));
+    let c = {
+        let mut ids = member(&m, first, "col");
+        ids.sort_unstable();
+        ids[1]
+    };
+    m.move_elements(&[Target::Column(c)], (1.5, -2.0)).unwrap();
+    m.group_finish_edit(first, &[], &[]).unwrap();
+    clean(&m);
+    let v = lin(rot, true, (1.5, -2.0));
+    near3(col_xy(&m, mir, 1), (before_m.0 + v.0, before_m.1 + v.1), "mirrored instance follows");
+    near3(col_xy(&m, plain, 1), (before_p.0 + 1.5, before_p.1 - 2.0), "plain instance follows");
+    let w = wall_ab(&m, mir);
+    for i in 0..4 {
+        assert!((w[i] - wall_mirrored[i]).abs() < 1e-6, "untouched wall stays");
+    }
+    assert_eq!(turn_of(&m, mir), (rot, true));
+}
+
+#[test]
+fn rotating_or_mirroring_a_whole_instance_keeps_it_in_the_group() {
+    let (mut m, b) = base();
+    let (g, first) = flat(&mut m, &b);
+    let second = m.group_place(g, b.l1, 0.0, 30.0).unwrap();
+    let all = |m: &Model, i| -> Vec<Target> {
+        m.group_members(i)
+            .unwrap()
+            .into_iter()
+            .filter_map(|x| match x.0.as_str() {
+                "wall" => Some(Target::Wall(x.1)),
+                "col" => Some(Target::Column(x.1)),
+                _ => None,
+            })
+            .collect()
+    };
+    let center = (3.0, 31.0);
+    m.rotate_elements(&all(&m, second), center, 0.5, false).unwrap();
+    assert!((turn_of(&m, second).0 - 0.5).abs() < 1e-9);
+    m.mirror_elements(&all(&m, second), (5.0, 0.0), (5.0, 1.0), false).unwrap();
+    let (rot, mirror) = turn_of(&m, second);
+    assert!(mirror);
+    // the recorded turn reproduces the elements: an edit of the straight instance lands turned
+    let before = col_xy(&m, second, 1);
+    let c = {
+        let mut ids = member(&m, first, "col");
+        ids.sort_unstable();
+        ids[1]
+    };
+    m.move_elements(&[Target::Column(c)], (1.0, 0.0)).unwrap();
+    m.group_finish_edit(first, &[], &[]).unwrap();
+    clean(&m);
+    let v = lin(rot, mirror, (1.0, 0.0));
+    near3(col_xy(&m, second, 1), (before.0 + v.0, before.1 + v.1), "turned by hand, still follows");
+    // a member alone is still refused
+    let w = member(&m, second, "wall")[0];
+    assert!(m.rotate_elements(&[Target::Wall(w)], center, 0.3, false).is_err());
+}
+
+#[test]
+fn pasted_turned_instance_stays_turned_and_follows() {
+    let (mut m, b) = base();
+    let (g, first) = flat(&mut m, &b);
+    let second = m.group_place_turned(g, b.l1, 0.0, 30.0, 0.7, true).unwrap();
+    let items: Vec<(String, i64)> = m.group_members(second).unwrap();
+    let refs: Vec<(&str, i64)> = items.iter().map(|x| (x.0.as_str(), x.1)).collect();
+    let clip = m.clip_copy(&refs).unwrap();
+    let o = PasteOpts { dx: 10.0, dy: 0.0, level: PlaceLevel::Same };
+    m.clip_paste(&clip, &o).unwrap();
+    clean(&m);
+    let insts = m.group_instances(g).unwrap();
+    assert_eq!(insts.len(), 3);
+    let pasted = insts.iter().map(|i| i.id).max().unwrap();
+    assert_eq!(turn_of(&m, pasted), (0.7, true));
+    let before = col_xy(&m, pasted, 1);
+    let c = {
+        let mut ids = member(&m, first, "col");
+        ids.sort_unstable();
+        ids[1]
+    };
+    m.move_elements(&[Target::Column(c)], (0.0, 1.0)).unwrap();
+    m.group_finish_edit(first, &[], &[]).unwrap();
+    clean(&m);
+    let v = lin(0.7, true, (0.0, 1.0));
+    near3(col_xy(&m, pasted, 1), (before.0 + v.0, before.1 + v.1), "pasted follows");
+}

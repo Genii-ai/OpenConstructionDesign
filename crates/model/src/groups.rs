@@ -12,7 +12,7 @@ use rusqlite::{params, types::Value, Connection};
 
 use crate::clip::{self, Clip, ClipInst, IdSet, PasteOpts, Paster, PlaceLevel, SnapOpts};
 use crate::integrity::Issue;
-use crate::modify::Target;
+use crate::modify::{Target, Xf};
 use crate::ops::{Inv, Snapshots};
 use crate::{Error, Model};
 
@@ -104,6 +104,12 @@ pub(crate) fn migrate(db: &Connection) -> Result<(), Error> {
          CREATE TABLE IF NOT EXISTS el_pin(kind TEXT NOT NULL, ref INTEGER NOT NULL,
             PRIMARY KEY(kind, ref));",
     )?;
+    // turn of an instance against its definition: flip (mirror) first, then rotate, about (x, y)
+    for (c, def) in [("rot", "REAL NOT NULL DEFAULT 0"), ("mirror", "INTEGER NOT NULL DEFAULT 0")] {
+        if !table_cols(db, "group_inst")?.iter().any(|x| x == c) {
+            db.execute_batch(&format!("ALTER TABLE group_inst ADD COLUMN {c} {def}"))?;
+        }
+    }
     Ok(())
 }
 
@@ -330,20 +336,139 @@ pub(crate) fn issues(db: &Connection) -> Result<Vec<Issue>, Error> {
     Ok(out)
 }
 
-/// An instance is held by its definition: rotating or mirroring it would break definition editing.
-pub(crate) fn reject_turn(db: &Connection, ts: &[Target], copy: bool) -> Result<(), Error> {
-    if copy {
-        return Ok(());
+/// Turn of an instance against its definition: `rot` radians after a flip across the vertical
+/// axis through the anchor when `mirror`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Turned {
+    pub inst: i64,
+    pub anchor: (f64, f64),
+    pub rot: f64,
+    pub mirror: bool,
+}
+
+impl Turned {
+    pub(crate) fn xf(&self) -> Xf {
+        Xf::about(self.anchor, self.rot, self.mirror)
     }
-    let mut st = db.prepare_cached("SELECT count(*) FROM group_member WHERE kind=?1 AND ref=?2")?;
-    for t in ts {
-        let (k, id) = crate::modify::table_of(*t);
-        let n: i64 = st.query_row(params![k, id], |r| r.get(0))?;
-        if n > 0 {
-            return invalid("group members cannot be rotated or mirrored: ungroup first");
+}
+
+fn turned_row(db: &Connection, inst: i64) -> Result<Turned, Error> {
+    Ok(db.query_row(
+        "SELECT x,y,rot,mirror FROM group_inst WHERE id=?1",
+        [inst],
+        |r| {
+            Ok(Turned {
+                inst,
+                anchor: (r.get(0)?, r.get(1)?),
+                rot: r.get(2)?,
+                mirror: r.get::<_, i64>(3)? != 0,
+            })
+        },
+    )?)
+}
+
+/// Instances of a group that are rotated or mirrored against the definition.
+fn turned_of(db: &Connection, group: i64) -> Result<Vec<Turned>, Error> {
+    let ids: Vec<i64> = {
+        let mut st = db.prepare(
+            "SELECT id FROM group_inst WHERE grp=?1 AND (rot<>0 OR mirror<>0) ORDER BY id",
+        )?;
+        let v = st
+            .query_map([group], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        v
+    };
+    ids.into_iter().map(|i| turned_row(db, i)).collect()
+}
+
+/// Instances turned by rotating or mirroring `ts`: a member alone cannot be turned, because the
+/// instance would no longer match its definition; a whole instance can. A copy leaves instances alone.
+pub(crate) fn whole_instances(
+    db: &Connection,
+    ts: &[Target],
+    copy: bool,
+) -> Result<Vec<i64>, Error> {
+    if copy {
+        return Ok(vec![]);
+    }
+    let picked: HashSet<(&str, i64)> = ts.iter().map(|t| crate::modify::table_of(*t)).collect();
+    let mut st = db.prepare_cached("SELECT inst FROM group_member WHERE kind=?1 AND ref=?2")?;
+    let mut insts: Vec<i64> = vec![];
+    for (k, id) in &picked {
+        if let Ok(i) = st.query_row(params![k, id], |r| r.get::<_, i64>(0)) {
+            if !insts.contains(&i) {
+                insts.push(i);
+            }
         }
     }
+    insts.sort_unstable();
+    for i in &insts {
+        for (k, r, _) in members_of(db, *i)? {
+            // a door or component on a wall of the selection goes along with the wall
+            let host: Option<i64> = match k.as_str() {
+                "opening" => db
+                    .query_row("SELECT wall FROM opening WHERE id=?1", [r], |x| x.get(0))
+                    .ok(),
+                "comp" => db
+                    .query_row("SELECT host_wall FROM comp WHERE id=?1", [r], |x| x.get(0))
+                    .ok()
+                    .flatten(),
+                _ => None,
+            };
+            let rides = host.is_some_and(|h| picked.contains(&("wall", h)));
+            if !picked.contains(&(k.as_str(), r)) && !rides {
+                return invalid(
+                    "group members cannot be rotated or mirrored alone: select the whole group or ungroup first",
+                );
+            }
+        }
+    }
+    Ok(insts)
+}
+
+/// Records a turn applied to whole instances: the anchor moves and the turn composes.
+pub(crate) fn note_turn(
+    db: &Connection,
+    s: &mut Snapshots,
+    insts: &[i64],
+    xf: &Xf,
+) -> Result<(), Error> {
+    for i in insts {
+        let t = turned_row(db, *i)?;
+        let (a, b) = (xf.m, t.xf().m);
+        let m = [
+            [
+                a[0][0] * b[0][0] + a[0][1] * b[1][0],
+                a[0][0] * b[0][1] + a[0][1] * b[1][1],
+            ],
+            [
+                a[1][0] * b[0][0] + a[1][1] * b[1][0],
+                a[1][0] * b[0][1] + a[1][1] * b[1][1],
+            ],
+        ];
+        let mirror = m[0][0] * m[1][1] - m[0][1] * m[1][0] < 0.0;
+        let rot = if mirror {
+            (-m[1][0]).atan2(-m[0][0])
+        } else {
+            m[1][0].atan2(m[0][0])
+        };
+        let c = xf.p(t.anchor);
+        s.save(db, "group_inst", "id", *i)?;
+        db.execute(
+            "UPDATE group_inst SET x=?2,y=?3,rot=?4,mirror=?5 WHERE id=?1",
+            params![i, c.0, c.1, rot, mirror as i64],
+        )?;
+    }
     Ok(())
+}
+
+/// Turns the members of an instance by `xf` (kinds that cannot turn refuse).
+fn turn_instance(db: &Connection, s: &mut Snapshots, inst: i64, xf: &Xf) -> Result<(), Error> {
+    let ms: Vec<(String, i64)> = members_of(db, inst)?
+        .into_iter()
+        .map(|m| (m.0, m.1))
+        .collect();
+    crate::modify::turn_members(db, s, &ms, xf)
 }
 
 fn members_of(db: &Connection, inst: i64) -> Result<Vec<(String, i64, i64)>, Error> {
@@ -361,9 +486,9 @@ pub(crate) fn snapshot_instances(
     clip: &mut Clip,
     set: &IdSet,
 ) -> Result<(), Error> {
-    let rows: Vec<(i64, String, f64, f64, i64, String)> = {
+    let rows: Vec<(i64, String, f64, f64, i64, String, f64, bool)> = {
         let mut st = db.prepare(
-            "SELECT i.id,g.name,i.x,i.y,i.level,g.def FROM group_inst i JOIN el_group g ON g.id=i.grp ORDER BY i.id",
+            "SELECT i.id,g.name,i.x,i.y,i.level,g.def,i.rot,i.mirror<>0 FROM group_inst i JOIN el_group g ON g.id=i.grp ORDER BY i.id",
         )?;
         let v = st
             .query_map([], |r| {
@@ -374,12 +499,14 @@ pub(crate) fn snapshot_instances(
                     r.get(3)?,
                     r.get(4)?,
                     r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
                 ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
         v
     };
-    for (id, group, x, y, level, def) in rows {
+    for (id, group, x, y, level, def, rot, mirror) in rows {
         let members = members_of(db, id)?;
         if !members.is_empty() && members.iter().all(|m| clip::contains(set, &m.0, m.1)) {
             clip.instances.push(ClipInst {
@@ -387,6 +514,8 @@ pub(crate) fn snapshot_instances(
                 def,
                 level,
                 at: (x, y),
+                rot,
+                mirror,
                 members,
             });
         }
@@ -420,8 +549,8 @@ pub(crate) fn paste_instances(
         }
         let grp = ensure_group(db, &ci.group, &ci.def)?;
         db.execute(
-            "INSERT INTO group_inst(grp,level,x,y) VALUES (?1,?2,?3,?4)",
-            params![grp, level, ci.at.0 + o.dx, ci.at.1 + o.dy],
+            "INSERT INTO group_inst(grp,level,x,y,rot,mirror) VALUES (?1,?2,?3,?4,?5,?6)",
+            params![grp, level, ci.at.0 + o.dx, ci.at.1 + o.dy, ci.rot, ci.mirror as i64],
         )?;
         let inst = db.last_insert_rowid();
         let mut member = db.prepare_cached(
@@ -562,7 +691,21 @@ impl Model {
 
     /// New group instance: the definition center is placed at (x, y) on the given level.
     pub fn group_place(&mut self, group: i64, level: i64, x: f64, y: f64) -> Result<i64, Error> {
-        if !x.is_finite() || !y.is_finite() {
+        self.group_place_turned(group, level, x, y, 0.0, false)
+    }
+
+    /// New instance turned against the definition: flipped across the vertical axis through
+    /// (x, y) when `mirror`, then rotated by `rot` radians about it. It follows definition edits.
+    pub fn group_place_turned(
+        &mut self,
+        group: i64,
+        level: i64,
+        x: f64,
+        y: f64,
+        rot: f64,
+        mirror: bool,
+    ) -> Result<i64, Error> {
+        if !x.is_finite() || !y.is_finite() || !rot.is_finite() {
             return invalid("group: bad position");
         }
         let text: String =
@@ -584,13 +727,16 @@ impl Model {
             let mut p = Paster::new(db, &def, &o)?;
             p.run(s)?;
             db.execute(
-                "INSERT INTO group_inst(grp,level,x,y) VALUES (?1,?2,?3,?4)",
-                params![group, level, x, y],
+                "INSERT INTO group_inst(grp,level,x,y,rot,mirror) VALUES (?1,?2,?3,?4,?5,?6)",
+                params![group, level, x, y, rot, mirror as i64],
             )?;
             let inst = db.last_insert_rowid();
             let n = add_members(db, inst, &def, &p)?;
             if n == 0 {
                 return invalid("group: no member could be placed");
+            }
+            if rot != 0.0 || mirror {
+                turn_instance(db, s, inst, &Xf::about((x, y), rot, mirror))?;
             }
             crate::constraints::verify(db)?;
             Ok(inst)
@@ -643,6 +789,47 @@ impl Model {
         inst: i64,
         add: &[(&str, i64)],
         remove: &[(&str, i64)],
+    ) -> Result<(), Error> {
+        let group: i64 =
+            self.db
+                .query_row("SELECT grp FROM group_inst WHERE id=?1", [inst], |r| r.get(0))?;
+        let turned = turned_of(&self.db, group)?;
+        if turned.is_empty() {
+            return self.finish_edit_in(inst, add, remove, &[]);
+        }
+        // turned instances are edited in the definition frame: turn them back, edit, turn again
+        self.compound("wall_group_edit", |m| {
+            let tables = clip::write_tables(&m.db)?;
+            m.batch_in("wall_group_edit", &tables, |db, s| {
+                for t in &turned {
+                    let mut ms: Vec<(String, i64)> = members_of(db, t.inst)?
+                        .into_iter()
+                        .map(|x| (x.0, x.1))
+                        .filter(|x| t.inst != inst || !remove.iter().any(|r| r.0 == x.0 && r.1 == x.1))
+                        .collect();
+                    if t.inst == inst {
+                        for a in add {
+                            if !ms.iter().any(|x| x.0 == a.0 && x.1 == a.1) {
+                                ms.push((a.0.to_string(), a.1));
+                            }
+                        }
+                    }
+                    crate::modify::turn_members(db, s, &ms, &t.xf().inv())?;
+                }
+                Ok(())
+            })?;
+            m.finish_edit_in(inst, add, remove, &turned)
+        })
+    }
+
+    /// The edit itself; `turned` instances are already back in the definition frame and are
+    /// turned again at their new anchors.
+    fn finish_edit_in(
+        &mut self,
+        inst: i64,
+        add: &[(&str, i64)],
+        remove: &[(&str, i64)],
+        turned: &[Turned],
     ) -> Result<(), Error> {
         let (group, old_text): (i64, String) = self.db.query_row(
             "SELECT g.id,g.def FROM group_inst i JOIN el_group g ON g.id=i.grp WHERE i.id=?1",
@@ -697,8 +884,11 @@ impl Model {
         let rekey: HashMap<(String, i64), i64> =
             own.iter().map(|m| ((m.0.clone(), m.2), m.1)).collect();
         let c = def.center();
+        let c_old = old_def.center();
         let base = def.base_level;
         let text = def.to_text();
+        let turn_of = |i: i64| turned.iter().find(|t| t.inst == i);
+        let own_items: Vec<(String, i64)> = items.iter().map(|i| (i.0.to_string(), i.1)).collect();
         // the new definition is captured at the edited instance's live position, not the old one
         let e = offset_from_def(&self.db, inst, &old_def)?;
         let others: Vec<(i64, i64)> = {
@@ -714,7 +904,29 @@ impl Model {
         let mut removed: Vec<(String, i64)> = vec![];
         for (other, level) in others {
             let d = offset_from_def(&self.db, other, &old_def)?;
-            let d = (d.0 - e.0, d.1 - e.1);
+            // anchor of a turned instance: its elements sit in the definition frame at `d`, shifted
+            // by the turn about the stored anchor; with no turn the anchor is the centre plus `d`
+            let t = turn_of(other);
+            let lin = t.map_or([[1.0, 0.0], [0.0, 1.0]], |t| t.xf().m);
+            let anchor = match t {
+                Some(t) => {
+                    let g = (t.anchor.0 - c_old.0, t.anchor.1 - c_old.1);
+                    let v = (d.0 - g.0, d.1 - g.1);
+                    (
+                        t.anchor.0 + lin[0][0] * v.0 + lin[0][1] * v.1,
+                        t.anchor.1 + lin[1][0] * v.0 + lin[1][1] * v.1,
+                    )
+                }
+                None => (c_old.0 + d.0, c_old.1 + d.1),
+            };
+            // elements of the unedited members stay where they are: the anchor follows the
+            // change of the definition centre, turned like the instance
+            let dc = (c.0 - c_old.0 - e.0, c.1 - c_old.1 - e.1);
+            let new_anchor = (
+                anchor.0 + lin[0][0] * dc.0 + lin[0][1] * dc.1,
+                anchor.1 + lin[1][0] * dc.0 + lin[1][1] * dc.1,
+            );
+            let d = (new_anchor.0 - c.0, new_anchor.1 - c.1);
             let live = members_of(&self.db, other)?;
             // a definition member deleted in this instance only is not recreated
             let have: HashSet<(&str, i64)> = live.iter().map(|m| (m.0.as_str(), m.2)).collect();
@@ -743,9 +955,10 @@ impl Model {
                     params![group, text],
                 )?;
                 s.save(db, "group_inst", "id", inst)?;
+                let at = turn_of(inst).map_or(c, |t| t.xf().p(c));
                 db.execute(
                     "UPDATE group_inst SET x=?2,y=?3,level=COALESCE(?4,level) WHERE id=?1",
-                    params![inst, c.0, c.1, base],
+                    params![inst, at.0, at.1, base],
                 )?;
                 save_members(db, s, inst)?;
                 for (k, id) in &new_members {
@@ -753,6 +966,11 @@ impl Model {
                         "INSERT INTO group_member(inst,kind,ref,key) VALUES (?1,?2,?3,?3)",
                         params![inst, k, id],
                     )?;
+                }
+                if let Some(t) = turn_of(inst) {
+                    // back to where the user left it: the same turn about the same anchor
+                    let own: Vec<(String, i64)> = own_items.clone();
+                    crate::modify::turn_members(db, s, &own, &t.xf())?;
                 }
                 for (other, level, d, keep, omit) in &plans {
                     let o = PasteOpts {
@@ -775,6 +993,10 @@ impl Model {
                         "UPDATE group_inst SET x=?2,y=?3 WHERE id=?1",
                         params![other, c.0 + d.0, c.1 + d.1],
                     )?;
+                    if let Some(t) = turn_of(*other) {
+                        let at = (c.0 + d.0, c.1 + d.1);
+                        turn_instance(db, s, *other, &Xf::about(at, t.rot, t.mirror))?;
+                    }
                 }
                 crate::constraints::verify(db)?;
                 Ok(())

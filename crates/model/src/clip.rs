@@ -753,6 +753,9 @@ pub struct ClipInst {
     pub def: String,
     pub level: i64,
     pub at: (f64, f64),
+    /// Turn against the definition: flip when `mirror`, then rotate by `rot` radians about `at`.
+    pub rot: f64,
+    pub mirror: bool,
     pub members: Vec<(String, i64, i64)>,
 }
 
@@ -863,6 +866,7 @@ impl Clip {
             "except": self.except.iter().map(|r| json!([r.0, r.1])).collect::<Vec<_>>(),
             "instances": self.instances.iter().map(|i| json!({
                 "group": i.group, "def": i.def, "level": i.level, "at": [i.at.0, i.at.1],
+                "rot": i.rot, "mirror": i.mirror,
                 "members": i.members.iter().map(|m| json!([m.0, m.1, m.2])).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
         });
@@ -1042,6 +1046,8 @@ impl Clip {
                         def: i.get("def")?.as_str()?.to_string(),
                         level: i.get("level")?.as_i64()?,
                         at: (f(at.get(0)?)?, f(at.get(1)?)?),
+                        rot: i.get("rot").and_then(J::as_f64).unwrap_or(0.0),
+                        mirror: i.get("mirror").and_then(J::as_bool).unwrap_or(false),
                         members: i
                             .get("members")?
                             .as_array()?
