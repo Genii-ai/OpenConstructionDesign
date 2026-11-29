@@ -1174,8 +1174,12 @@ fn define_rule(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     }
     raw["source_text"] = J::String(fmt::clip(&text, 400));
     let pack = J::Array(vec![raw]).to_string();
+    // a definition the rule engine rejects is the model's argument, not an editor fault
     let rule = ddc_model::checks::load_pack(&pack)
-        .map_err(|e| e.to_string())?
+        .map_err(|e| match e {
+            ddc_model::Error::Invalid(m) => format!("args.rule: {m}"),
+            e => e.to_string(),
+        })?
         .into_iter()
         .next()
         .ok_or("no rule")?;
@@ -1822,5 +1826,32 @@ mod tests {
         assert_eq!(lit(&json!(true)), "1");
         assert_eq!(lit(&json!(2.5)), "2.5");
         assert_eq!(lit(&J::Null), "");
+    }
+
+    /// A definition the rule engine rejects is the model's argument to fix, named with its
+    /// field; a well formed rule waits for the person.
+    #[test]
+    fn define_rule_refuses_a_bad_definition_as_arguments_and_takes_a_good_one() {
+        let ed = crate::editor::Editor::new_in_memory().unwrap();
+        let mut run = crate::ai::session::pure_exec::PureRun::of_editor(&ed, "define_rule");
+        let rule = |severity: &str, cats: J, check: J| {
+            json!({"text": "sill at least 800 mm", "rule": {"id": "sill_min", "title": "Sill at least 800 mm",
+                "severity": severity, "scope": {"cats": cats}, "check": check}})
+        };
+        let range = json!({"kind": "param_range", "param": "sill", "min": 0.8});
+        for (args, field) in [
+            (rule("high", json!(["window"]), range.clone()), "severity"),
+            (rule("error", json!("window"), range.clone()), "cats"),
+            (rule("error", json!(["window"]), json!({"kind": "sill_min"})), "check kind"),
+        ] {
+            let o = run.call("define_rule", &args);
+            let v: J = serde_json::from_str(&o.text).unwrap();
+            assert!(o.is_error, "{}", o.text);
+            assert_eq!(v["refused"]["code"], "invalid_args", "{}", o.text);
+            assert!(o.text.contains(field), "{field}: {}", o.text);
+        }
+        let o = run.call("define_rule", &rule("error", json!(["window"]), range));
+        assert!(!o.is_error, "{}", o.text);
+        assert!(o.text.contains("awaiting_confirmation"), "{}", o.text);
     }
 }

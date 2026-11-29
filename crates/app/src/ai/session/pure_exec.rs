@@ -69,3 +69,29 @@ impl PureRun {
         self.core.plan.items.len()
     }
 }
+
+#[cfg(test)]
+impl PureRun {
+    /// A scratch copy of `ed`'s project, as a unit test calls catalog tools on it.
+    pub fn of_editor(ed: &crate::editor::Editor, tag: &str) -> PureRun {
+        use std::sync::atomic::AtomicBool;
+        let path = std::env::temp_dir().join(format!("ddc-pure-{tag}-{}.ddc", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        ed.model.snapshot_to(&path).expect("snapshot");
+        let cfg = SessionCfg {
+            provider: ddc_ai::fake::ScriptedProvider::new(vec![]),
+            profile: ddc_ai::fake::profile(),
+            limits: ddc_ai::Limits::default(),
+            session: format!("pure-{tag}"),
+            allow_snapshots: Arc::new(AtomicBool::new(false)),
+            extra_generators: vec![],
+            extra_rules: vec![],
+            keep_text: false,
+            confirm_ttl: super::CONFIRM_TTL,
+            target: ddc_ai::catalog::Target::Main,
+            auto_replan: false,
+        };
+        let view = ViewCtx { view: "plan".to_string(), level: ed.level, ..ViewCtx::default() };
+        PureRun::open(cfg, &path, ed.model.change_head(), view).expect("pure run")
+    }
+}

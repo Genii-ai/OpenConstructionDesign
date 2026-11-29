@@ -8155,7 +8155,68 @@
         "additionalProperties": false,
         "properties": {
           "rule": {
-            "description": "The rule definition: id, title, severity, scope, check",
+            "additionalProperties": false,
+            "description": "The rule definition the rule engine checks",
+            "properties": {
+              "check": {
+                "description": "What must hold, by kind: {kind:\"param_present\", param}; {kind:\"param_range\", param,                  min?, max?} (lengths in metres); {kind:\"param_in\", param, allowed:[text]};                  {kind:\"count\", min?, max?}; {kind:\"compare\", a, op:\"<\"|\"<=\"|\">\"|\">=\", b, factor>0};                  {kind:\"unique\", param, case_sensitive?}; {kind:\"clearance\", other:[cats], min_m};                  {kind:\"cases\", value, require?, cases:[{if:[{param, eq|in|not_in|op+value}], min?, max?}]};                  {kind:\"param_value\", param, required, rule, phase?}",
+                "type": "object"
+              },
+              "id": {
+                "description": "Stable id; the same id replaces the earlier rule",
+                "maxLength": 80,
+                "type": "string"
+              },
+              "scope": {
+                "additionalProperties": false,
+                "properties": {
+                  "cats": {
+                    "description": "Categories checked: door, window, opening, wall, room, column, beam, slab, roof,                          ceiling, comp, curtain_wall, stair, railing, mep_run, shaft",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "levels": {
+                    "description": "Level ids; omit for all levels",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "type_name": {
+                    "type": "string"
+                  },
+                  "when": {
+                    "description": "Only elements where a parameter equals a value: {param, eq}",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "cats"
+                ],
+                "type": "object"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ],
+                "type": "string"
+              },
+              "title": {
+                "maxLength": 200,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "severity",
+              "scope",
+              "check"
+            ],
             "type": "object"
           },
           "text": {
@@ -8228,7 +8289,7 @@
       "summary": "Plan: save a company rule as parameters of the rule engine.",
       "surface": "all",
       "text": "api.cmd.define_rule",
-      "version": 1
+      "version": 2
     },
     {
       "destructive": false,

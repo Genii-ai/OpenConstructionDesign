@@ -1523,8 +1523,35 @@ fn define_rule() -> Schema {
         ),
         (
             "rule",
+            desc("The rule definition the rule engine checks", rule_def()),
+        ),
+    ])
+}
+
+fn rule_def() -> Schema {
+    obj(vec![
+        ("id", desc("Stable id; the same id replaces the earlier rule", str_max(80))),
+        ("title", str_max(200)),
+        ("severity", enum_(&["error", "warning", "info"])),
+        (
+            "scope",
+            obj(vec![
+                (
+                    "cats",
+                    desc(
+                        "Categories checked: door, window, opening, wall, room, column, beam, slab, roof,                          ceiling, comp, curtain_wall, stair, railing, mep_run, shaft",
+                        arr(str_()),
+                    ),
+                ),
+                ("levels", desc("Level ids; omit for all levels", opt(arr(int())))),
+                ("type_name", opt(str_())),
+                ("when", desc("Only elements where a parameter equals a value: {param, eq}", opt(map()))),
+            ]),
+        ),
+        (
+            "check",
             desc(
-                "The rule definition: id, title, severity, scope, check",
+                "What must hold, by kind: {kind:\"param_present\", param}; {kind:\"param_range\", param,                  min?, max?} (lengths in metres); {kind:\"param_in\", param, allowed:[text]};                  {kind:\"count\", min?, max?}; {kind:\"compare\", a, op:\"<\"|\"<=\"|\">\"|\">=\", b, factor>0};                  {kind:\"unique\", param, case_sensitive?}; {kind:\"clearance\", other:[cats], min_m};                  {kind:\"cases\", value, require?, cases:[{if:[{param, eq|in|not_in|op+value}], min?, max?}]};                  {kind:\"param_value\", param, required, rule, phase?}",
                 map(),
             ),
         ),
@@ -1925,7 +1952,7 @@ static CATALOG: &[ToolSpec] = &[
     propose("generate_options", "Draft up to eight design options of one generator, varying parameters by grid, Latin hypercube or random sampling. Each option is stored as a draft recipe on its own copy; nothing reaches the model until the person applies one. Refused with the reason when free disk or memory is low.", generate_options),
     propose("discard_option", "Drop a draft design option: its recipe stays marked rejected and its copy is moved to an archive folder, never deleted. Refused for an option the person already accepted.", discard_option).with_effect(Effect::Overwrites),
     propose("apply_fix", "Plan: apply the fixes of check findings.", apply_fix).with_effect(Effect::Overwrites),
-    propose("define_rule", "Plan: save a company rule as parameters of the rule engine.", define_rule).with_effect(Effect::Overwrites),
+    propose("define_rule", "Plan: save a company rule as parameters of the rule engine.", define_rule).with_effect(Effect::Overwrites).at_version(2),
     propose("create_issue", "Draft an issue (BCF topic) about elements: title, description, priority, assignee, linked elements. Nothing is saved until the person confirms the card.", create_issue),
     propose("edit_wall_type", "Plan: add, remove or resize one layer of a wall type. Placed walls of the type keep their core centre or exterior face; the reply counts them.", edit_wall_type),
     propose("copy_types_from", "Plan: copy wall types and the materials they use from another project file, with a rule for names already in use. The file is only read.", copy_types_from),
@@ -2659,8 +2686,13 @@ mod tests {
         ok("apply_fix", json!({ "findings": ["f1"] }));
         ok(
             "define_rule",
-            json!({ "text": "doors need a code", "rule": { "id": "r1" } }),
+            json!({ "text": "doors need a code", "rule": { "id": "r1", "title": "Door code", "severity": "warning",
+                "scope": { "cats": ["door"] }, "check": { "kind": "param_present", "param": "code" } } }),
         );
+        // the rule engine needs every part; the schema says so before the call
+        bad("define_rule", json!({ "text": "doors need a code", "rule": { "id": "r1" } }));
+        bad("define_rule", json!({ "text": "t", "rule": { "id": "r1", "title": "t", "severity": "high",
+            "scope": { "cats": ["door"] }, "check": { "kind": "count" } } }));
         ok(
             "create_issue",
             json!({ "title": "Door too narrow", "priority": "high", "selection": true }),
