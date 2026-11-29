@@ -677,6 +677,24 @@ impl<'a> Search<'a> {
         info
     }
 
+    /// The join this straight runs into within reach of the main's envelope: a branch teeing
+    /// square into a main comes that close to it on its last edges, not only on the one into it.
+    fn join_ahead(&self, goal: &Goal<'_>, m: u32, nd: u8, c: f64) -> Option<V3> {
+        let b = self.lat.at(m);
+        let reach = c + self.others.pad;
+        let mut p = m;
+        loop {
+            if let Some(ax) = goal.joins.get(&p) {
+                return (*ax != nd / 2).then(|| self.lat.at(p));
+            }
+            let q = self.lat.step(p, nd)?;
+            if (self.lat.at(q) - b).len() > reach + EPS {
+                return None;
+            }
+            p = q;
+        }
+    }
+
     /// `touch`: a join point the edge may end on (it arrives perpendicular there).
     fn free_of_others(&self, a: V3, b: V3, touch: Option<V3>, c: f64) -> bool {
         self.others.clear(a, b, c, touch)
@@ -751,14 +769,19 @@ impl<'a> Search<'a> {
         };
         let mut g: HashMap<u64, f64> = HashMap::new();
         let mut parent: HashMap<u64, u64> = HashMap::new();
+        // exact length of the current straight on the cheapest path to each state: summing
+        // floored quarters edge by edge would lose up to a quarter per lattice line crossed
+        let mut leg: HashMap<u64, f64> = HashMap::new();
         let mut open = BinaryHeap::new();
         let k0 = key(n0, start_dir.unwrap_or(NONE), qof(start_acc), true);
         g.insert(k0, 0.0);
+        leg.insert(k0, start_acc);
         open.push(Open(h(start), k0));
         let mut expanded = 0usize;
         while let Some(Open(f, k)) = open.pop() {
             let (n, d, q, first) = unkey(k);
             let gk = g[&k];
+            let lk = leg[&k];
             // an entry pushed before a cheaper way to this state was found
             if stale(f, gk, h(self.lat.at(n))) {
                 self.stale += 1;
@@ -798,12 +821,17 @@ impl<'a> Search<'a> {
                     continue;
                 };
                 let (a, b) = (self.lat.at(n), self.lat.at(m));
-                let touch = goal.joins.get(&m).filter(|ax| **ax != nd / 2).map(|_| b);
+                // a node let inside a main's envelope by `join_ahead` may only go on into the join
+                if turn && !self.free_of_others(a, a, None, cl) {
+                    continue;
+                }
+                let touch = self.join_ahead(goal, m, nd, cl);
                 if !self.free_of_others(a, b, touch, cl) {
                     continue;
                 }
                 let l = (b - a).len();
-                let nq = if turn || d == NONE { qof(l) } else { qof(q as f64 * quarter + l) };
+                let nl = if turn || d == NONE { l } else { lk + l };
+                let nq = qof(nl);
                 let mut c = self.cost(n, nd, &info);
                 if turn {
                     c += r.bend_cost;
@@ -812,6 +840,7 @@ impl<'a> Search<'a> {
                 let ng = gk + c;
                 if g.get(&nk).is_none_or(|&o| ng < o - 1e-12) {
                     g.insert(nk, ng);
+                    leg.insert(nk, nl);
                     parent.insert(nk, k);
                     open.push(Open(ng + h(b), nk));
                 }

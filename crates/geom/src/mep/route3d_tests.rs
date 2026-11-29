@@ -439,3 +439,37 @@ fn ports_whose_straight_ends_just_past_the_layer_move_the_layer_to_them() {
         }
     }
 }
+
+#[test]
+fn branches_tee_square_into_a_main_across_lattice_lines_near_it() {
+    // a 12 x 8 m room: four ceiling diffusers fed from a unit on the floor; the regular lattice
+    // puts lines inside the trunk's envelope of the mains, and legs cross lattice lines
+    let layer = 2.7667;
+    let mut r = Rules::new(0.2333, 1.18725, vec![layer], (v2(-2.05, -2.05), v2(28.05, 10.05)));
+    r.tangent = 0.593625;
+    r.tee_leg = 0.8415;
+    r.zone = (layer - 0.01, layer + 0.01);
+    let walls = [
+        ((14.0, -0.05), (26.0, 0.05)),
+        ((25.95, 0.0), (26.05, 8.0)),
+        ((14.0, 7.95), (26.0, 8.05)),
+        ((13.95, 0.0), (14.05, 8.0)),
+    ];
+    let wall = |(i, &(a, b)): (usize, &((f64, f64), (f64, f64)))| {
+        Obstacle::aabb(v3(a.0, a.1, 0.0), v3(b.0, b.1, 3.6), Pass::Wall, i as i64)
+    };
+    let ix = Index::new(walls.iter().enumerate().map(wall).collect());
+    let up = v3(0.0, 0.0, 1.0);
+    let t: Vec<Terminal> = [(19.0, 2.5), (19.0, 5.5), (23.0, 2.5), (23.0, 5.5)]
+        .iter()
+        .map(|&(x, y)| port(x, y, 2.5, up))
+        .collect();
+    r.ends = vec![Some(EndRun { clearance: 0.1758, tangent: 0.3024 }); t.len()];
+    let src = Source::Terminal(port(16.5, 4.0, 1.4, up));
+    let mut others = RoutedIndex::default();
+    let tree = route_tree(&ix, &r, &src, &t, &mut others);
+    assert!(tree.failed.is_empty(), "{:?}", tree.failed);
+    for b in &tree.branches {
+        assert!(free(&ix, &b.points, r.clearance, Pass::Wall), "{:?}", b.points);
+    }
+}
