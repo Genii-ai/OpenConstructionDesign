@@ -112,7 +112,7 @@ pub fn request_groups(groups: Vec<(String, Vec<Step>)>, preview: bool) {
 /// The queued request, taken out (tests read what a button asked for).
 #[cfg(test)]
 pub fn take_request() -> Option<(Vec<Step>, bool)> {
-    REQUEST.with(|r| r.borrow_mut().take())
+    REQUEST.with(|r| r.borrow_mut().take()).map(|(g, p)| (g.into_iter().flat_map(|(_, s)| s).collect(), p))
 }
 
 thread_local! {
