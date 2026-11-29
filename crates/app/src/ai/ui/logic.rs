@@ -901,10 +901,7 @@ pub fn step_line(cat: &Catalog, s: &ddc_ai::StepRecord) -> String {
             ("s", &crate::units::fmt_num(s.ms as f64 / 1000.0, 1)),
         ],
     );
-    if let Some(c) = s.cost {
-        line.push_str(" · ");
-        line.push_str(&fmt_cost(c));
-    }
+    push_costs(cat, &mut line, s.cost, s.charged);
     if !s.tools.is_empty() {
         line.push_str(" · ");
         line.push_str(&s.tools.join(", "));
@@ -925,11 +922,20 @@ pub fn journal_total_line(cat: &Catalog, j: &ddc_ai::TaskJournal) -> String {
             ("s", &crate::units::fmt_num(t.ms as f64 / 1000.0, 1)),
         ],
     );
-    if let Some(c) = t.cost {
+    push_costs(cat, &mut line, t.cost, t.charged);
+    line
+}
+
+/// The estimate, then what the server charged, each when known.
+fn push_costs(cat: &Catalog, line: &mut String, estimate: Option<f64>, charged: Option<f64>) {
+    if let Some(c) = estimate {
         line.push_str(" · ");
         line.push_str(&fmt_cost(c));
     }
-    line
+    if let Some(c) = charged {
+        line.push_str(" · ");
+        line.push_str(&cat.tf("ai.cost.charged", &[("cost", &fmt_cost(c))]));
+    }
 }
 
 /// How many of the plan's items are checked: drives the "All N" tri-state box.
@@ -1630,5 +1636,35 @@ mod tests {
         }
         assert_eq!(journal_end(&TurnEnd::LimitHit("cost")), "limit:cost");
         assert_eq!(journal_end(&TurnEnd::Answered), "answered");
+    }
+
+    #[test]
+    fn the_feed_shows_what_the_server_charged_beside_the_estimate() {
+        let mut j = ddc_ai::TaskJournal::new("t");
+        let step = |n, cost, charged| ddc_ai::StepRecord {
+            n,
+            role: ddc_ai::StepRole::Planner,
+            model: "m".into(),
+            tokens_in: 1000,
+            tokens_cached: 0,
+            tokens_out: 10,
+            cost,
+            charged,
+            ms: 100,
+            tools: vec![],
+        };
+        j.steps.push(step(1, Some(0.10), Some(0.40)));
+        j.steps.push(step(2, Some(0.20), None));
+        for lang in [ddc_ui::Lang::En, ddc_ui::Lang::Ru] {
+            let cat = ddc_ui::Catalog::new(lang);
+            let charged = cat.tf("ai.cost.charged", &[("cost", &fmt_cost(0.40))]);
+            let line = step_line(&cat, &j.steps[0]);
+            assert!(line.contains(&fmt_cost(0.10)) && line.contains(&charged), "{line}");
+            assert!(!step_line(&cat, &j.steps[1]).contains(&cat.tf("ai.cost.charged", &[("cost", "")])));
+            let total = journal_total_line(&cat, &j);
+            assert!(total.contains(&fmt_cost(0.30)) && total.contains(&charged), "{total}");
+        }
+        // the step the server billed highest is the costliest, not the higher estimate
+        assert_eq!(super::super::cost_view::costliest(&j.steps), Some(0));
     }
 }

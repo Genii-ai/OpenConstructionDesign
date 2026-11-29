@@ -80,16 +80,21 @@ fn money(cat: &Catalog, v: f64) -> String {
 
 /// Brief: tokens and one price (the charged one when the server reported it). Detailed: tokens
 /// in, out and cached, the estimate and the charged price apart, time, speed and step number.
+/// The server's charge and the estimate differ by more than a tenth and at least half a cent.
+pub fn diverges(charged: Option<f64>, estimate: Option<f64>) -> bool {
+    match (charged, estimate) {
+        (Some(c), Some(e)) => (c - e).abs() > 0.1 * c.max(e) && (c - e).abs() >= 0.005,
+        _ => false,
+    }
+}
+
 pub fn usage_text(cat: &Catalog, detail: Detail, u: &UsageTotals, live: Live) -> Option<UsageText> {
     let s = &u.session;
     if detail == Detail::Off || s.total() == 0 {
         return None;
     }
     let charged = s.charged();
-    let diverges = match (charged, u.cost) {
-        (Some(c), Some(e)) => (c - e).abs() > 0.1 * c.max(e) && (c - e).abs() >= 0.005,
-        _ => false,
-    };
+    let diverges = diverges(charged, u.cost);
     let fmt_t = |n: u64| tokens(cat, n);
     let mut parts: Vec<String> = Vec::new();
     if detail == Detail::Brief {
@@ -156,6 +161,9 @@ pub fn plan_total_line(cat: &Catalog, j: &ddc_ai::TaskJournal, elements: usize) 
     if let Some(c) = t.cost {
         parts.push(cat.tf("ai.cost.plan_cost", &[("cost", &money(cat, c))]));
     }
+    if let Some(c) = t.charged {
+        parts.push(cat.tf("ai.cost.charged", &[("cost", &money(cat, c))]));
+    }
     let secs = t.ms / 1000;
     parts.push(if secs >= 60 {
         cat.tf("ai.cost.plan_time", &[("m", &(secs / 60).to_string()), ("s", &(secs % 60).to_string())])
@@ -164,7 +172,7 @@ pub fn plan_total_line(cat: &Catalog, j: &ddc_ai::TaskJournal, elements: usize) 
     });
     if elements > 0 {
         parts.push(cat.tf("ai.cost.plan_elements", &[("n", &elements.to_string())]));
-        if let Some(c) = t.cost.filter(|c| *c > 0.0) {
+        if let Some(c) = t.charged.or(t.cost).filter(|c| *c > 0.0) {
             let each = crate::units::fmt_num_lang(c / elements as f64, 4, cat.lang);
             parts.push(cat.tf("ai.cost.plan_each", &[("cost", &each)]));
         }
@@ -172,13 +180,13 @@ pub fn plan_total_line(cat: &Catalog, j: &ddc_ai::TaskJournal, elements: usize) 
     Some(parts.join(" \u{b7} "))
 }
 
-/// The costliest step of a request: by price, or by tokens when nothing is priced. A single
+/// The costliest step of a request: by the server's charge, else the estimate, else tokens. A single
 /// step has nothing to be compared with.
 pub fn costliest(steps: &[StepRecord]) -> Option<usize> {
     if steps.len() < 2 {
         return None;
     }
-    let key = |s: &StepRecord| (s.cost.unwrap_or(0.0), s.tokens_in + s.tokens_out);
+    let key = |s: &StepRecord| (s.charged.or(s.cost).unwrap_or(0.0), s.tokens_in + s.tokens_out);
     steps
         .iter()
         .enumerate()

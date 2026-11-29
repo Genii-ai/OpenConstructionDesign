@@ -40,6 +40,8 @@ pub struct Totals {
     pub tokens_cached: u64,
     pub tokens_out: u64,
     pub cost: Option<f64>,
+    /// What the server charged, summed over the steps that report it; None when none does.
+    pub charged: Option<f64>,
     pub ms: u64,
 }
 
@@ -73,6 +75,9 @@ impl TaskJournal {
             t.ms += s.ms;
             if let Some(c) = s.cost {
                 t.cost = Some(t.cost.unwrap_or(0.0) + c);
+            }
+            if let Some(c) = s.charged {
+                t.charged = Some(t.charged.unwrap_or(0.0) + c);
             }
         }
         t
@@ -137,5 +142,20 @@ mod tests {
         j.steps.push(step(1, StepRole::Planner, &[], None));
         assert_eq!(j.totals().cost, None);
         assert!(j.to_json()["totals"]["cost"].is_null());
+    }
+
+    #[test]
+    fn totals_sum_what_the_server_charged_apart_from_the_estimate() {
+        let mut j = TaskJournal::new("t");
+        let mut a = step(1, StepRole::Planner, &[], Some(0.25));
+        a.charged = Some(0.30);
+        j.steps.push(a);
+        j.steps.push(step(2, StepRole::Executor, &[], Some(0.5)));
+        let t = j.totals();
+        assert_eq!((t.cost, t.charged), (Some(0.75), Some(0.30)));
+        assert_eq!(j.to_json()["totals"]["charged"], 0.30);
+        j.steps.clear();
+        j.steps.push(step(1, StepRole::Planner, &[], Some(0.25)));
+        assert!(j.to_json()["totals"]["charged"].is_null());
     }
 }
