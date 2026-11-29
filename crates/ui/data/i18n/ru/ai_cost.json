@@ -19,5 +19,6 @@
  "ai.cost.range": "от {a} до {b}",
  "ai.cost.estimate": "обычно {what} (по {n} прежним запросам)",
  "ai.cost.key_left": "остаток лимита ключа: {v}",
- "ai.cost.account_left": "счёт: {v}"
+ "ai.cost.account_left": "счёт: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

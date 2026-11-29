@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} til {b}",
  "ai.cost.estimate": "vanligvis {what} (fra {n} tidligere forespørsler)",
  "ai.cost.key_left": "gjenstående nøkkelgrense: {v}",
- "ai.cost.account_left": "konto: {v}"
+ "ai.cost.account_left": "konto: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

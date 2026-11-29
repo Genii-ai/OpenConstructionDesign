@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} sampai {b}",
  "ai.cost.estimate": "biasanya {what} (dari {n} permintaan sebelumnya)",
  "ai.cost.key_left": "sisa batas kunci: {v}",
- "ai.cost.account_left": "akun: {v}"
+ "ai.cost.account_left": "akun: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

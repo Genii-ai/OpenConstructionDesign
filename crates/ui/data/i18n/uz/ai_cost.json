@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} dan {b} gacha",
  "ai.cost.estimate": "odatda {what} (oldingi {n} ta so‘rov asosida)",
  "ai.cost.key_left": "kalitning qolgan limiti: {v}",
- "ai.cost.account_left": "hisob: {v}"
+ "ai.cost.account_left": "hisob: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

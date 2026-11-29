@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} és {b} között",
  "ai.cost.estimate": "általában {what} ({n} korábbi kérés alapján)",
  "ai.cost.key_left": "a kulcs hátralévő limitje: {v}",
- "ai.cost.account_left": "fiók: {v}"
+ "ai.cost.account_left": "fiók: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

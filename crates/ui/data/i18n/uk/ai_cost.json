@@ -18,5 +18,6 @@
  "ai.cost.range": "від {a} до {b}",
  "ai.cost.estimate": "зазвичай {what} (за {n} попередніми запитами)",
  "ai.cost.key_left": "залишок ліміту ключа: {v}",
- "ai.cost.account_left": "рахунок: {v}"
+ "ai.cost.account_left": "рахунок: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

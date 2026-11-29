@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} إلى {b}",
  "ai.cost.estimate": "عادةً {what} (من {n} طلبات سابقة)",
  "ai.cost.key_left": "الحد المتبقي للمفتاح: {v}",
- "ai.cost.account_left": "الحساب: {v}"
+ "ai.cost.account_left": "الحساب: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

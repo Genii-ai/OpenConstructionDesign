@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} ile {b} arası",
  "ai.cost.estimate": "genellikle {what} (önceki {n} istekten)",
  "ai.cost.key_left": "anahtarın kalan limiti: {v}",
- "ai.cost.account_left": "hesap: {v}"
+ "ai.cost.account_left": "hesap: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

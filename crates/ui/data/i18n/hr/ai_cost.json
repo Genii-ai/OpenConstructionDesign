@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} do {b}",
  "ai.cost.estimate": "obično {what} (iz {n} prethodnih zahtjeva)",
  "ai.cost.key_left": "preostalo ograničenje ključa: {v}",
- "ai.cost.account_left": "račun: {v}"
+ "ai.cost.account_left": "račun: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

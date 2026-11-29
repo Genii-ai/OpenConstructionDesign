@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} à {b}",
  "ai.cost.estimate": "généralement {what} (d'après {n} requêtes précédentes)",
  "ai.cost.key_left": "limite restante de la clé : {v}",
- "ai.cost.account_left": "compte : {v}"
+ "ai.cost.account_left": "compte : {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

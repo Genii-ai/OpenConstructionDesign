@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} бастап {b} дейін",
  "ai.cost.estimate": "әдетте {what} (алдыңғы {n} сұраудан)",
  "ai.cost.key_left": "кілттің қалған лимиті: {v}",
- "ai.cost.account_left": "аккаунт: {v}"
+ "ai.cost.account_left": "аккаунт: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

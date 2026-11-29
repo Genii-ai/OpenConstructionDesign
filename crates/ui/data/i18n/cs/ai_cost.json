@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} až {b}",
  "ai.cost.estimate": "obvykle {what} (z {n} dřívějších požadavků)",
  "ai.cost.key_left": "zbývající limit klíče: {v}",
- "ai.cost.account_left": "účet: {v}"
+ "ai.cost.account_left": "účet: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

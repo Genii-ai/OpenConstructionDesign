@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} έως {b}",
  "ai.cost.estimate": "συνήθως {what} (από {n} προηγούμενα αιτήματα)",
  "ai.cost.key_left": "υπολειπόμενο όριο κλειδιού: {v}",
- "ai.cost.account_left": "λογαριασμός: {v}"
+ "ai.cost.account_left": "λογαριασμός: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

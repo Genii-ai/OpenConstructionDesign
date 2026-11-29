@@ -18,5 +18,6 @@
  "ai.cost.range": "{a} से {b}",
  "ai.cost.estimate": "आमतौर पर {what} ({n} पिछले अनुरोधों के आधार पर)",
  "ai.cost.key_left": "कुंजी की शेष सीमा: {v}",
- "ai.cost.account_left": "खाता: {v}"
+ "ai.cost.account_left": "खाता: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }

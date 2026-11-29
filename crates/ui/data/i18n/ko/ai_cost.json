@@ -18,5 +18,6 @@
  "ai.cost.range": "{a}에서 {b}",
  "ai.cost.estimate": "보통 {what} (이전 요청 {n}건 기준)",
  "ai.cost.key_left": "키 남은 한도: {v}",
- "ai.cost.account_left": "계정: {v}"
+ "ai.cost.account_left": "계정: {v}",
+ "ai.cost.plan_cost": "≈ {cost}"
 }
