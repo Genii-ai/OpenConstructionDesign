@@ -7,7 +7,6 @@ use super::EditorApp;
 use crate::editor::Sel;
 use crate::ui_kit as kit;
 use crate::ui_kit::{self, Tokens};
-use crate::wall_tool::Mode;
 
 use ddc_model::{CategoryTotal, ElementWarning, LevelTotals};
 use ddc_ui::notify::Level;
@@ -489,9 +488,8 @@ impl EditorApp {
         });
         let cats = summary_rows(&self.level_totals, (!self.totals_all).then_some(self.ed.level));
         if cats.is_empty() {
-            if ui_kit::empty_state(ui, "totals") {
-                self.ed.set_mode(Mode::Polyline);
-            }
+            // the panel above already offers the first wall: no second card and button here
+            ui_kit::empty_state_compact_lang(ui, self.sh.cat.lang == ddc_ui::Lang::Ru, "totals");
             return;
         }
         let n = self.warnings.1.len();

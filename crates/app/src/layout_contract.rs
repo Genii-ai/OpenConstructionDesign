@@ -179,7 +179,7 @@ fn all_texts(s: &egui::Shape, out: &mut Vec<String>) {
 fn spans(s: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
     match s {
         egui::Shape::Text(t) => {
-            let r = egui::Rect::from_min_size(t.pos, t.galley.size());
+            let r = t.galley.rect.translate(t.pos.to_vec2());
             out.push((t.galley.text().to_string(), r));
         }
         egui::Shape::Vec(v) => v.iter().for_each(|x| spans(x, out)),
