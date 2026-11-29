@@ -37,7 +37,7 @@ pub fn is_mep(kind: &str) -> bool {
 pub fn is_body(kind: &str) -> bool {
     matches!(
         kind,
-        "opening" | "curtain_wall" | "comp" | "roof" | "ceiling" | "stair" | "railing" | "mesh"
+        "opening" | "curtain_wall" | "comp" | "roof" | "ceiling" | "stair" | "railing" | "mesh" | "mass"
     )
 }
 
@@ -819,6 +819,7 @@ impl Model {
             "ceiling" => of_meshes(self.ceiling_mesh(id).into_iter().collect()),
             "stair" => of_meshes(self.stair_meshes(id).unwrap_or_default()),
             "railing" => of_meshes(self.railing_meshes(id).unwrap_or_default()),
+            "mass" => of_meshes(self.mass_body(id).map(|b| b.to_mesh()).into_iter().collect()),
             // the derived cache holds the world box; a row not built yet is read from the mesh
             "mesh" => match self.stored_box(
                 "SELECT minx,miny,minz,maxx,maxy,maxz FROM mesh_geo WHERE mesh=?1 AND proto IS NOT NULL",

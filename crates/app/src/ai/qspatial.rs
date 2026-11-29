@@ -119,6 +119,7 @@ pub fn body_table(cat: &str) -> Option<&'static str> {
         "stair" => "stair",
         "railing" => "railing",
         "imported" => "mesh",
+        "mass" => "mass",
         _ => return None,
     })
 }
