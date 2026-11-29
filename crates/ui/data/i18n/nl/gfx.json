@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Kiest het niveau op basis van deze grafische adapter en een korte meting.",
  "cmd.view.gfx_speed": "Grafisch — maximale snelheid",
  "cmd.view.gfx_speed.desc": "Geen schaduwen, occlusie of antialiasing. Voor zwakke grafische kaarten en zeer grote modellen.",
- "cmd.view.gfx_lite": "Grafisch: licht",
+ "cmd.view.gfx_lite": "Grafisch — licht",
  "cmd.view.gfx_lite.desc": "Voor geïntegreerde graphics: texturen en licht blijven, schaduwen en occlusie worden alleen getekend wanneer de weergave stilstaat.",
  "cmd.view.gfx_balanced": "Grafisch — gebalanceerd",
  "cmd.view.gfx_balanced.desc": "Antialiasing, lichte schaduwen en occlusie. Doel: 50 beelden per seconde.",

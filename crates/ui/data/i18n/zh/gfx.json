@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "根据此显卡及简短测试自动选择级别。",
  "cmd.view.gfx_speed": "图形 — 最高速度",
  "cmd.view.gfx_speed.desc": "无阴影、环境光遮蔽或抗锯齿。适用于性能较弱的显卡和超大模型。",
- "cmd.view.gfx_lite": "图形: 轻量",
+ "cmd.view.gfx_lite": "图形 — 轻量",
  "cmd.view.gfx_lite.desc": "适用于集成显卡：保留纹理和光照，阴影和遮蔽仅在视图静止时绘制。",
  "cmd.view.gfx_balanced": "图形 — 均衡",
  "cmd.view.gfx_balanced.desc": "抗锯齿、轻度阴影和环境光遮蔽。目标：每秒 50 帧。",

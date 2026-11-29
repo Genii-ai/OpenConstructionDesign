@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Sceglie il livello in base a questa scheda grafica e a una breve misura.",
  "cmd.view.gfx_speed": "Grafica — velocità massima",
  "cmd.view.gfx_speed.desc": "Senza ombre, occlusione e antialiasing. Per schede deboli e modelli molto grandi.",
- "cmd.view.gfx_lite": "Grafica: leggera",
+ "cmd.view.gfx_lite": "Grafica — leggera",
  "cmd.view.gfx_lite.desc": "Per la grafica integrata: texture e luce restano, ombre e occlusione vengono disegnate solo a vista ferma.",
  "cmd.view.gfx_balanced": "Grafica — bilanciata",
  "cmd.view.gfx_balanced.desc": "Antialiasing, ombre leggere e occlusione. Obiettivo 50 fotogrammi al secondo.",

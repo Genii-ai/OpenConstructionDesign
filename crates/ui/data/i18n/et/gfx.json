@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Valib taseme selle graafikakaardi ja lühikese mõõtmise põhjal.",
  "cmd.view.gfx_speed": "Graafika — maksimaalne kiirus",
  "cmd.view.gfx_speed.desc": "Ilma varjude, varjutuse ja silumiseta. Nõrgale graafikale ja väga suurtele mudelitele.",
- "cmd.view.gfx_lite": "Graafika: kerge",
+ "cmd.view.gfx_lite": "Graafika — kerge",
  "cmd.view.gfx_lite.desc": "Integreeritud graafika jaoks: tekstuurid ja valgus jäävad, varjud ja varjutus joonistatakse ainult siis, kui vaade on paigal.",
  "cmd.view.gfx_balanced": "Graafika — tasakaalustatud",
  "cmd.view.gfx_balanced.desc": "Silutud servad, kerged varjud ja varjutus. Eesmärk: 50 kaadrit sekundis.",

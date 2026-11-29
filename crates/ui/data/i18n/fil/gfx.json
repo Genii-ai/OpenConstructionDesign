@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Pinipili ang antas mula sa graphics adapter na ito at isang maikling sukat.",
  "cmd.view.gfx_speed": "Graphics — pinakamabilis",
  "cmd.view.gfx_speed.desc": "Walang anino, occlusion o antialiasing. Para sa mahinang graphics at napakalaking modelo.",
- "cmd.view.gfx_lite": "Graphics: magaan",
+ "cmd.view.gfx_lite": "Graphics — magaan",
  "cmd.view.gfx_lite.desc": "Para sa integrated graphics: nananatili ang texture at liwanag, ang anino at occlusion ay iginuguhit lamang kapag hindi gumagalaw ang view.",
  "cmd.view.gfx_balanced": "Graphics — balanse",
  "cmd.view.gfx_balanced.desc": "Antialiasing, magagaang anino at occlusion. Target: 50 frame kada segundo.",

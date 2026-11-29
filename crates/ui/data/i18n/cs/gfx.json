@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Zvolí úroveň podle této grafické karty a krátkého měření.",
  "cmd.view.gfx_speed": "Grafika — maximální rychlost",
  "cmd.view.gfx_speed.desc": "Bez stínů, okluze a antialiasingu. Pro slabou grafiku a velmi velké modely.",
- "cmd.view.gfx_lite": "Grafika: lehká",
+ "cmd.view.gfx_lite": "Grafika — lehká",
  "cmd.view.gfx_lite.desc": "Pro integrovanou grafiku: textury a světlo zůstávají, stíny a okluze se kreslí, jen když se pohled nehýbe.",
  "cmd.view.gfx_balanced": "Grafika — vyvážená",
  "cmd.view.gfx_balanced.desc": "Antialiasing, lehké stíny a okluze. Cíl: 50 snímků za sekundu.",

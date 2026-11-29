@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Valitsee tason tämän näytönohjaimen ja lyhyen mittauksen perusteella.",
  "cmd.view.gfx_speed": "Grafiikka — suurin nopeus",
  "cmd.view.gfx_speed.desc": "Ei varjoja, peittymistä tai reunojen tasoitusta. Heikoille näytönohjaimille ja hyvin suurille malleille.",
- "cmd.view.gfx_lite": "Grafiikka: kevyt",
+ "cmd.view.gfx_lite": "Grafiikka — kevyt",
  "cmd.view.gfx_lite.desc": "Integroidulle grafiikalle: tekstuurit ja valaistus säilyvät, varjot ja peittyminen piirretään vain, kun näkymä on paikallaan.",
  "cmd.view.gfx_balanced": "Grafiikka — tasapainoinen",
  "cmd.view.gfx_balanced.desc": "Reunojen tasoitus, kevyet varjot ja peittyminen. Tavoite: 50 kuvaa sekunnissa.",

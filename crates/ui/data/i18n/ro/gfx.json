@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Alege nivelul din acest adaptor grafic și o scurtă măsurătoare.",
  "cmd.view.gfx_speed": "Grafică — viteză maximă",
  "cmd.view.gfx_speed.desc": "Fără umbre, ocluzie sau antialiasing. Pentru grafică slabă și modele foarte mari.",
- "cmd.view.gfx_lite": "Grafică: ușoară",
+ "cmd.view.gfx_lite": "Grafică — ușoară",
  "cmd.view.gfx_lite.desc": "Pentru grafică integrată: texturile și lumina rămân, umbrele și ocluzia se desenează doar când vizualizarea este statică.",
  "cmd.view.gfx_balanced": "Grafică — echilibrată",
  "cmd.view.gfx_balanced.desc": "Antialiasing, umbre ușoare și ocluzie. Țintă: 50 de cadre pe secundă.",

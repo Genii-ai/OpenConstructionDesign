@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Escolhe o nível a partir deste adaptador gráfico e de uma medição rápida.",
  "cmd.view.gfx_speed": "Gráficos — velocidade máxima",
  "cmd.view.gfx_speed.desc": "Sem sombras, oclusão ou antisserrilhamento. Para placas gráficas fracas e modelos muito grandes.",
- "cmd.view.gfx_lite": "Gráficos: leve",
+ "cmd.view.gfx_lite": "Gráficos — leve",
  "cmd.view.gfx_lite.desc": "Para gráficos integrados: texturas e luz permanecem, sombras e oclusão são desenhadas apenas com a vista parada.",
  "cmd.view.gfx_balanced": "Gráficos — equilibrado",
  "cmd.view.gfx_balanced.desc": "Antisserrilhamento, sombras leves e oclusão. Meta: 50 quadros por segundo.",

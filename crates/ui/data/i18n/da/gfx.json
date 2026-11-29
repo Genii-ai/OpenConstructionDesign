@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Vælger niveauet ud fra denne grafikadapter og en kort måling.",
  "cmd.view.gfx_speed": "Grafik — maksimal hastighed",
  "cmd.view.gfx_speed.desc": "Ingen skygger, okklusion eller kantudglatning. Til svag grafik og meget store modeller.",
- "cmd.view.gfx_lite": "Grafik: let",
+ "cmd.view.gfx_lite": "Grafik — let",
  "cmd.view.gfx_lite.desc": "Til integreret grafik: teksturer og lys bevares, skygger og okklusion tegnes kun, når visningen står stille.",
  "cmd.view.gfx_balanced": "Grafik — afbalanceret",
  "cmd.view.gfx_balanced.desc": "Kantudglatning, lette skygger og okklusion. Mål: 50 billeder pr. sekund.",

@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "이 그래픽 어댑터와 짧은 측정으로 단계를 선택합니다.",
  "cmd.view.gfx_speed": "그래픽 — 최고 속도",
  "cmd.view.gfx_speed.desc": "그림자, 차폐, 안티앨리어싱 없음. 약한 그래픽과 매우 큰 모델용.",
- "cmd.view.gfx_lite": "그래픽: 경량",
+ "cmd.view.gfx_lite": "그래픽 — 경량",
  "cmd.view.gfx_lite.desc": "내장 그래픽용: 텍스처와 조명은 유지하고, 그림자와 차폐는 뷰가 정지해 있을 때만 그립니다.",
  "cmd.view.gfx_balanced": "그래픽 — 균형",
  "cmd.view.gfx_balanced.desc": "안티앨리어싱, 약한 그림자와 차폐. 목표 — 초당 50프레임.",

@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Chooses the level from this graphics adapter and a short measurement.",
  "cmd.view.gfx_speed": "Graphics — maximum speed",
  "cmd.view.gfx_speed.desc": "No shadows, occlusion or antialiasing. For weak graphics and very large models.",
- "cmd.view.gfx_lite": "Graphics: lite",
+ "cmd.view.gfx_lite": "Graphics — lite",
  "cmd.view.gfx_lite.desc": "For integrated graphics: textures and light stay, shadows and occlusion are drawn only while the view is still.",
  "cmd.view.gfx_balanced": "Graphics — balanced",
  "cmd.view.gfx_balanced.desc": "Antialiasing, light shadows and occlusion. Target: 50 frames per second.",
