@@ -39,7 +39,7 @@ pub fn code_of(detail: &str) -> Option<&'static str> {
 }
 
 /// A tool failure as the person reads it: a typed refusal in the UI language (what happened,
-/// then what will work); any other text unchanged.
+/// the handler's reason and the argument it names, then what will work); any other text unchanged.
 pub fn human(detail: &str) -> String {
     let Ok(v) = serde_json::from_str::<J>(detail) else {
         return detail.to_string();
@@ -50,11 +50,14 @@ pub fn human(detail: &str) -> String {
     let args: Vec<(&str, &str)> = r.args.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let what = crate::tr(&refusal::what_key(r.msg_key), &args);
     let try_ = crate::tr(r.msg_key, &args);
-    // the detail is the one line that says what to fix: "see detail" without it is a dead end
-    match r.detail.as_deref().map(str::trim).filter(|d| !d.is_empty() && !what.contains(d)) {
-        Some(d) => format!("{what} {try_} ({d})"),
-        None => format!("{what} {try_}"),
-    }
+    // the reason goes before the advice: a long line is cut at its end
+    let reason = match (r.arg_of("path"), r.detail.as_deref().map(str::trim)) {
+        (Some(p), Some(d)) if !d.is_empty() && !d.contains(p) && !what.contains(d) => format!(" ({p}: {d})"),
+        (_, Some(d)) if !d.is_empty() && !what.contains(d) => format!(" ({d})"),
+        (Some(p), _) => format!(" ({p})"),
+        _ => String::new(),
+    };
+    format!("{what}{reason} {try_}")
 }
 
 #[cfg(test)]
@@ -85,6 +88,25 @@ mod tests {
             assert_eq!(v["refused"]["code"], want.as_str(), "{text}");
             assert!(v["refused"]["detail"].as_str().is_some_and(|d| d.contains(&text)), "{v}");
         }
+    }
+
+    /// The panel and the saved chat keep why a tool was refused, not only the generic advice.
+    #[test]
+    fn the_reason_and_the_field_reach_the_saved_step() {
+        let as_panel = |text: &str| {
+            let v: J = serde_json::from_str(&CmdError::from_text(text).outcome().text).unwrap();
+            let shown = crate::with_test_lang(true, || human(&v["refused"].to_string()));
+            let mut s = crate::ai::ui::steps::Step::start("delete_elements", 0);
+            s.finish(false, Some(&shown), 1);
+            let row: J = serde_json::from_str(&s.to_row()).unwrap();
+            row["e"].as_str().unwrap_or_default().to_string()
+        };
+        let pinned = as_panel("element is pinned");
+        assert!(pinned.contains("element is pinned"), "{pinned}");
+        let schema = as_panel("args.rule.severity: expected one of error, warning, info");
+        assert!(schema.contains("args.rule.severity") && schema.contains("expected one of"), "{schema}");
+        let failed = as_panel(&CmdError::wire(registry::ErrorCode::InvalidArgs, "rule: severity"));
+        assert!(failed.contains("rule: severity"), "{failed}");
     }
 
     #[test]
