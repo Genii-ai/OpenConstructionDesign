@@ -420,6 +420,7 @@ pub fn pre_input(a: &mut EditorApp, ctx: &egui::Context) {
     let tab = busy || over;
     let mut keys = vec![];
     let mut clear_sel = false;
+    let mut delete = false;
     ctx.input_mut(|i| {
         i.events.retain(|ev| match ev {
             egui::Event::Key {
@@ -429,6 +430,11 @@ pub fn pre_input(a: &mut EditorApp, ctx: &egui::Context) {
                 ..
             } => {
                 use egui::Key as K;
+                // Delete and Backspace remove the picked elements when no tool is running
+                if !busy && modifiers.is_none() && matches!(key, K::Delete | K::Backspace) {
+                    delete |= *pressed;
+                    return false;
+                }
                 let k = match key {
                     K::Escape => Some(Key3::Esc),
                     K::Tab => Some(Key3::Tab),
@@ -484,6 +490,9 @@ pub fn pre_input(a: &mut EditorApp, ctx: &egui::Context) {
         e.set_sel(&mut a.ed, vec![]);
     }
     e.keys.extend(keys);
+    if delete {
+        crate::view_gfx_ui::delete_visible(a);
+    }
 }
 
 /// 3D view with editing: replaces `view.show` + `select_element`.
@@ -1590,6 +1599,32 @@ impl Edit3d {
             }
         }
         self.set_sel(ed, ts);
+    }
+
+    /// Box of the picked elements in scene coordinates, bodies of every kind included.
+    pub fn sel_aabb(&self) -> Option<ddc_render::Aabb> {
+        let bodies = self.bodies.as_ref()?;
+        let mut b = ddc_render::Aabb::EMPTY;
+        for t in &self.sel {
+            if let Some(i) = bodies.of(*t) {
+                b.union(&bodies.list[i].aabb);
+            }
+        }
+        (!b.is_empty()).then_some(b)
+    }
+
+    /// Vertices of the picked bodies in scene coordinates.
+    pub fn sel_points(&self, scene: &ddc_render::Scene) -> Vec<Vec3> {
+        let Some(bodies) = self.bodies.as_ref() else {
+            return vec![];
+        };
+        let mut v = vec![];
+        for t in &self.sel {
+            if let Some(i) = bodies.of(*t) {
+                bodies.list[i].for_tris(scene, |tri| v.extend(tri));
+            }
+        }
+        v
     }
 
     fn gizmo_origin(&self, bodies: &Bodies) -> Option<Vec3> {

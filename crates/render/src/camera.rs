@@ -149,6 +149,71 @@ impl OrbitCamera {
         let c = ray.dir.dot(fwd).max(1e-3);
         ray.at((self.target - ray.origin).dot(fwd) / c)
     }
+    /// Closest distance at which all `pts` are inside the view with a 10% margin, for the current
+    /// angle and centred on their projected extent; a long diagonal body fills the frame where
+    /// `fit` (a sphere of the box) leaves it half empty.
+    pub fn fit_tight(&mut self, pts: &[Vec3], aspect: f32) {
+        let Some(&p0) = pts.first() else {
+            return;
+        };
+        let (mut lo, mut hi) = (p0, p0);
+        for p in pts {
+            lo = lo.min(*p);
+            hi = hi.max(*p);
+        }
+        if self.ortho {
+            return self.fit(&Aabb { min: lo, max: hi }, aspect);
+        }
+        let (back, right) = (self.back(), self.right_axis());
+        let up = back.cross(right);
+        let tan_v = (self.fov_y * 0.5).tan();
+        let tan_h = tan_v * aspect.max(1e-3);
+        let (mut x0, mut x1, mut y0, mut y1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        for p in pts {
+            let (x, y) = (p.dot(right), p.dot(up));
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+        let c = lo.lerp(hi, 0.5);
+        let c = c + right * ((x0 + x1) * 0.5 - c.dot(right)) + up * ((y0 + y1) * 0.5 - c.dot(up));
+        let mut d = 0.1_f32;
+        for p in pts {
+            let q = *p - c;
+            let s = q.dot(back);
+            d = d.max(q.dot(right).abs() * 1.1 / tan_h + s).max(q.dot(up).abs() * 1.1 / tan_v + s);
+        }
+        self.target = c;
+        self.distance = d;
+        // perspective makes the near end larger than the far one: re-centre and rescale on the
+        // projected extent until the limiting axis sits at the margin
+        for _ in 0..8 {
+            let (mut a0, mut a1, mut b0, mut b1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+            for p in pts {
+                let n = self.project(*p, aspect);
+                a0 = a0.min(n.x);
+                a1 = a1.max(n.x);
+                b0 = b0.min(n.y);
+                b1 = b1.max(n.y);
+            }
+            let half = ((a1 - a0) * 0.5).max((b1 - b0) * 0.5).max(1e-4);
+            self.target += right * ((a0 + a1) * 0.5 * self.distance * tan_h) + up * ((b0 + b1) * 0.5 * self.distance * tan_v);
+            self.distance = (self.distance * half * 1.1).max(0.05);
+        }
+        // never clip: grow until every point is inside
+        for _ in 0..40 {
+            let ok = pts.iter().all(|p| {
+                let n = self.project(*p, aspect);
+                n.x.abs() <= 1.0 && n.y.abs() <= 1.0
+            });
+            if ok {
+                break;
+            }
+            self.distance *= 1.03;
+        }
+        self.scene_radius = ((hi - lo).length() * 0.5).max(0.1);
+    }
     pub fn fit(&mut self, b: &Aabb, aspect: f32) {
         let r = ((b.max - b.min).length() * 0.5).max(0.1);
         let half_v = self.fov_y * 0.5;
@@ -177,6 +242,33 @@ mod tests {
         let r = c.ray(0.0, 0.0, 1.5);
         assert!(close(r.dir, -c.back(), 1e-4));
         assert!(close(c.focus_point(&r), c.target, 1e-3));
+    }
+
+    #[test]
+    fn tight_fit_frames_the_real_points_and_fills_the_limiting_axis() {
+        // a long bar along the plan diagonal: its box is far larger than the bar
+        let pts: Vec<Vec3> = (0..=10)
+            .flat_map(|i| {
+                let t = i as f32 / 10.0;
+                let p = Vec3::new(1.0, 2.0, 0.5) + Vec3::new(1.0, 1.0, 0.0) * (1.2 * t);
+                [p, p + Vec3::new(0.0, 0.0, 0.1)]
+            })
+            .collect();
+        let aspect = 1.8;
+        let mut c = OrbitCamera::default();
+        c.fit_tight(&pts, aspect);
+        let (mut x0, mut x1, mut y0, mut y1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        for p in &pts {
+            let n = c.project(*p, aspect);
+            assert!(n.x.abs() <= 1.0 && n.y.abs() <= 1.0, "{n:?}");
+            x0 = x0.min(n.x);
+            x1 = x1.max(n.x);
+            y0 = y0.min(n.y);
+            y1 = y1.max(n.y);
+        }
+        let span = ((x1 - x0) * 0.5).max((y1 - y0) * 0.5);
+        assert!(span > 0.8, "{span}");
+        assert!(((x0 + x1) * 0.5).abs() < 0.02 && ((y0 + y1) * 0.5).abs() < 0.02);
     }
 
     #[test]

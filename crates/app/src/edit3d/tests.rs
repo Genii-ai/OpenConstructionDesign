@@ -938,3 +938,82 @@ fn control_point_drag_weight_and_normal_moves_are_one_undo_step_each() {
     // no modifier: the grip as is
     assert_eq!(super::grips::variant(&t.ed.model, z0, &g, false, false).axis, g.axis);
 }
+
+/// A body picked in 3D, nothing else: Delete and Backspace remove it in one undo step.
+#[test]
+fn delete_and_backspace_remove_a_picked_solid_in_3d() {
+    use ddc_geom::{arc::BulgeRing, v2};
+    use ddc_model::{SolidForm, SolidFrame, SolidSpec};
+    for key in [egui::Key::Delete, egui::Key::Backspace] {
+        let mut a = EditorApp::new(Editor::new_in_memory().unwrap(), None, "test".into());
+        let ring = |r: f64| BulgeRing {
+            pts: (0..8).map(|i| std::f64::consts::TAU * i as f64 / 8.0).map(|t| v2(r * t.cos(), r * t.sin())).collect(),
+            bulges: vec![0.0; 8],
+        };
+        let id = a
+            .ed
+            .model
+            .add_solid(&SolidSpec {
+                level: a.ed.level,
+                name: "p".into(),
+                void: false,
+                material: "steel".into(),
+                frame: SolidFrame::default(),
+                form: SolidForm::Blend { bottom: ring(1.0), top: ring(0.8), height: 1.0 },
+                ifc: None,
+            })
+            .unwrap();
+        a.ed.reload().unwrap();
+        a.view3d = true;
+        a.view.e3.sel = vec![Target::new(Cat::Ext(crate::scene_ids::EXT_SOLID), id)];
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            events: vec![egui::Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            }],
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |c| pre_input(&mut a, c));
+        assert!(a.ed.model.solids(None).unwrap().is_empty(), "{key:?}: {:?}", a.ed.status);
+        // nothing of the deleted body stays picked, hovered or outlined
+        let t = Target::new(Cat::Ext(crate::scene_ids::EXT_SOLID), id);
+        assert!(a.view.e3.sel.is_empty() && a.ed.selection.is_empty(), "{key:?}");
+        assert_ne!(a.view.e3.hover, Some(t));
+        assert!(a.view.e3.sel_aabb().is_none());
+        assert!(a.ed.highlight().is_none());
+    }
+}
+
+/// Zoom to selection in 3D frames the picked body's own geometry: a long diagonal bar fills the limiting axis.
+#[test]
+fn zoom_to_selection_frames_the_picked_body_geometry() {
+    use super::pick::{bar, Body, Bodies};
+    let mut a = EditorApp::new(Editor::new_in_memory().unwrap(), None, "test".into());
+    let t = Target::new(Cat::Ext(crate::scene_ids::EXT_SOLID), 7);
+    // a bar along the plan diagonal: its box is much larger than the bar
+    let (pos, tris) = bar(Vec3::new(2.0, 3.0, 1.0), Vec3::new(3.2, 4.2, 1.0), 0.1, 0.1, Vec3::Z);
+    let body = Body::own(t, pos.clone(), tris, 0);
+    a.view.e3.bodies = Some(Bodies::from_list(vec![body]));
+    a.view.e3.sel = vec![t];
+    a.view3d = true;
+    a.view.nav.aspect = 1.8;
+    assert!(a.run("view.zoom_sel"));
+    let to = a.view.nav.anim.as_ref().expect("a zoom animation").to;
+    let mut c = a.view.camera.clone();
+    c.set_pose(&to);
+    let (mut x0, mut x1, mut y0, mut y1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    for p in &pos {
+        let n = c.project(*p, 1.8);
+        assert!(n.x.abs() <= 1.0 && n.y.abs() <= 1.0, "{n:?}");
+        x0 = x0.min(n.x);
+        x1 = x1.max(n.x);
+        y0 = y0.min(n.y);
+        y1 = y1.max(n.y);
+    }
+    let span = ((x1 - x0) * 0.5).max((y1 - y0) * 0.5);
+    assert!(span > 0.8, "the body fills the limiting axis: {span}");
+}

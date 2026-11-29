@@ -146,7 +146,7 @@ fn h_section_here(a: &mut EditorApp) {
 /// `view.zoom_sel`: the plan frames what the selection draws there (rooms and slabs included),
 /// 3D frames the selected solids.
 fn h_zoom_sel(a: &mut EditorApp) {
-    if a.ed.selection.is_empty() && a.ed.highlight().is_none() {
+    if a.ed.selection.is_empty() && a.ed.highlight().is_none() && !(a.view3d && !a.view.e3.sel.is_empty()) {
         return say(a, "v3d.msg.no_sel");
     }
     if a.view3d {
@@ -337,6 +337,8 @@ pub(crate) fn selection_box(a: &EditorApp) -> Option<ddc_render::Aabb> {
             min: x.min.min(y.min),
             max: x.max.max(y.max),
         })
+        // picks without a scene element range (solids, columns, forms) frame by their bodies
+        .or_else(|| a.view.e3.sel_aabb().filter(|_| a.view3d))
 }
 
 /// The one level all selected elements are on, when it is not the shown one.

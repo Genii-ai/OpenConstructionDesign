@@ -54,6 +54,15 @@ impl OrbitCamera {
         c.pose()
     }
 
+    /// Pose that frames `pts` tightly for the given angle.
+    pub fn fit_pose_tight(&self, pts: &[Vec3], aspect: f32, yaw: f32, pitch: f32) -> Pose {
+        let mut c = self.clone();
+        c.yaw = yaw;
+        c.pitch = pitch.clamp(-PITCH_TOP, PITCH_TOP);
+        c.fit_tight(pts, aspect);
+        c.pose()
+    }
+
     /// Camera "right" axis (horizontal: no roll).
     pub fn right(&self) -> Vec3 {
         let (sy, cy) = self.yaw.sin_cos();

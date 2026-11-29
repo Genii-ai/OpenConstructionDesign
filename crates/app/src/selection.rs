@@ -371,6 +371,30 @@ pub fn filter(ed: &Editor, sel: &[Sel], keep: &HashSet<&str>) -> Vec<Sel> {
 
 /// "Select similar": same type (walls by type, openings by kind and size) in the view or in the
 /// whole project (all model levels).
+/// Solids of the same material and form kind as solid `id` (this level, or the project).
+fn similar_solids(ed: &Editor, id: i64, project: bool) -> Vec<i64> {
+    let Ok(me) = ed.model.solid(id) else {
+        return vec![];
+    };
+    let all = ed.model.solids(if project { None } else { Some(ed.level) });
+    all.unwrap_or_default()
+        .into_iter()
+        .filter(|(_, s)| {
+            s.material == me.material
+                && s.void == me.void
+                && std::mem::discriminant(&s.form) == std::mem::discriminant(&me.form)
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// Solids of the level as selections (Select all in 3D).
+pub fn level_solids(ed: &Editor) -> Vec<Sel> {
+    let c = crate::scene_ids::EXT_SOLID;
+    let all = ed.model.solids(Some(ed.level)).unwrap_or_default();
+    all.into_iter().map(|(i, _)| Sel::Ext(c, i)).collect()
+}
+
 pub fn similar(ed: &Editor, s: Sel, project: bool, visible: impl Fn(Sel) -> bool) -> Vec<Sel> {
     if project
         && matches!(
@@ -424,6 +448,11 @@ pub fn similar(ed: &Editor, s: Sel, project: bool, visible: impl Fn(Sel) -> bool
         Sel::Anno(_) => crate::annot_text::plan_ids(ed)
             .into_iter()
             .map(Sel::Anno)
+            .filter(|&x| project || visible(x))
+            .collect(),
+        Sel::Ext(c, id) if c == crate::scene_ids::EXT_SOLID => similar_solids(ed, id, project)
+            .into_iter()
+            .map(|i| Sel::Ext(c, i))
             .filter(|&x| project || visible(x))
             .collect(),
         Sel::Ext(c, _) => all(ed)

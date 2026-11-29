@@ -448,6 +448,13 @@ impl Nav {
         true
     }
 
+    /// Smooth zoom that frames `pts` tightly, keeping the view angle.
+    pub fn fit_tight_animated(&mut self, cam: &mut OrbitCamera, pts: &[Vec3], aspect: f32) {
+        let to = cam.fit_pose_tight(pts, aspect, cam.yaw, cam.pitch);
+        cam.scene_radius = cam.scene_radius.max(to.distance * 0.1);
+        self.go(cam, to);
+    }
+
     /// View from direction `dir` (target to eye) with "zoom to fit" on `b`.
     pub fn view_from(&mut self, cam: &mut OrbitCamera, dir: Vec3, b: Option<Aabb>, aspect: f32) {
         let (yaw, pitch) = nav::orient(dir, cam.yaw);
@@ -758,7 +765,9 @@ fn h_home(a: &mut EditorApp) {
     a.view3d = true;
 }
 fn selection_box(a: &EditorApp) -> Option<Aabb> {
-    a.ed.highlight().and_then(|r| a.scene.bounds_of(r))
+    a.ed.highlight()
+        .and_then(|r| a.scene.bounds_of(r))
+        .or_else(|| a.view.e3.sel_aabb())
 }
 fn h_zoom_sel(a: &mut EditorApp) {
     let Some(b) = selection_box(a) else {
@@ -766,7 +775,20 @@ fn h_zoom_sel(a: &mut EditorApp) {
     };
     let aspect = a.view.nav.aspect;
     a.view.nav.walk = None;
-    a.view.nav.fit_animated(&mut a.view.camera, Some(b), aspect);
+    // the picked bodies' own vertices when there are any: a diagonal body's box is much larger than it
+    let mut pts = a.view.e3.sel_points(&a.scene);
+    if pts.is_empty() {
+        pts = (0..8)
+            .map(|i| {
+                Vec3::new(
+                    if i & 1 == 0 { b.min.x } else { b.max.x },
+                    if i & 2 == 0 { b.min.y } else { b.max.y },
+                    if i & 4 == 0 { b.min.z } else { b.max.z },
+                )
+            })
+            .collect();
+    }
+    a.view.nav.fit_tight_animated(&mut a.view.camera, &pts, aspect);
     a.view3d = true;
 }
 fn h_box_fit(a: &mut EditorApp) {

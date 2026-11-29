@@ -2746,8 +2746,10 @@ fn h_filter(a: &mut EditorApp) {
 fn h_select_all(a: &mut EditorApp) {
     let v = &a.plan.b.vis;
     let ed = &a.ed;
+    let solids = if a.view3d { selection::level_solids(ed) } else { vec![] };
     let all: Vec<Sel> = selection::all(ed)
         .into_iter()
+        .chain(solids)
         .filter(|&s| v.visible(ed, s))
         .collect();
     a.ed.selection = all;

@@ -628,6 +628,10 @@ pub fn category_of(element: u32, targets: &[Target]) -> Option<&'static str> {
 pub fn filter(vis: &crate::isolate::Vis, ed: &Editor, sc: Scene, targets: &[Target]) -> Scene {
     vis.filter_scene_with(ed, sc, |e| {
         let t = target_of(e, targets).flatten()?;
+        // a pick with an editor selection (solid, mass) hides and isolates by that selection
+        if let Some(s) = t.sel().filter(|s| !matches!(s, crate::editor::Sel::Body(..))) {
+            return Some(vis.visible(ed, s));
+        }
         let k = t.grip_kind()?;
         Some(vis.part_visible((k, t.id)))
     })
@@ -1123,6 +1127,52 @@ mod tests {
             f.meshes.iter().all(|m| m.element == el(b)),
             "isolation keeps only the column"
         );
+    }
+
+    /// A solid is hidden and isolated by its editor selection (what Hide and Isolate record).
+    #[test]
+    fn hidden_and_isolated_solid_follow_the_selection() {
+        use ddc_geom::{arc::BulgeRing, v2};
+        use ddc_model::{SolidForm, SolidFrame, SolidSpec};
+        let mut ed = Editor::new_in_memory().unwrap();
+        let ring = |r: f64| BulgeRing {
+            pts: (0..8).map(|i| std::f64::consts::TAU * i as f64 / 8.0).map(|t| v2(r * t.cos(), r * t.sin())).collect(),
+            bulges: vec![0.0; 8],
+        };
+        let mut add = |x: f64| {
+            ed.model
+                .add_solid(&SolidSpec {
+                    level: ed.level,
+                    name: "p".into(),
+                    void: false,
+                    material: "steel".into(),
+                    frame: SolidFrame { o: ddc_geom::v3(x, 0.0, 0.0), ..SolidFrame::default() },
+                    form: SolidForm::Blend { bottom: ring(1.0), top: ring(0.8), height: 1.0 },
+                    ifc: None,
+                })
+                .unwrap()
+        };
+        let (a, b) = (add(0.0), add(5.0));
+        ed.reload().unwrap();
+        let (sc, ts) = compose(&mut ed);
+        let c = crate::scene_ids::EXT_SOLID;
+        let el = |id: i64| {
+            EXT_BASE + ts.iter().position(|t| *t == Target::new(Cat::Ext(c), id)).unwrap() as u32
+        };
+        let has = |f: &Scene, e: u32| {
+            f.meshes.iter().any(|m| m.element == e) || f.instanced.iter().any(|g| g.inst.iter().any(|i| i.element == e))
+        };
+        let mut vis = crate::isolate::Vis::default();
+        vis.hide(&[crate::editor::Sel::Ext(c, a)]);
+        let f = filter(&vis, &ed, sc, &ts);
+        assert!(!has(&f, el(a)), "hidden solid is gone");
+        assert!(has(&f, el(b)));
+        let (sc, ts) = compose(&mut ed);
+        let mut vis = crate::isolate::Vis::default();
+        vis.isolate(&ed, &[crate::editor::Sel::Ext(c, b)]);
+        let f = filter(&vis, &ed, sc, &ts);
+        assert!(has(&f, el(b)), "the isolated solid stays");
+        assert!(!has(&f, el(a)));
     }
 
     #[test]
