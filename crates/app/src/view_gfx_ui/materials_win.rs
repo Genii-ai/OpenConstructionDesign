@@ -358,9 +358,16 @@ fn reload_card(st: &mut Win, ed: &Editor) {
 fn paint_swatch(ui: &egui::Ui, rect: egui::Rect, name: &str, color: Option<u32>, hatch: &str) {
     let v = ui.visuals();
     let line = Stroke::new(1.0, v.text_color());
-    match super::mat_swatch::look_swatch(ui.ctx(), name, color) {
-        Some(id) => {
-            let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+    let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+    // the lit sphere is round: square in the middle of the rectangle, no frame around it
+    let mut round = false;
+    match super::mat_swatch::look_picture(ui.ctx(), name, color) {
+        Some((id, true)) => {
+            let side = rect.width().min(rect.height());
+            ui.painter().image(id, egui::Rect::from_center_size(rect.center(), egui::vec2(side, side)), uv, egui::Color32::WHITE); // design-lint: data
+            round = true;
+        }
+        Some((id, false)) => {
             ui.painter().image(id, rect, uv, egui::Color32::WHITE); // design-lint: data
         }
         None => {
@@ -369,7 +376,7 @@ fn paint_swatch(ui: &egui::Ui, rect: egui::Rect, name: &str, color: Option<u32>,
         }
     }
     if hatch != "none" {
-        let side = (rect.height() * 0.5).floor();
+        let side = (rect.height() * 0.5).floor().min(24.0);
         let badge = egui::Rect::from_min_size(rect.right_bottom() - egui::vec2(side, side), egui::vec2(side, side));
         ui.painter().rect_filled(badge, 0.0, v.extreme_bg_color);
         let ring = vec![
@@ -382,8 +389,10 @@ fn paint_swatch(ui: &egui::Ui, rect: egui::Rect, name: &str, color: Option<u32>,
         ui.painter()
             .rect_stroke(badge, 0.0, Stroke::new(1.0, v.weak_text_color()), egui::StrokeKind::Inside);
     }
-    ui.painter()
-        .rect_stroke(rect, 0.0, line, egui::StrokeKind::Inside);
+    if !round {
+        ui.painter()
+            .rect_stroke(rect, 0.0, line, egui::StrokeKind::Inside);
+    }
 }
 
 /// One list row: swatch, elided name (full name on hover), selected/hover fill from the kit.
@@ -632,8 +641,9 @@ fn details_ui(ui: &mut egui::Ui, ed: &mut Editor, st: &mut Win) -> Option<Answer
     };
     let total = usage_total(usage);
     ui.horizontal(|ui| {
-        let sh = th.d().control_lg;
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(sh * 1.5, sh), egui::Sense::hover());
+        // the card shows the material large: the lit sphere at its own size
+        let sh = super::mat_swatch::SPHERE_PX as f32;
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(sh, sh), egui::Sense::hover());
         paint_swatch(ui, rect, &d.name, d.color, &d.hatch);
         ui.vertical(|ui| {
             ui_kit::elided(ui, &label(&d.orig));

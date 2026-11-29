@@ -1080,6 +1080,7 @@ impl EditorApp {
 
     /// One frame of the whole window. `rs` uploads the 3D scene when it changes.
     pub fn ui(&mut self, ctx: &egui::Context, rs: Option<&RenderState>) {
+        crate::view_gfx_ui::mat_swatch::pump(ctx, rs);
         self.sync_level_tool();
         crate::set_ui_lang(self.sh.cat.lang);
         if self.chrome.full != self.chrome.full_sent {
