@@ -2740,4 +2740,33 @@ mod tests {
         assert_eq!(on, vec![2]);
         assert!(st.items.iter().all(|i| i.conflict.is_none()));
     }
+
+    #[test]
+    fn untyped_slab_in_a_new_model_compiles() {
+        let mut ed = Editor::new_in_memory().unwrap();
+        let mut st = PlanState::default();
+        let s = st.reserve_slots(1, 1);
+        let slab = NewElem::Slab {
+            level: ed.level,
+            stype: None,
+            offset: 0.0,
+            outer: vec![(0.0, 0.0), (6.0, 0.0), (6.0, 4.0), (0.0, 4.0)],
+            holes: vec![],
+        };
+        st.items.push(PlanItem {
+            id: 1,
+            title: "floor".into(),
+            why: String::new(),
+            op: PlanOp::Create { slot0: s, items: vec![slab] },
+            checked: true,
+            depends_on: vec![],
+            actor: "ai".into(),
+            conflict: None,
+            sets: Default::default(),
+        });
+        st.next_item = 1;
+        replay(&mut st, &mut ed, &Sets::default(), &[], &[]).unwrap();
+        assert!(st.items.iter().all(|i| i.conflict.is_none()));
+        assert!(!st.compiled(0).steps.is_empty());
+    }
 }

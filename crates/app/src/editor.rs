@@ -364,7 +364,7 @@ fn p2(v: V2) -> (f64, f64) {
 }
 
 impl Editor {
-    /// An empty in-memory model: level 0 and three wall types.
+    /// An empty in-memory model: level 0, three wall types and one slab type.
     pub fn new_in_memory() -> Result<Self, ddc_model::Error> {
         Self::seeded(Model::open(":memory:")?)
     }
@@ -412,12 +412,31 @@ impl Editor {
                 .collect();
             m.add_wall_type(&name, &specs)?;
         }
+        // every type table the AI tools default from needs one type, like the wall types above
+        m.add_slab_type(
+            &n("project_seed.seed_slab"),
+            &[LayerSpec {
+                material: "concrete".into(),
+                thickness: 0.2,
+            }],
+        )?;
         Ok(level)
     }
 
     /// Editor on an empty model `m`: level 0 and the wall types.
-    pub(crate) fn seeded(mut m: Model) -> Result<Self, ddc_model::Error> {
-        let level = Self::seed_model(&mut m)?;
+    pub(crate) fn seeded(m: Model) -> Result<Self, ddc_model::Error> {
+        Self::seeded_in(m, crate::ui_lang_now())
+    }
+
+    /// In-memory editor whose default names are in the given UI language, as a new project
+    /// started in that language gets them.
+    #[cfg(test)]
+    pub(crate) fn new_in_memory_in(ru: bool) -> Result<Self, ddc_model::Error> {
+        Self::seeded_in(Model::open(":memory:")?, ru)
+    }
+
+    fn seeded_in(mut m: Model, ru: bool) -> Result<Self, ddc_model::Error> {
+        let level = Self::seed_model_in(&mut m, ru)?;
         let mut e = Self {
             model: m,
             level,

@@ -143,7 +143,7 @@ mod tests {
     fn tool_demo_levels_and_types_follow_the_catalog_language() {
         for (lang, ru) in [(Lang::En, false), (Lang::Ru, true)] {
             let new_app = || {
-                let mut app = EditorApp::new(Editor::new_in_memory().unwrap(), None, "t".into());
+                let mut app = EditorApp::new(Editor::new_in_memory_in(ru).unwrap(), None, "t".into());
                 app.sh.cat = Catalog::new(lang);
                 app
             };

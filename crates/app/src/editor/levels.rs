@@ -823,7 +823,7 @@ mod tests {
     #[test]
     fn seed_keys_in_both_catalogs() {
         let cyr = |s: &str| s.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c));
-        for k in ["seed_level", "seed_wall_partition", "seed_wall_masonry", "seed_wall_exterior"] {
+        for k in ["seed_level", "seed_slab", "seed_wall_partition", "seed_wall_masonry", "seed_wall_exterior"] {
             let key = format!("project_seed.{k}");
             for ru in [true, false] {
                 let v = crate::tr_lang(ru, &key, &[]);

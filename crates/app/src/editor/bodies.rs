@@ -569,8 +569,9 @@ mod tests {
                      points,cap0,cap1)
                      VALUES (1,{l},'pipe','round',0.05,0.05,0,0,0,0,'20 2 2.5;24 2 2.5',0,0);
                  INSERT INTO slab_type(name) VALUES ('C');
-                 INSERT INTO slab_type_layer(stype,pos,material,thickness) VALUES (1,0,'x',0.02);
-                 INSERT INTO ceiling(level,stype,height) VALUES ({l},1,2.6);
+                 INSERT INTO slab_type_layer(stype,pos,material,thickness)
+                     VALUES ((SELECT max(id) FROM slab_type),0,'x',0.02);
+                 INSERT INTO ceiling(level,stype,height) VALUES ({l},(SELECT max(id) FROM slab_type),2.6);
                  INSERT INTO ceiling_vertex(ceiling,ring,idx,x,y)
                      VALUES (1,0,0,30,0),(1,0,1,34,0),(1,0,2,34,3),(1,0,3,30,3);"
             ))
