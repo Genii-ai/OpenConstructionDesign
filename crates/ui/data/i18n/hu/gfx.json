@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "A szintet a grafikus adapter és egy rövid mérés alapján választja ki.",
  "cmd.view.gfx_speed": "Grafika — maximális sebesség",
  "cmd.view.gfx_speed.desc": "Árnyékok, takarás és élsimítás nélkül. Gyenge grafikához és nagyon nagy modellekhez.",
- "cmd.view.gfx_lite": "Grafika — könnyű",
+ "cmd.view.gfx_lite": "Grafika: könnyű",
  "cmd.view.gfx_lite.desc": "Integrált grafikához: a textúrák és a fény megmaradnak, az árnyékok és a takarás csak álló nézetnél jelennek meg.",
  "cmd.view.gfx_balanced": "Grafika — kiegyensúlyozott",
  "cmd.view.gfx_balanced.desc": "Élsimítás, enyhe árnyékok és takarás. Cél: 50 képkocka másodpercenként.",

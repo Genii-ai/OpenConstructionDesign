@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Odabire razinu prema ovoj grafičkoj kartici i kratkom mjerenju.",
  "cmd.view.gfx_speed": "Grafika — najveća brzina",
  "cmd.view.gfx_speed.desc": "Bez sjena, okluzije i antialiasinga. Za slabu grafiku i vrlo velike modele.",
- "cmd.view.gfx_lite": "Grafika — lagano",
+ "cmd.view.gfx_lite": "Grafika: lagano",
  "cmd.view.gfx_lite.desc": "Za integriranu grafiku: teksture i svjetlo ostaju, sjene i okluzija crtaju se samo dok je pogled miran.",
  "cmd.view.gfx_balanced": "Grafika — uravnoteženo",
  "cmd.view.gfx_balanced.desc": "Antialiasing, lagane sjene i okluzija. Cilj: 50 sličica u sekundi.",

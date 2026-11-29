@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Darajani bu grafik adapter va qisqa o'lchov bo'yicha tanlaydi.",
  "cmd.view.gfx_speed": "Grafika — maksimal tezlik",
  "cmd.view.gfx_speed.desc": "Soyalar, okklyuziya va antialiasingsiz. Kuchsiz grafika va juda katta modellar uchun.",
- "cmd.view.gfx_lite": "Grafika — yengil",
+ "cmd.view.gfx_lite": "Grafika: yengil",
  "cmd.view.gfx_lite.desc": "Integratsiyalashgan grafika uchun: teksturalar va yorug'lik saqlanadi, soyalar va okklyuziya faqat ko'rinish qimirlamay turganda chiziladi.",
  "cmd.view.gfx_balanced": "Grafika — muvozanatli",
  "cmd.view.gfx_balanced.desc": "Antialiasing, yengil soyalar va okklyuziya. Maqsad: sekundiga 50 kadr.",

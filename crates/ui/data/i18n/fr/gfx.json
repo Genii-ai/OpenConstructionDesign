@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Choisit le niveau d'après cette carte graphique et une courte mesure.",
  "cmd.view.gfx_speed": "Graphismes — vitesse maximale",
  "cmd.view.gfx_speed.desc": "Sans ombres, occlusion ni anticrénelage. Pour les cartes faibles et les très gros modèles.",
- "cmd.view.gfx_lite": "Graphismes — léger",
+ "cmd.view.gfx_lite": "Graphismes: léger",
  "cmd.view.gfx_lite.desc": "Pour les graphiques intégrés : textures et lumière conservées, ombres et occlusion dessinées uniquement quand la vue est immobile.",
  "cmd.view.gfx_balanced": "Graphismes — équilibré",
  "cmd.view.gfx_balanced.desc": "Anticrénelage, ombres légères et occlusion. Cible : 50 images par seconde.",

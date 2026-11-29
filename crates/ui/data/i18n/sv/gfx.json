@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "Väljer nivå utifrån grafikkortet och en kort mätning.",
  "cmd.view.gfx_speed": "Grafik — maximal hastighet",
  "cmd.view.gfx_speed.desc": "Inga skuggor, ocklusion eller kantutjämning. För svaga grafikkort och mycket stora modeller.",
- "cmd.view.gfx_lite": "Grafik — lätt",
+ "cmd.view.gfx_lite": "Grafik: lätt",
  "cmd.view.gfx_lite.desc": "För integrerad grafik: texturer och ljus behålls, skuggor och ocklusion ritas bara när vyn står still.",
  "cmd.view.gfx_balanced": "Grafik — balanserad",
  "cmd.view.gfx_balanced.desc": "Kantutjämning, mjuka skuggor och ocklusion. Mål: 50 bilder per sekund.",

@@ -7,7 +7,7 @@
  "cmd.view.gfx_auto.desc": "このグラフィックアダプターと短い計測からレベルを選択します。",
  "cmd.view.gfx_speed": "グラフィック — 最高速度",
  "cmd.view.gfx_speed.desc": "影、オクルージョン、アンチエイリアスなし。非力なグラフィックや非常に大きなモデル向け。",
- "cmd.view.gfx_lite": "グラフィック — 軽量",
+ "cmd.view.gfx_lite": "グラフィック: 軽量",
  "cmd.view.gfx_lite.desc": "内蔵グラフィック向け: テクスチャと光は維持し、影とオクルージョンはビューが静止している間だけ描画します。",
  "cmd.view.gfx_balanced": "グラフィック — バランス",
  "cmd.view.gfx_balanced.desc": "アンチエイリアス、軽い影、オクルージョン。目標: 毎秒 50 フレーム。",
