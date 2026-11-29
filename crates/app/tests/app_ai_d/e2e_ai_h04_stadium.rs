@@ -52,6 +52,19 @@ fn h04_stadium_through_the_tools_meets_every_oracle() {
         })
         .collect();
     calls.push(tool("create_elements", json!({"title": "Vomitory stairs", "cat": "stair", "items": stairs})));
+    // the membrane on the truss ring (the brief asks for it): one roof piece per bay, from the
+    // opening edge (half-axes 100 x 80 m) out past the back-span (25 + 8 m), on the 30 m top chord
+    let edge = |i: usize, s: f64| {
+        let t = std::f64::consts::TAU * (i % 40) as f64 / 40.0;
+        let (a, b) = (100.0, 80.0);
+        let n = (t.cos() / a, t.sin() / b);
+        let l = n.0.hypot(n.1);
+        [a * t.cos() + n.0 / l * s, b * t.sin() + n.1 / l * s]
+    };
+    let membrane: Vec<J> = (0..40)
+        .map(|i| json!({"ring": [edge(i, 33.0), edge(i + 1, 33.0), edge(i + 1, 0.0), edge(i, 0.0)], "level": "Tier 1", "offset": 30.2, "slope": 5}))
+        .collect();
+    calls.push(tool("create_elements", json!({"title": "Roof membrane", "cat": "roof", "items": membrane})));
     let n = calls.len();
     let (mut s, provider) = run(&mut ed, calls);
     let res = tool_results(&provider);
