@@ -63,6 +63,24 @@ pub struct Meta {
     pub format: u32,
     pub version: Option<Version>,
     pub uid: Option<String>,
+    pub kind: Option<FamilyKind>,
+}
+
+/// `kind`: a generic family (no maker) or a product of a manufacturer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FamilyKind {
+    Generic,
+    Product,
+}
+
+impl FamilyKind {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "generic" => Some(Self::Generic),
+            "product" => Some(Self::Product),
+            _ => None,
+        }
+    }
 }
 
 impl Default for Meta {
@@ -71,6 +89,7 @@ impl Default for Meta {
             format: 1,
             version: None,
             uid: None,
+            kind: None,
         }
     }
 }
@@ -98,7 +117,7 @@ pub(super) fn header(m: &mut Meta, index: usize, head: &str, rest: &str) -> Resu
             }
             m.format = n;
         }
-        "version" | "uid" => {
+        "version" | "uid" | "kind" => {
             if m.format < 2 {
                 return Err(format!("'{head}' needs the 'ddcf 2' header on the first line"));
             }
@@ -109,6 +128,14 @@ pub(super) fn header(m: &mut Meta, index: usize, head: &str, rest: &str) -> Resu
                 m.version = Some(Version::parse(rest).ok_or_else(|| {
                     format!("bad version '{rest}', expected major.minor.patch like 1.0.0")
                 })?);
+            } else if head == "kind" {
+                if m.kind.is_some() {
+                    return Err("duplicate 'kind'".into());
+                }
+                m.kind = Some(
+                    FamilyKind::parse(rest)
+                        .ok_or_else(|| format!("bad kind '{rest}', expected generic or product"))?,
+                );
             } else {
                 if m.uid.is_some() {
                     return Err("duplicate 'uid'".into());
@@ -258,6 +285,7 @@ pub(super) fn rank(head: &str) -> u8 {
         "family" => 1,
         "version" => 2,
         "uid" => 3,
+        "kind" => 4,
         "status" => 4,
         "category" => 5,
         "host" => 6,

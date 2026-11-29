@@ -34,7 +34,7 @@ use super::rig;
 use super::{Axis, Built, Family, FamilyError, Kind, Lod, Resolved, Value};
 use crate::math::{v2, v3, V3};
 
-/// Maximum nesting depth of `begin … end`.
+/// Maximum nesting depth of `begin … end`; the parser limit and `Limits::default().nest_depth`.
 pub const MAX_NEST: usize = 4;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -911,7 +911,7 @@ pub(super) fn split_nested(text: &str) -> Result<(String, Vec<(usize, String)>),
                 }
                 depth += 1;
                 if depth > MAX_NEST {
-                    return Err(perr(n + 1, "nested families deeper than 4"));
+                    return Err(perr(n + 1, &format!("nested families deeper than {MAX_NEST}")));
                 }
                 body.push(String::new());
             }

@@ -313,7 +313,7 @@ pub(crate) const SOLID_HEADS: &[&str] =
 /// rejected before the match, so this list and the parser cannot diverge.
 pub(crate) const HEADS: &[&str] = &[
     "family", "category", "host", "ifc", "param", "ref", "type", "symbol", "limit", "ddcf",
-    "version", "uid", "status", "connector", "extrude", "revolve", "sweep", "blend", "mesh",
+    "version", "uid", "kind", "status", "connector", "extrude", "revolve", "sweep", "blend", "mesh",
     "feature", "plant",
 ];
 
@@ -953,7 +953,7 @@ impl Family {
                     }
                     raw_limits.push((ln, w[0].into(), w[1].into(), w[2].into()));
                 }
-                "ddcf" | "version" | "uid" => {
+                "ddcf" | "version" | "uid" | "kind" => {
                     ddcf::header(&mut f.meta, si, head, rest).map_err(pe)?
                 }
                 "status" => {

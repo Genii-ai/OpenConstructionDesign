@@ -58,8 +58,29 @@ fn mm(v: f64) -> String {
     super::doc::mm(v)
 }
 
+/// Standard data of a generated family by category: DIN 276 cost group, Uniclass 2015 group,
+/// cost unit.
+fn std_codes(cat: &str) -> (&'static str, &'static str, &'static str) {
+    match cat {
+        "door" => ("340", "Pr_30", "pcs"),
+        "window" => ("330", "Pr_30", "pcs"),
+        "stairs" => ("350", "Ss_35", "pcs"),
+        "structural" => ("350", "Pr_20", "m"),
+        "pipe_fitting" => ("410", "Pr_65", "pcs"),
+        _ => ("430", "Pr_65", "pcs"),
+    }
+}
+
 fn head(s: &mut String, name: &str, cat: &str, host: &str, ifc: &str) {
-    let _ = writeln!(s, "family {name}\ncategory {cat}\nhost {host}\nifc {ifc}");
+    let (din, uni, unit) = std_codes(cat);
+    let uid = super::ddcf::uid_for(&format!("ocd-library/{name}"));
+    let _ = writeln!(
+        s,
+        "ddcf 2\nfamily {name}\nversion 1.0.0\nuid {uid}\nkind generic\ncategory {cat}\nhost {host}\nifc {ifc}\n\
+         param Description text type \"{name}, generic\"\nparam Manufacturer text type \"Generic\"\n\
+         param CostUnit text type \"{unit}\"\nparam Classification.DIN276 text type \"{din}\"\n\
+         param Classification.Uniclass text type \"{uni}\""
+    );
 }
 
 /// Wall-hosted frame shared by doors and windows: jambs, head, the opening void.

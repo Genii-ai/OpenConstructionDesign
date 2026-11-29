@@ -236,3 +236,27 @@ fn validate_tone_skins_are_not_zero_volume_bodies() {
     let r = validate(&t, &lim());
     assert!(r.ok && r.find("zero_volume").is_none(), "{r:?}");
 }
+
+fn nested(levels: usize) -> String {
+    let mut t = String::from("family L0\nparam S length type 100mm\nextrude B rect(0, 0, S, S) z(0, S)\n");
+    for i in 1..=levels {
+        t.push_str(&format!("begin\nfamily L{i}\nparam S length type 100mm\nextrude B rect(0, 0, S, S) z(0, S)\n"));
+    }
+    for _ in 0..levels {
+        t.push_str("end\n");
+    }
+    t
+}
+
+/// One nesting number: the parser limit and the validation budget are the same constant.
+#[test]
+fn nest_limit_is_one_number() {
+    use super::ext::MAX_NEST;
+    assert_eq!(Limits::default().nest_depth, MAX_NEST);
+    let ok = validate(&nested(MAX_NEST), &Limits::default());
+    assert!(!ok.has("budget") && !ok.has("parse"), "{ok:?}");
+    let over = validate(&nested(MAX_NEST + 1), &Limits::default());
+    assert!(!over.ok, "{over:?}");
+    let tight = Limits { nest_depth: MAX_NEST - 1, ..Limits::default() };
+    assert!(validate(&nested(MAX_NEST), &tight).has("budget"));
+}

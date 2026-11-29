@@ -22,25 +22,104 @@ fn volume(f: &Family) -> Option<f64> {
     f.build(&r, Lod::Medium).ok().map(|b| b.volume)
 }
 
+/// The library text without its format header: the v1 form of the same family.
+fn without_header(s: &str) -> String {
+    s.lines()
+        .filter(|l| !["ddcf ", "version ", "uid ", "kind "].iter().any(|h| l.starts_with(h)))
+        .map(|l| format!("{l}
+"))
+        .collect()
+}
+
 #[test]
 fn ddcf_library_upgrades_with_same_semantics() {
     let srcs = library_sources();
     assert!(srcs.len() > 50, "{}", srcs.len());
     let mut uids = HashSet::new();
     for s in srcs {
-        let v1 = Family::parse(s).unwrap();
+        let mut lib = Family::parse(s).unwrap();
+        assert_eq!(lib.meta.format, 2, "{}", lib.name);
+        assert_eq!(lib.meta.version.map(|v| v.to_string()).as_deref(), Some("1.0.0"));
+        assert!(uids.insert(lib.meta.uid.clone().unwrap()), "uid clash: {}", lib.name);
+        let v1t = without_header(s);
+        let v1 = Family::parse(&v1t).unwrap();
         assert_eq!(v1.meta.format, 1, "{}", v1.name);
-        let up = ddcf::upgrade(s).unwrap_or_else(|e| panic!("{}: {e}", v1.name));
-        let mut v2 = ddcf::check(&up).unwrap_or_else(|e| panic!("{}: {e}\n{up}", v1.name));
+        let up = ddcf::upgrade(&v1t).unwrap_or_else(|e| panic!("{}: {e}", v1.name));
+        let mut v2 = ddcf::check(&up).unwrap_or_else(|e| panic!("{}: {e}
+{up}", v1.name));
         assert_eq!(v2.meta.format, 2);
-        assert_eq!(v2.meta.version.map(|v| v.to_string()).as_deref(), Some("1.0.0"));
-        assert!(uids.insert(v2.meta.uid.clone().unwrap()), "uid clash: {}", v1.name);
         v2.meta = Meta::default();
+        lib.meta = Meta::default();
         assert_eq!(v2, v1, "{}", v1.name);
+        assert_eq!(lib, v1, "{}", v1.name);
         assert_eq!(volume(&v2).map(f64::to_bits), volume(&v1).map(f64::to_bits), "{}", v1.name);
         assert_eq!(ddcf::upgrade(&up).unwrap(), up, "{}", v1.name);
         assert_eq!(ddcf::fmt(&up).unwrap(), up, "{}", v1.name);
     }
+}
+
+/// Every library family carries the standard data (families_standard 4.1, 4.2): header
+/// `version`, `uid`, `kind` and the type data Description, Manufacturer, CostUnit and the
+/// DIN 276 and Uniclass codes; uid is stable, derived from the family name.
+#[test]
+fn library_meta_complete() {
+    use crate::components::LIBRARY;
+    use ddc_geom::component::{ddcf::FamilyKind, Value};
+    let declared = LIBRARY.lines().filter(|l| l.starts_with("family ")).count();
+    let srcs = library_sources();
+    assert!(declared > 0 && srcs.len() == declared, "{} sources, {declared} families", srcs.len());
+    let mut bad = Vec::new();
+    for s in srcs {
+        let f = Family::parse(s).unwrap();
+        let text = |n: &str| -> Option<String> {
+            f.params.iter().find(|p| p.name == n && !p.instance).and_then(|p| match &p.default {
+                Value::Text(t) if !t.trim().is_empty() => Some(t.clone()),
+                _ => None,
+            })
+        };
+        let mut why = Vec::new();
+        if f.meta.format < 2 || f.meta.version.is_none() {
+            why.push("version");
+        }
+        if f.meta.uid.as_deref() != Some(&ddcf::uid_for(&format!("ocd-library/{}", f.name))) {
+            why.push("uid");
+        }
+        if f.meta.kind != Some(FamilyKind::Generic) {
+            why.push("kind");
+        }
+        let desc = text("Description");
+        if desc.as_deref().is_none_or(|d| d.ends_with('.') || !d.starts_with(f.name.as_str())) {
+            why.push("Description");
+        }
+        if text("Manufacturer").is_none() {
+            why.push("Manufacturer");
+        }
+        if !text("CostUnit").is_some_and(|u| ["pcs", "m", "m2", "m3", "kg"].contains(&u.as_str())) {
+            why.push("CostUnit");
+        }
+        let din = text("Classification.DIN276");
+        if !din.is_some_and(|c| {
+            c.len() == 3 && c.bytes().all(|b| b.is_ascii_digit()) && "3456".contains(&c[..1])
+        }) {
+            why.push("Classification.DIN276");
+        }
+        let uni = text("Classification.Uniclass");
+        let uni_ok = uni.is_some_and(|c| {
+            let b = c.as_bytes();
+            c.len() >= 5
+                && (c.starts_with("Pr_") || c.starts_with("Ss_"))
+                && b[3..5].iter().all(u8::is_ascii_digit)
+        });
+        if !uni_ok {
+            why.push("Classification.Uniclass");
+        }
+        if !why.is_empty() {
+            bad.push(format!("{}: {why:?}", f.name));
+        }
+    }
+    assert!(bad.is_empty(), "{} of {declared} incomplete:
+{}", bad.len(), bad.join("
+"));
 }
 
 #[test]

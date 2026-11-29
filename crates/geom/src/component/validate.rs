@@ -102,7 +102,7 @@ impl Default for Limits {
         Limits {
             lines: 2000,
             bodies: 200,
-            nest_depth: 3,
+            nest_depth: super::ext::MAX_NEST,
             types: 200,
             extent_m: 50.0,
             eval_ms: 500,

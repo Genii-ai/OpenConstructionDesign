@@ -2,7 +2,11 @@
 # Insertion point: furniture - centre of the plan footprint on the floor; wall-mounted - the wall face, body in +y.
 # Bodies are visible in 3D and on elevations; the plan shows symbols.
 
+ddcf 2
 family Table
+version 1.0.0
+uid 1907b1aa55513d9c3e045c1e2bcda6a7
+kind generic
 category furniture
 host floor
 ifc IfcFurniture TABLE
@@ -14,6 +18,11 @@ param Leg length type 60mm
 param LegH length type = Height - Top
 param Wood material type "Oak"
 param Seats int type = 2 * floor(Width / 600mm) + if(Depth >= 900mm, 2, 0)
+param Description text type "Table, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -29,7 +38,11 @@ extrude Leg3 rect(Right - Leg, Back - Leg, Right, Back) z(0, LegH) mat(Wood) sho
 extrude Leg4 rect(Left, Back - Leg, Left + Leg, Back) z(0, LegH) mat(Wood) show(3d, elev)
 symbol rect(Left, Front, Right, Back)
 ---
+ddcf 2
 family Chair
+version 1.0.0
+uid 6a03bd63473724e5401f5724cf635742
+kind generic
 category furniture
 host floor
 ifc IfcFurniture CHAIR
@@ -41,6 +54,11 @@ param Seat length type 40mm
 param Leg length type 35mm
 param Back length type 20mm
 param Frame material type "Beech"
+param Description text type "Chair, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -56,7 +74,11 @@ extrude Back rect(Left, Rear - Back, Right, Rear) z(SeatH, BackH) mat(Frame) sho
 symbol rect(Left, Front, Right, Rear)
 symbol line(Left, Rear - Back, Right, Rear - Back) show(medium, fine)
 ---
+ddcf 2
 family Desk
+version 1.0.0
+uid 0d404b3b1edcee41f70af3c4f5bd1df0
+kind generic
 category furniture
 host floor
 ifc IfcFurniture DESK
@@ -67,6 +89,11 @@ param Top length type 25mm
 param Panel length type 25mm
 param Modesty length type 400mm
 param Board material type "Melamine White"
+param Description text type "Desk, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -80,7 +107,11 @@ extrude SideR rect(Right - Panel, Front, Right, Back) z(0, Height - Top) mat(Boa
 extrude Modesty rect(Left + Panel, Back - 2 * Panel, Right - Panel, Back - Panel) z(Height - Top - Modesty, Height - Top) mat(Board) show(medium, fine, 3d, elev)
 symbol rect(Left, Front, Right, Back)
 ---
+ddcf 2
 family Bed
+version 1.0.0
+uid dc0846a0c1be312f6fa9416b1589a744
+kind generic
 category furniture
 host floor
 ifc IfcFurniture BED
@@ -93,6 +124,11 @@ param Head length type 60mm
 param Inset length type 20mm
 param Frame material type "Walnut"
 param Fabric material type "Textile"
+param Description text type "Bed, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Foot y = -Length / 2
@@ -108,7 +144,11 @@ symbol line(Left, HeadEnd - Head, Right, HeadEnd - Head)
 symbol rect(Left + 100mm, HeadEnd - Head - 450mm, Right - 100mm, HeadEnd - Head - 100mm) show(medium, fine)
 symbol line(Left, Foot + Length / 3, Right, Foot + Length / 3) show(fine)
 ---
+ddcf 2
 family Wardrobe
+version 1.0.0
+uid 789850bb24ffe8289ab4eab0534be8dd
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -119,6 +159,11 @@ param Plinth length type 80mm
 param Recess length type 50mm
 param Doors int type = max(1, round(Width / 500mm))
 param Board material type "Oak Veneer"
+param Description text type "Wardrobe, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = 0
@@ -136,7 +181,11 @@ symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front, Right, Back) show(medium, fine)
 symbol line(Left, Back, Right, Front) show(medium, fine)
 ---
+ddcf 2
 family Sofa
+version 1.0.0
+uid ccd4e2ac78f30a8fa6a96472a6a9d11e
+kind generic
 category furniture
 host floor
 ifc IfcFurniture SOFA
@@ -149,6 +198,11 @@ param ArmH length type 600mm
 param Back length type 200mm
 param Base length type 200mm
 param Fabric material type "Upholstery Grey"
+param Description text type "Sofa, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -167,7 +221,11 @@ symbol line(Left + Arm, Front, Left + Arm, Rear - Back)
 symbol line(Right - Arm, Front, Right - Arm, Rear - Back)
 symbol line(0, Front, 0, Rear - Back) show(fine)
 ---
+ddcf 2
 family WC
+version 1.0.0
+uid 3666595c2d0b9dda4a10abb6aef6cb37
+kind generic
 category plumbing
 host wall
 ifc IfcSanitaryTerminal TOILETPAN
@@ -181,6 +239,11 @@ param TankD length type 160mm
 param TankH length type 780mm
 param Elevation length instance 0mm
 param China material type "Vitreous China"
+param Description text type "WC, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "Floor 650" Depth=650mm
@@ -198,7 +261,11 @@ symbol line(Centre + Width / 2, (TankD + Depth) / 2, Centre + Width / 2 - 40mm, 
 connector Waste pipe sanitary at(Centre, Wall + 150mm, Elevation) dir(0, 0, -1) size(100mm)
 connector Cold pipe cold_water at(Centre + TankW / 2 - 50mm, Wall, Elevation + TankH - 100mm) dir(0, -1, 0) size(15mm)
 ---
+ddcf 2
 family Washbasin
+version 1.0.0
+uid 434395fe944c0348ddee714f751ff9e3
+kind generic
 category plumbing
 host wall
 ifc IfcSanitaryTerminal WASHHANDBASIN
@@ -211,6 +278,11 @@ param Shell length type 15mm
 param Rim length instance 850mm
 param China material type "Vitreous China"
 param Gap length type 30mm
+param Description text type "Washbasin, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Axis y = Gap + Radius
 type "500" Radius=250mm
@@ -225,7 +297,11 @@ connector Waste pipe sanitary at(0, Axis, Rim - Bowl) dir(0, 0, -1) size(40mm)
 connector Cold pipe cold_water at(-50mm, Wall, Rim - Bowl - 100mm) dir(0, -1, 0) size(15mm)
 connector Hot pipe hot_water at(50mm, Wall, Rim - Bowl - 100mm) dir(0, -1, 0) size(15mm)
 ---
+ddcf 2
 family Bathtub
+version 1.0.0
+uid a8e986a0059d26ace79632a4033a9a13
+kind generic
 category plumbing
 host floor
 ifc IfcSanitaryTerminal BATH
@@ -239,6 +315,11 @@ param Wall length type 60mm
 param Bottom length type 60mm
 param Acrylic material type "Acrylic White"
 param Capacity volume type = (Length - 2 * Wall) * (Width - 2 * Wall) * (Height - Bottom) * 0.8
+param Description text type "Bathtub, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Length / 2
 ref Right x = Length / 2
 ref Front y = -Width / 2
@@ -258,7 +339,11 @@ connector Waste pipe sanitary at(Right - Wall - 100mm, 0, 0) dir(0, 0, -1) size(
 connector Cold pipe cold_water at(Right - Wall - 50mm, Back, Height - 100mm) dir(0, 1, 0) size(15mm)
 connector Hot pipe hot_water at(Right - Wall - 150mm, Back, Height - 100mm) dir(0, 1, 0) size(15mm)
 ---
+ddcf 2
 family Kitchen Counter
+version 1.0.0
+uid 74d20c57b5d93844c274a0f33a28d2a3
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -271,6 +356,11 @@ param Plinth length type 100mm
 param Toe length type 50mm
 param Carcass material type "Melamine White"
 param Stone material type "Quartz"
+param Description text type "Kitchen Counter, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = 0
 ref Right x = Length
 ref Front y = 0
@@ -287,7 +377,11 @@ extrude Worktop rect(Left, Front, Right, Back) z(Height - Worktop, Height) mat(S
 symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + Overhang, Right, Front + Overhang) show(medium, fine)
 ---
+ddcf 2
 family Sink
+version 1.0.0
+uid 99a7eeac5c305a5b948a10729c2bcdaa
+kind generic
 category plumbing
 host floor
 ifc IfcSanitaryTerminal SINK
@@ -301,6 +395,11 @@ param Rim length type 30mm
 param Shell length type 1mm
 param Top length instance 900mm
 param Steel material type "Stainless Steel"
+param Description text type "Sink, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -324,7 +423,11 @@ connector Waste pipe sanitary at(0, 0, Top - BowlD) dir(0, 0, -1) size(40mm)
 connector Cold pipe cold_water at(-50mm, Back, Top - BowlD - 100mm) dir(0, 1, 0) size(15mm)
 connector Hot pipe hot_water at(50mm, Back, Top - BowlD - 100mm) dir(0, 1, 0) size(15mm)
 ---
+ddcf 2
 family Ceiling Light
+version 1.0.0
+uid deca9cb8dd1ed77fae4f4975d0f7241c
+kind generic
 category lighting
 host ceiling
 ifc IfcLightFixture POINTSOURCE
@@ -334,6 +437,11 @@ param Drop length instance 0mm
 param Power number type 18
 param Flux number type 2000
 param Diffuser material type "Opal Acrylic"
+param Description text type "Ceiling Light, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_70"
 type "Round 300" Diameter=300mm, Power=18, Flux=2000
 type "Round 600" Diameter=600mm, Height=100mm, Power=36, Flux=4000
 type "Round 300 EM" Diameter=300mm, Power=18, Flux=2000
@@ -345,7 +453,11 @@ symbol line(-Diameter / 2, 0, Diameter / 2, 0) show(medium, fine)
 symbol line(0, -Diameter / 2, 0, Diameter / 2) show(medium, fine)
 connector Power conduit power at(0, 0, -Drop) dir(0, 0, 1) size(20mm)
 ---
+ddcf 2
 family Radiator
+version 1.0.0
+uid 589885b9589a9a02c82a3bdb7c00efa3
+kind generic
 category equipment
 host wall
 ifc IfcSpaceHeater RADIATOR
@@ -359,6 +471,11 @@ param Section length type 50mm
 param Sections int type = round(Length / Section)
 param Pipe length type 10mm
 param Steel material type "Steel White"
+param Description text type "Radiator, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "420"
+param Classification.Uniclass text type "Pr_70"
 ref Left x = -Length / 2
 ref Right x = Length / 2
 ref Wall y = 0
@@ -372,7 +489,11 @@ symbol rect(Left, Wall + Gap, Right, Wall + Gap + Depth)
 connector Supply pipe heating at(Left + 30mm, Wall, 30mm) dir(0, -1, 0) size(15mm)
 connector Return pipe heating at(Right - 30mm, Wall, 30mm) dir(0, -1, 0) size(15mm)
 ---
+ddcf 2
 family Generic Box
+version 1.0.0
+uid 95e93f0d8499a85060af30a0cbba9963
+kind generic
 category generic
 host face
 ifc IfcBuildingElementProxy ELEMENT
@@ -380,11 +501,20 @@ param Width length instance 500mm
 param Depth length instance 500mm
 param Height length instance 500mm
 param Finish material instance "Default"
+param Description text type "Generic Box, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "390"
+param Classification.Uniclass text type "Pr_20"
 type "Box" Width=500mm
 extrude Body rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2) z(0, Height) mat(Finish)
 symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 ---
+ddcf 2
 family Supply Diffuser
+version 1.0.0
+uid bbc8fd9be4894c5188b6fd168b56e0a6
+kind generic
 category air_terminal
 host ceiling
 ifc IfcAirTerminal DIFFUSER
@@ -394,6 +524,11 @@ param NeckH length type 200mm
 param Face length type 30mm
 param Flow number type 300
 param Finish material type "Steel White"
+param Description text type "Supply Diffuser, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_70"
 type "600x600" Size=600mm, NeckD=250mm, Flow=400
 type "300x300" Size=300mm, NeckD=160mm, Flow=150
 type "24x24 in" Size=610mm, NeckD=250mm, Flow=400
@@ -404,7 +539,11 @@ symbol line(-Size / 2, -Size / 2, Size / 2, Size / 2) show(medium, fine)
 symbol line(-Size / 2, Size / 2, Size / 2, -Size / 2) show(medium, fine)
 connector Air duct at(0, 0, NeckH) dir(0, 0, 1) size(NeckD)
 ---
+ddcf 2
 family Exhaust Grille
+version 1.0.0
+uid f82da9f9e08b3eb907035dc9d111fa98
+kind generic
 category air_terminal
 host ceiling
 ifc IfcAirTerminal GRILLE
@@ -414,6 +553,11 @@ param NeckH length type 150mm
 param Face length type 25mm
 param Flow number type 200
 param Finish material type "Steel White"
+param Description text type "Exhaust Grille, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_70"
 type "400x400" Size=400mm, NeckD=200mm, Flow=200
 type "200x200" Size=200mm, NeckD=125mm, Flow=80
 type "16x16 in" Size=406mm, NeckD=200mm, Flow=200
@@ -423,7 +567,11 @@ symbol rect(-Size / 2, -Size / 2, Size / 2, Size / 2)
 symbol line(-Size / 2, 0mm, Size / 2, 0mm) show(medium, fine)
 connector Air duct at(0, 0, NeckH) dir(0, 0, 1) size(NeckD)
 ---
+ddcf 2
 family Air Handling Unit
+version 1.0.0
+uid 494a0b8febc3f5d509ac19734f69b02a
+kind generic
 category equipment
 host floor
 ifc IfcUnitaryEquipment AIRHANDLER
@@ -433,6 +581,11 @@ param Height length type 1400mm
 param PortD length type 400mm
 param Source number type 1
 param Casing material type "Steel White"
+param Description text type "Air Handling Unit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_60"
 type "2000x1000" Length=2000mm
 type "3000x1400" Length=3000mm, Width=1400mm, Height=1800mm, PortD=630mm
 type "118x55 in" Length=3000mm, Width=1400mm, Height=1800mm, PortD=630mm
@@ -451,7 +604,11 @@ symbol line(-Length / 2, -Width / 2, Length / 2, Width / 2) show(medium, fine)
 connector Supply duct supply_air at(Length / 4, 0, Height) dir(0, 0, 1) size(PortD)
 connector Return duct return_air at(-Length / 4, 0, Height) dir(0, 0, 1) size(PortD)
 ---
+ddcf 2
 family VAV Box
+version 1.0.0
+uid dddce82f029a89807963c1a72c5a1e73
+kind generic
 category equipment
 host ceiling
 ifc IfcAirTerminalBox VARIABLEFLOWPRESSUREDEPENDANT
@@ -462,6 +619,11 @@ param Drop length type 200mm
 param InletD length type 250mm
 param Flow number type 600
 param Casing material type "Steel White"
+param Description text type "VAV Box, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_65"
 type "160" Width=350mm, Height=250mm, InletD=160mm, Flow=250
 type "250" InletD=250mm, Flow=600
 type "315" Length=1100mm, Width=550mm, Height=350mm, InletD=315mm, Flow=1100
@@ -474,7 +636,11 @@ symbol rect(-Length / 2, -Width / 2, Length / 2, Width / 2)
 symbol line(-Length / 2, 0mm, Length / 2, 0mm) show(medium, fine)
 connector Inlet duct supply_air at(-Length / 2, 0, Drop + Height / 2) dir(-1, 0, 0) size(InletD)
 ---
+ddcf 2
 family Fan Coil Unit
+version 1.0.0
+uid c62988e967690dc271bbe4cfdc16ec55
+kind generic
 category equipment
 host ceiling
 ifc IfcUnitaryEquipment AIRCONDITIONINGUNIT
@@ -484,6 +650,11 @@ param Height length type 250mm
 param PortD length type 200mm
 param Flow number type 680
 param Casing material type "Steel White"
+param Description text type "Fan Coil Unit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_70"
 type "FC-02" Length=800mm, PortD=160mm, Flow=340
 type "FC-04" Flow=680
 type "FC-06" Length=1300mm, PortD=250mm, Flow=1020
@@ -500,7 +671,11 @@ symbol line(-Length / 2, -Width / 2, Length / 2, Width / 2) show(medium, fine)
 connector Supply duct supply_air at(Length / 4, 0, Height) dir(0, 0, 1) size(PortD)
 connector Return duct return_air at(-Length / 4, 0, Height) dir(0, 0, 1) size(PortD)
 ---
+ddcf 2
 family Socket Outlet
+version 1.0.0
+uid 9864193ebd29c43a5d3f31b9cbd56f25
+kind generic
 category electrical
 host wall
 ifc IfcOutlet POWEROUTLET
@@ -509,6 +684,11 @@ param Height length type 80mm
 param Depth length type 12mm
 param Power number type 200
 param Finish material type "Steel White"
+param Description text type "Socket Outlet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_70"
 type "Single" Width=80mm, Power=200
 type "Double" Width=150mm, Power=400
 type "2.75x4.5in" Width=2.75in, Height=4.5in, Power=180
@@ -518,7 +698,11 @@ symbol rect(-Width / 2, 0mm, Width / 2, 60mm)
 symbol line(-Width / 2, 60mm, Width / 2, 60mm) show(medium, fine)
 connector Power conduit power at(0, 0, Height / 2) dir(0, -1, 0) size(20mm)
 ---
+ddcf 2
 family Medical Gas Outlet
+version 1.0.0
+uid 2fd00e8ce4f4545bf0689f02d86953e2
+kind generic
 category plumbing
 host wall
 ifc IfcMedicalDevice USERDEFINED
@@ -527,6 +711,11 @@ param Height length type 120mm
 param Depth length type 60mm
 param Port length type 15mm
 param Finish material type "Steel White"
+param Description text type "Medical Gas Outlet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "470"
+param Classification.Uniclass text type "Pr_70"
 type "DISS" Port=15mm
 type "Quick connect" Width=140mm, Height=140mm, Port=22mm
 type "Wide 6 in" Width=6in, Height=6in, Port=1in
@@ -536,7 +725,11 @@ symbol rect(-Width / 2, 0mm, Width / 2, Depth)
 symbol line(-Width / 2, 0mm, Width / 2, Depth) show(medium, fine)
 connector Gas pipe medical_gas at(0, 0, Height / 2) dir(0, -1, 0) size(Port)
 ---
+ddcf 2
 family Light Switch
+version 1.0.0
+uid a5b532fe606e1bf022086c88a7be92c1
+kind generic
 category electrical
 host wall
 ifc IfcSwitchingDevice TOGGLESWITCH
@@ -544,6 +737,11 @@ param Width length type 80mm
 param Height length type 80mm
 param Depth length type 12mm
 param Finish material type "Steel White"
+param Description text type "Light Switch, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_75"
 type "One gang" Width=80mm
 type "Two gang" Width=150mm
 type "Three gang 9 in" Width=225mm
@@ -553,7 +751,11 @@ symbol circle(0, 60mm, 30mm)
 symbol line(0, 0mm, 0, 30mm) show(medium, fine)
 connector Power conduit power at(0, 0, Height / 2) dir(0, -1, 0) size(20mm)
 ---
+ddcf 2
 family Distribution Board
+version 1.0.0
+uid e7b7e4f1204f8b564fee2abccf693347
+kind generic
 category electrical
 host wall
 ifc IfcElectricDistributionBoard DISTRIBUTIONBOARD
@@ -562,6 +764,11 @@ param Height length type 600mm
 param Depth length type 120mm
 param Source number type 1
 param Casing material type "Steel White"
+param Description text type "Distribution Board, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_65"
 type "400x600" Width=400mm, Height=600mm
 type "600x800" Width=600mm, Height=800mm, Depth=200mm
 type "24x32 in" Width=610mm, Height=813mm, Depth=200mm
@@ -575,7 +782,11 @@ symbol rect(-Width / 2, 0mm, Width / 2, Depth)
 symbol line(-Width / 2, 0mm, Width / 2, Depth) show(medium, fine)
 connector Main conduit power at(0, Depth / 2, Height) dir(0, 0, 1) size(50mm)
 ---
+ddcf 2
 family Shower Tray
+version 1.0.0
+uid a68a6e62bece86f20eaace979a08e769
+kind generic
 category plumbing
 host floor
 ifc IfcSanitaryTerminal SHOWER
@@ -589,6 +800,11 @@ param Glass length type 8mm
 param Edge length type 30mm
 param Ceramic material type "Vitreous China"
 param Pane material type "Glass Clear"
+param Description text type "Shower Tray, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -607,7 +823,11 @@ connector Waste pipe sanitary at(0, 0, 0) dir(0, 0, -1) size(50mm)
 connector Cold pipe cold_water at(Right - 100mm, Back, 1000mm) dir(0, 1, 0) size(15mm)
 connector Hot pipe hot_water at(Right - 250mm, Back, 1000mm) dir(0, 1, 0) size(15mm)
 ---
+ddcf 2
 family Urinal
+version 1.0.0
+uid 6ceca46173e7b5e9898fd4c5436167b4
+kind generic
 category plumbing
 host wall
 ifc IfcSanitaryTerminal URINAL
@@ -619,6 +839,11 @@ param Height length type 650mm
 param Elevation length instance 600mm
 param Rim length type 40mm
 param China material type "Vitreous China"
+param Description text type "Urinal, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "Standard 360" Width=360mm, Depth=350mm, Height=650mm
@@ -631,7 +856,11 @@ symbol circle(Centre, Wall + Depth / 2, Width / 3) show(medium, fine)
 connector Waste pipe sanitary at(Centre, Wall, Elevation + 100mm) dir(0, -1, 0) size(50mm)
 connector Cold pipe cold_water at(Centre, Wall, Elevation + Height) dir(0, -1, 0) size(15mm)
 ---
+ddcf 2
 family Hospital Bed
+version 1.0.0
+uid 180172fd7d5a0b9917f7141be661b010
+kind generic
 category furniture
 host floor
 ifc IfcFurniture BED
@@ -648,6 +877,11 @@ param RailH length type 350mm
 param RailT length type 30mm
 param Steel material type "Steel White"
 param Mattress material type "Textile"
+param Description text type "Hospital Bed, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Foot y = -Length / 2
@@ -670,7 +904,11 @@ symbol rect(Left + 100mm, HeadEnd - Board - 450mm, Right - 100mm, HeadEnd - Boar
 symbol line(Left, Foot + Length / 4, Left, HeadEnd - Length / 6) show(medium, fine)
 symbol line(Right, Foot + Length / 4, Right, HeadEnd - Length / 6) show(medium, fine)
 ---
+ddcf 2
 family Storage Rack
+version 1.0.0
+uid c663f64a2ad75c241407875abd80a2a9
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -683,6 +921,11 @@ param Beam length type 120mm
 param Frame material type "Steel Blue"
 param Beams material type "Steel Orange"
 param Pitch length type = (Height - Beam) / Levels
+param Description text type "Storage Rack, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -708,7 +951,11 @@ symbol rect(Left, Front, Right, Back)
 symbol line(0, Front, 0, Back) show(medium, fine)
 symbol line(Left, 0, Right, 0) show(fine)
 ---
+ddcf 2
 family Car
+version 1.0.0
+uid e3065ba0c53bbfb667ee186b116c80b9
+kind generic
 category generic
 host floor
 ifc IfcBuildingElementProxy ELEMENT
@@ -721,6 +968,11 @@ param WheelD length type 650mm
 param WheelW length type 220mm
 param Paint material type "Car Paint"
 param Tyre material type "Rubber Black"
+param Description text type "Car, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_82"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Length / 2
@@ -737,7 +989,11 @@ symbol rect(Left + 40mm, Front, Right - 40mm, Rear)
 symbol rect(Left + 150mm, Front + Length * 0.3, Right - 150mm, Rear - Length * 0.2) show(medium, fine)
 symbol line(Left + 40mm, Front + Length * 0.3, Right - 40mm, Front + Length * 0.3) show(medium, fine)
 ---
+ddcf 2
 family Reception Desk
+version 1.0.0
+uid 226e4928e03472a294726e5f23883ceb
+kind generic
 category furniture
 host floor
 ifc IfcFurniture DESK
@@ -750,6 +1006,11 @@ param Panel length type 30mm
 param Ledge length type 300mm
 param Board material type "Melamine White"
 param Stone material type "Quartz"
+param Description text type "Reception Desk, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -765,7 +1026,11 @@ extrude Riser rect(Left, Front + Ledge - Panel, Right, Front + Ledge) z(WorkH, H
 symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + Ledge, Right, Front + Ledge) show(medium, fine)
 ---
+ddcf 2
 family Locker Bank
+version 1.0.0
+uid 42b08132827215b2b7e8dbba340a5965
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -777,6 +1042,11 @@ param Plinth length type 100mm
 param Wall length type 20mm
 param Gap length type 3mm
 param Metal material type "Steel Grey"
+param Description text type "Locker Bank, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -791,7 +1061,11 @@ symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + Wall, Right, Front + Wall) show(medium, fine)
 symbol line(Left + Width / Doors, Front, Left + Width / Doors, Front + Wall) show(medium, fine)
 ---
+ddcf 2
 family Workbench
+version 1.0.0
+uid 35225b74665bcb79105f94ad7e594936
+kind generic
 category furniture
 host floor
 ifc IfcFurniture TABLE
@@ -804,6 +1078,11 @@ param ShelfH length type 200mm
 param Shelf length type 30mm
 param Wood material type "Oak"
 param Steel material type "Steel Grey"
+param Description text type "Workbench, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -819,7 +1098,11 @@ extrude LowerShelf rect(Left + 50mm, Front + 50mm, Right - 50mm, Back - 50mm) z(
 symbol rect(Left, Front, Right, Back)
 symbol rect(Left + 50mm, Front + 50mm, Right - 50mm, Back - 50mm) show(medium, fine)
 ---
+ddcf 2
 family Lab Bench
+version 1.0.0
+uid 8917a1f38c232ed19c8eac2449f5a37a
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -835,6 +1118,11 @@ param Shelf length type 25mm
 param UprightH length type 1200mm
 param Carcass material type "Melamine White"
 param Resin material type "Epoxy Black"
+param Description text type "Lab Bench, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -852,7 +1140,11 @@ symbol rect(Left, Front, Right, Back)
 symbol rect(Left, Back - ShelfD, Right, Back) show(medium, fine)
 symbol line(Left, Front + 20mm, Right, Front + 20mm) show(medium, fine)
 ---
+ddcf 2
 family Shelf Unit
+version 1.0.0
+uid c9aeb6f2ae307dea67977cc502cfe77b
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -866,6 +1158,11 @@ param Shelf length type 25mm
 param Spine length type 20mm
 param Pitch length type = (Height - Base - Shelf) / Shelves
 param Steel material type "Steel White"
+param Description text type "Shelf Unit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -888,7 +1185,11 @@ extrude TopB rect(Left + Panel, Spine / 2, Right - Panel, Back) z(Height - Shelf
 symbol rect(Left, Front, Right, Back)
 symbol line(Left, 0, Right, 0) show(medium, fine)
 ---
+ddcf 2
 family Whiteboard
+version 1.0.0
+uid 82c49e78679ccc3b259c518ad6dd5836
+kind generic
 category generic
 host wall
 ifc IfcBuildingElementProxy ELEMENT
@@ -900,6 +1201,11 @@ param Elevation length instance 900mm
 param Tray length type 60mm
 param Surface material type "Enamel White"
 param Trim material type "Aluminium"
+param Description text type "Whiteboard, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "2400x1200" Width=2400mm, Height=1200mm
@@ -910,7 +1216,11 @@ extrude FrameTop rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + Depth
 extrude FrameBottom rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + Depth + Tray) z(Elevation, Elevation + Frame) mat(Trim) show(3d, elev)
 symbol rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + Depth)
 ---
+ddcf 2
 family Treadmill
+version 1.0.0
+uid 5a59de8cfe4e5fe277bef6cb6f1b003d
+kind generic
 category furniture
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -923,6 +1233,11 @@ param ConsoleH length type 1300mm
 param ConsoleD length type 250mm
 param Frame material type "Steel Grey"
 param Belt material type "Rubber Black"
+param Description text type "Treadmill, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Length / 2
@@ -938,7 +1253,11 @@ extrude Console rect(Left, Rear - 300mm - 50mm, Right, Rear - 300mm - 50mm + Con
 symbol rect(Left, Front, Right, Rear)
 symbol rect(Left + 100mm, Front + 100mm, Right - 100mm, Rear - 400mm) show(medium, fine)
 ---
+ddcf 2
 family Refrigerator
+version 1.0.0
+uid c8cc519e90f919ee14c739661e28d8b3
+kind generic
 category equipment
 host floor
 ifc IfcElectricAppliance FRIDGE_FREEZER
@@ -948,6 +1267,11 @@ param Depth length type 650mm
 param Height length type 1850mm
 param Plinth length type 60mm
 param Casing material type "Steel White"
+param Description text type "Refrigerator, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -965,7 +1289,11 @@ symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + 50mm, Right, Front + 50mm) show(medium, fine)
 connector Power conduit power at(0, Back, 300mm) dir(0, 1, 0) size(20mm)
 ---
+ddcf 2
 family Bedside Table
+version 1.0.0
+uid 7058064511a6aa9031e1a11950d0c377
+kind generic
 category furniture
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -975,6 +1303,11 @@ param Height length type 550mm
 param Top length type 20mm
 param Plinth length type 80mm
 param Wood material type "Oak"
+param Description text type "Bedside Table, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -988,7 +1321,11 @@ extrude Top rect(Left, Front, Right, Back) z(Height - Top, Height) mat(Wood) sho
 symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + 20mm, Right, Front + 20mm) show(fine)
 ---
+ddcf 2
 family Armchair
+version 1.0.0
+uid 81f47d9a11aff0ebc46240de95cd0a92
+kind generic
 category furniture
 host floor
 ifc IfcFurniture CHAIR
@@ -1001,6 +1338,11 @@ param ArmH length type 600mm
 param Back length type 180mm
 param Base length type 150mm
 param Fabric material type "Upholstery Grey"
+param Description text type "Armchair, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1018,7 +1360,11 @@ symbol line(Left + Arm, Rear - Back, Right - Arm, Rear - Back)
 symbol line(Left + Arm, Front, Left + Arm, Rear - Back) show(medium, fine)
 symbol line(Right - Arm, Front, Right - Arm, Rear - Back) show(medium, fine)
 ---
+ddcf 2
 family Grab Rail
+version 1.0.0
+uid 10cd0dc3927328a215eb4d375ca90539
+kind generic
 category generic
 host wall
 ifc IfcRailing HANDRAIL
@@ -1027,6 +1373,11 @@ param Bar length type 32mm
 param Stand length type 70mm
 param Elevation length instance 750mm
 param Steel material type "Stainless Steel"
+param Description text type "Grab Rail, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "600" Length=600mm
@@ -1037,7 +1388,11 @@ extrude PostL rect(Centre - Length / 2, Wall, Centre - Length / 2 + Bar, Stand) 
 extrude PostR rect(Centre + Length / 2 - Bar, Wall, Centre + Length / 2, Stand) z(Elevation, Elevation + Bar) mat(Steel) show(3d, elev)
 symbol rect(Centre - Length / 2, Wall, Centre + Length / 2, Stand + Bar / 2)
 ---
+ddcf 2
 family Hinged Grab Rail
+version 1.0.0
+uid 8793c092433445038f15be5f433e18aa
+kind generic
 category generic
 host wall
 ifc IfcRailing HANDRAIL
@@ -1046,6 +1401,11 @@ param Bar length type 32mm
 param Plate length type 100mm
 param Elevation length instance 750mm
 param Steel material type "Stainless Steel"
+param Description text type "Hinged Grab Rail, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "800" Reach=800mm
@@ -1055,7 +1415,11 @@ extrude Plate rect(Centre - Plate / 2, Wall, Centre + Plate / 2, Wall + 15mm) z(
 extrude Bar rect(Centre - Bar / 2, Wall + 15mm, Centre + Bar / 2, Reach) z(Elevation, Elevation + Bar) mat(Steel) show(3d, elev)
 symbol rect(Centre - Plate / 2, Wall, Centre + Plate / 2, Reach)
 ---
+ddcf 2
 family Floor Drain
+version 1.0.0
+uid 7c062fe6ca88f5b821e2807931975b57
+kind generic
 category plumbing
 host floor
 ifc IfcWasteTerminal FLOORTRAP
@@ -1064,6 +1428,11 @@ param Size length type 150mm
 param Body length type 110mm
 param Depth length type 90mm
 param Grate material type "Stainless Steel"
+param Description text type "Floor Drain, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_70"
 type "150" Size=150mm
 type "200" Size=200mm, Body=150mm
 type "6in" Size=6in, Body=4.5in, Depth=3.5in
@@ -1073,7 +1442,11 @@ symbol rect(-Size / 2, -Size / 2, Size / 2, Size / 2)
 symbol circle(0, 0, Body / 2) show(medium, fine)
 connector Waste pipe sanitary at(0, 0, -Depth) dir(0, 0, -1) size(50mm)
 ---
+ddcf 2
 family Facade Fin
+version 1.0.0
+uid 6de33544ced9505f8466648da6b2fee6
+kind generic
 category generic
 host floor
 ifc IfcShadingDevice NOTDEFINED
@@ -1081,6 +1454,11 @@ param Height length type 3000mm
 param Depth length type 400mm
 param Thick length type 60mm
 param Fin material type "Anodised Aluminium Bronze"
+param Description text type "Facade Fin, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "330"
+param Classification.Uniclass text type "Pr_25"
 type "H2.7" Height=2700mm
 type "H3.0" Height=3000mm
 type "H3.3" Height=3300mm
@@ -1099,7 +1477,11 @@ extrude BracketLow rect(-Thick / 2, 0, Thick / 2, 80mm) z(100mm, 250mm) mat(Fin)
 extrude BracketHigh rect(-Thick / 2, 0, Thick / 2, 80mm) z(Height - 250mm, Height - 100mm) mat(Fin) show(medium, fine, 3d, elev)
 symbol rect(-Thick / 2, 0, Thick / 2, Depth)
 ---
+ddcf 2
 family Facade Mullion
+version 1.0.0
+uid be682481f2eacd5288b7be8c82d749ff
+kind generic
 category generic
 host floor
 ifc IfcMember MULLION
@@ -1107,6 +1489,11 @@ param Height length type 3000mm
 param Depth length type 150mm
 param Thick length type 60mm
 param Frame material type "Aluminium Dark Grey"
+param Description text type "Facade Mullion, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "m"
+param Classification.DIN276 text type "330"
+param Classification.Uniclass text type "Pr_25"
 type "H2.7" Height=2700mm
 type "H3.0" Height=3000mm
 type "H3.3" Height=3300mm
@@ -1123,7 +1510,11 @@ type "H120in" Height=120in
 extrude Body poly(-Thick / 2 + 10mm, 0, Thick / 2 - 10mm, 0, Thick / 2 - 10mm, Depth - 25mm, Thick / 2, Depth - 25mm, Thick / 2, Depth, -Thick / 2, Depth, -Thick / 2, Depth - 25mm, -Thick / 2 + 10mm, Depth - 25mm) z(0, Height) mat(Frame) show(3d, elev)
 symbol rect(-Thick / 2, 0, Thick / 2, Depth)
 ---
+ddcf 2
 family Facade Panel
+version 1.0.0
+uid 12a5849aef0b6df431f1e56f27411dd9
+kind generic
 category generic
 host floor
 ifc IfcCovering CLADDING
@@ -1132,6 +1523,11 @@ param Width length type 1200mm
 param Thick length type 40mm
 param Gap length type 30mm
 param Cladding material type "Fibre Cement Grey"
+param Description text type "Facade Panel, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "330"
+param Classification.Uniclass text type "Pr_25"
 type "H2.7" Height=2700mm
 type "H3.0" Height=3000mm
 type "H3.3" Height=3300mm
@@ -1150,7 +1546,11 @@ extrude RailLeft rect(-Width / 2 + 60mm, 0, -Width / 2 + 100mm, Gap) z(0, Height
 extrude RailRight rect(Width / 2 - 100mm, 0, Width / 2 - 60mm, Gap) z(0, Height - 20mm) mat(Cladding) show(medium, fine, 3d, elev)
 symbol rect(-Width / 2, Gap, Width / 2, Gap + Thick)
 ---
+ddcf 2
 family Balcony
+version 1.0.0
+uid ef41de075c4e7470fe44fa4cadeb5cbf
+kind generic
 category generic
 host floor
 ifc IfcSlab NOTDEFINED
@@ -1161,6 +1561,11 @@ param Rail length type 1100mm
 param Glass length type 20mm
 param Deck material type "Concrete"
 param Pane material type "Glass Clear"
+param Description text type "Balcony, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "350"
+param Classification.Uniclass text type "Ss_30"
 type "W2400" Width=2400mm
 type "W3000" Width=3000mm
 type "W3600" Width=3600mm
@@ -1172,7 +1577,11 @@ extrude Left rect(-Width / 2, 0, -Width / 2 + Glass, Depth - Glass) z(0, Rail) m
 extrude Right rect(Width / 2 - Glass, 0, Width / 2, Depth - Glass) z(0, Rail) mat(Pane) show(3d, elev)
 symbol rect(-Width / 2, 0, Width / 2, Depth)
 ---
+ddcf 2
 family Loggia
+version 1.0.0
+uid bdc436aea01875c102bfba587b94ac08
+kind generic
 category generic
 host floor
 ifc IfcSlab NOTDEFINED
@@ -1186,6 +1595,11 @@ param Glass length type 20mm
 param Deck material type "Concrete"
 param Side material type "Fibre Cement Grey"
 param Pane material type "Glass Clear"
+param Description text type "Loggia, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "350"
+param Classification.Uniclass text type "Ss_30"
 type "W2400" Width=2400mm
 type "W3000" Width=3000mm
 type "W3600" Width=3600mm
@@ -1198,7 +1612,11 @@ extrude Right rect(Width / 2 - Screen, 0, Width / 2, Depth) z(0, Height) mat(Sid
 extrude Top rect(-Width / 2, 0, Width / 2, Depth) z(Height, Height + Slab) mat(Side) show(3d, elev)
 symbol rect(-Width / 2, 0, Width / 2, Depth)
 ---
+ddcf 2
 family Entrance Canopy
+version 1.0.0
+uid e522b1fdc27bbdb2098529a0e7a88bc5
+kind generic
 category generic
 host floor
 ifc IfcBuildingElementProxy ELEMENT
@@ -1207,6 +1625,11 @@ param Depth length type 1800mm
 param Lift length type 2700mm
 param Thick length type 200mm
 param Cover material type "Aluminium Dark Grey"
+param Description text type "Entrance Canopy, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "360"
+param Classification.Uniclass text type "Ss_30"
 type "3600x1800" Width=3600mm
 type "6000x2400" Width=6000mm, Depth=2400mm
 type "120x60in" Width=120in, Depth=60in
@@ -1217,13 +1640,22 @@ sweep TieLeft circle(0, 0, 15mm) path(-Width / 2 + 150mm, Depth - 100mm, Lift + 
 sweep TieRight circle(0, 0, 15mm) path(Width / 2 - 150mm, Depth - 100mm, Lift + Thick - 40mm, Width / 2 - 150mm, 20mm, Lift + Thick + 1000mm) mat(Cover) show(medium, fine, 3d, elev)
 symbol rect(-Width / 2, 0, Width / 2, Depth)
 ---
+ddcf 2
 family Paving Slab
+version 1.0.0
+uid fb9d4cb4624374879983023825599b84
+kind generic
 category generic
 host floor
 ifc IfcBuildingElementProxy ELEMENT
 param Size length type 1500mm
 param Thick length type 30mm
 param Stone material type "Concrete Paving"
+param Description text type "Paving Slab, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "520"
+param Classification.Uniclass text type "Ss_30"
 type "1500" Size=1500mm
 type "60in" Size=60in
 type "Path" Size=1500mm
@@ -1231,7 +1663,11 @@ extrude Body rect(-Size / 2 + 5mm, -Size / 2 + 5mm, Size / 2 - 5mm, Size / 2 - 5
 blend Arris rect(-Size / 2 + 5mm, -Size / 2 + 5mm, Size / 2 - 5mm, Size / 2 - 5mm) rect(-Size / 2 + 9mm, -Size / 2 + 9mm, Size / 2 - 9mm, Size / 2 - 9mm) z(Thick - 4mm, Thick) mat(Stone) show(3d, elev)
 symbol rect(-Size / 2, -Size / 2, Size / 2, Size / 2)
 ---
+ddcf 2
 family Tree
+version 1.0.0
+uid 41b861b272480900156da548b736033d
+kind generic
 category planting
 host floor
 ifc IfcGeographicElement VEGETATION
@@ -1264,6 +1700,11 @@ param Botanical text type ""
 param Inner material type "Foliage Shade"
 param Light material type "Foliage Light"
 param Streak material type "Bark Brown Streak"
+param Description text type "Tree, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "570"
+param Classification.Uniclass text type "Pr_45"
 type "Oak A" Form=0, Height=14000mm, Crown=11000mm, Trunk=600mm, Clear=3500mm, Leaf=1, Seed=107, Group=0, Weight=1, Bark="Bark Dark", Streak="Bark Dark Streak", Botanical="Quercus robur"
 type "Oak B" Form=0, Height=12600mm, Crown=11880mm, Trunk=552mm, Clear=3325mm, Leaf=1, Seed=114, Group=0, Weight=1, Bark="Bark Dark", Streak="Bark Dark Streak", Botanical="Quercus robur"
 type "Linden A" Form=1, Height=16000mm, Crown=8500mm, Trunk=500mm, Clear=3000mm, Leaf=1, Seed=121, Group=0, Weight=1, Botanical="Tilia cordata"
@@ -1447,7 +1888,11 @@ plant Shade part(shade) form(Form) height(Height * Scale) crown(Crown * Scale) t
 plant Light part(light) form(Form) height(Height * Scale) crown(Crown * Scale) trunk(Trunk * Scale) clear(min(max(Clear * Scale, MinClear), Height * Scale * 0.9)) leaf(Leaf) seed(Seed) mat(Light) show(3d, elev)
 plant Streak part(streak) form(Form) height(Height * Scale) crown(Crown * Scale) trunk(Trunk * Scale) clear(min(max(Clear * Scale, MinClear), Height * Scale * 0.9)) leaf(Leaf) seed(Seed) mat(Streak) show(3d, elev)
 ---
+ddcf 2
 family Planter
+version 1.0.0
+uid 065b41d0d13b903ed9905c326454c53d
+kind generic
 category planting
 host floor
 ifc IfcGeographicElement NOTDEFINED
@@ -1457,6 +1902,11 @@ param Width length type 600mm
 param Box length type 500mm
 param Timber material type "Timber Larch"
 param Leaves material type "Foliage Green"
+param Description text type "Planter, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "570"
+param Classification.Uniclass text type "Pr_45"
 type "H0" Lift=0mm
 type "H2.7" Lift=2950mm
 type "H3.0" Lift=3250mm
@@ -1475,7 +1925,11 @@ extrude Body rect(-Length / 2, -Width / 2, Length / 2, Width / 2) z(Lift, Lift +
 extrude Shrub rect(-Length / 2 + 100mm, -Width / 2 + 100mm, Length / 2 - 100mm, Width / 2 - 100mm) z(Lift + Box, Lift + Box + 600mm) mat(Leaves) show(3d, elev)
 symbol rect(-Length / 2, -Width / 2, Length / 2, Width / 2)
 ---
+ddcf 2
 family Hedge
+version 1.0.0
+uid b88da4a0b52f68a5aefe9eaafed8d43a
+kind generic
 category planting
 host floor
 ifc IfcGeographicElement VEGETATION
@@ -1489,6 +1943,11 @@ param Height length type 1200mm
 param Scale number instance 1
 param Leaves material type "Foliage Green"
 param Botanical text type ""
+param Description text type "Hedge, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "m"
+param Classification.DIN276 text type "570"
+param Classification.Uniclass text type "Pr_45"
 type "Clipped 1200" Height=1200mm
 type "Low 600" Height=600mm, Width=500mm
 type "Tall 1800" Height=1800mm, Width=800mm
@@ -1526,7 +1985,11 @@ symbol line(Length / 2, -Width * Scale / 2, Length / 2, Width * Scale / 2)
 symbol line(-Length / 2, 0.4 * Width * Scale, Length / 2, 0.4 * Width * Scale)
 symbol line(-Length / 2, -0.4 * Width * Scale, Length / 2, -0.4 * Width * Scale)
 ---
+ddcf 2
 family Shrub
+version 1.0.0
+uid 35954be7757489e8bbc676b92d0a41fb
+kind generic
 category planting
 host floor
 ifc IfcGeographicElement VEGETATION
@@ -1543,6 +2006,11 @@ param Scale number instance 1
 param Bark material type "Bark Brown"
 param Leaves material type "Foliage Green"
 param Botanical text type ""
+param Description text type "Shrub, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "570"
+param Classification.Uniclass text type "Pr_45"
 type "Round 1" Form=0, Height=1100mm, Crown=1300mm, Seed=11
 type "Round 2" Form=0, Height=1500mm, Crown=1700mm, Seed=12
 type "Oval 1" Form=1, Height=1600mm, Crown=1100mm, Seed=13
@@ -1554,7 +2022,11 @@ type "Round 48in" Form=0, Height=48in, Crown=54in, Seed=18
 plant Stem part(wood) form(Form) height(Height * Scale) crown(Crown * Scale) trunk(Trunk * Scale) clear(Clear * Scale) leaf(Leaf) seed(Seed + round(Scale * 100)) mat(Bark) show(plan, 3d, elev)
 plant Crown part(foliage) form(Form) height(Height * Scale) crown(Crown * Scale) trunk(Trunk * Scale) clear(Clear * Scale) leaf(Leaf) seed(Seed + round(Scale * 100)) mat(Leaves) show(plan, 3d, elev)
 ---
+ddcf 2
 family Lawn
+version 1.0.0
+uid af3481f4d153c19afd9ae483694ebde7
+kind generic
 category planting
 host floor
 ifc IfcGeographicElement NOTDEFINED
@@ -1563,6 +2035,11 @@ param Size length type 6000mm
 param Thick length type 20mm
 param Cover material type "Lawn Grass"
 param Edge material type "Steel Grey"
+param Description text type "Lawn, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "m2"
+param Classification.DIN276 text type "570"
+param Classification.Uniclass text type "Pr_45"
 type "Lawn" Size=6000mm
 type "Bed" Size=1500mm, Thick=60mm, Cover="Planting Soil"
 type "240in" Size=240in, Thick=0.75in
@@ -1573,7 +2050,11 @@ extrude EdgeL rect(-Size / 2, -Size / 2 + 5mm, -Size / 2 + 5mm, Size / 2 - 5mm) 
 extrude EdgeR rect(Size / 2 - 5mm, -Size / 2 + 5mm, Size / 2, Size / 2 - 5mm) z(0, Thick) mat(Edge) show(3d, elev)
 symbol rect(-Size / 2, -Size / 2, Size / 2, Size / 2)
 ---
+ddcf 2
 family Glass Rail
+version 1.0.0
+uid e40b85b44186aabc8f90a9fcd4180165
+kind generic
 category generic
 host floor
 ifc IfcRailing BALUSTRADE
@@ -1581,6 +2062,11 @@ param Length length type 3000mm
 param Height length type 1100mm
 param Glass length type 20mm
 param Pane material type "Glass Clear"
+param Description text type "Glass Rail, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "m"
+param Classification.DIN276 text type "339"
+param Classification.Uniclass text type "Ss_25"
 type "3000" Length=3000mm
 type "120in" Length=120in
 extrude Shoe poly(-Length / 2, -45mm, Length / 2, -45mm, Length / 2, 45mm, -Length / 2, 45mm) z(0, 110mm) mat(Pane) show(3d, elev)
@@ -1588,7 +2074,11 @@ extrude Pane rect(-Length / 2 + 5mm, -Glass / 2, Length / 2 - 5mm, Glass / 2) z(
 sweep Cap circle(0, 0, 21mm) path(-Length / 2 + 5mm, 0, Height - 21mm, Length / 2 - 5mm, 0, Height - 21mm) mat(Pane) show(3d, elev)
 symbol rect(-Length / 2, -Glass / 2, Length / 2, Glass / 2)
 ---
+ddcf 2
 family Washing Machine
+version 1.0.0
+uid 0a88e867c5c94df038504aa664da7807
+kind generic
 category plumbing
 host floor
 ifc IfcElectricAppliance WASHINGMACHINE
@@ -1599,6 +2089,11 @@ param Width length type 600mm
 param Depth length type 600mm
 param Height length type 850mm
 param Casing material type "Steel White"
+param Description text type "Washing Machine, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1619,7 +2114,11 @@ connector Waste pipe sanitary at(200mm, 200mm, 0) dir(0, 0, -1) size(40mm)
 connector Cold pipe cold_water at(-200mm, 300mm, 600mm) dir(0, 1, 0) size(15mm)
 connector Power conduit power at(0, 300mm, 300mm) dir(0, 1, 0) size(20mm)
 ---
+ddcf 2
 family Dishwasher
+version 1.0.0
+uid c1d4392a94a80d60a801e8bcb3b8d939
+kind generic
 category plumbing
 host floor
 ifc IfcElectricAppliance DISHWASHER
@@ -1630,6 +2129,11 @@ param Width length type 600mm
 param Depth length type 600mm
 param Height length type 850mm
 param Casing material type "Steel White"
+param Description text type "Dishwasher, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1649,7 +2153,11 @@ connector Waste pipe sanitary at(200mm, 200mm, 0) dir(0, 0, -1) size(40mm)
 connector Cold pipe cold_water at(-200mm, 300mm, 600mm) dir(0, 1, 0) size(15mm)
 connector Power conduit power at(0, 300mm, 300mm) dir(0, 1, 0) size(20mm)
 ---
+ddcf 2
 family Cooker
+version 1.0.0
+uid f958386509a2102bf7dd62890344cbfa
+kind generic
 category plumbing
 host floor
 ifc IfcElectricAppliance ELECTRICCOOKER
@@ -1658,6 +2166,11 @@ param Width length type 600mm
 param Depth length type 600mm
 param Height length type 850mm
 param Casing material type "Steel White"
+param Description text type "Cooker, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1680,7 +2193,11 @@ symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front, Right, Back) show(medium, fine)
 connector Power conduit power at(0, 300mm, 300mm) dir(0, 1, 0) size(20mm)
 ---
+ddcf 2
 family Platform Lift
+version 1.0.0
+uid 1fe6cfb9813a9348733e02b8e8350c9f
+kind generic
 category equipment
 host floor
 ifc IfcTransportElement LIFTINGGEAR
@@ -1691,6 +2208,11 @@ param Guard length type 1100mm
 param Deck length type 60mm
 param Mast length type 200mm
 param Steel material type "Steel White"
+param Description text type "Platform Lift, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1705,7 +2227,11 @@ symbol rect(Left, Front, Right, Back)
 symbol rect(Left, Front, Left + Mast, Back)
 symbol line(Left + Mast, Back, Right, Front) show(medium, fine)
 ---
+ddcf 2
 family Wall Cabinet
+version 1.0.0
+uid df12d381cb74874c69e5c558c468fcb5
+kind generic
 category casework
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -1715,6 +2241,11 @@ param Height length type 720mm
 param Elevation length type 1450mm
 param Door length type 18mm
 param Carcass material type "Melamine White"
+param Description text type "Wall Cabinet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "371"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = 0
 ref Right x = Length
 ref Front y = 0
@@ -1730,7 +2261,11 @@ extrude Doors rect(Left, Front, Right, Front + Door) z(Elevation, Elevation + He
 symbol line(Left, Front, Right, Front)
 symbol line(Left, Front, Right, Back) show(medium, fine)
 ---
+ddcf 2
 family Cooker Hood
+version 1.0.0
+uid 683796101b74eb17c395c088e711dfb4
+kind generic
 category equipment
 host floor
 ifc IfcElectricAppliance NOTDEFINED
@@ -1743,6 +2278,11 @@ param Chimney length type 250mm
 param ChimneyH length type 500mm
 param Duct length type 150mm
 param Casing material type "Stainless Steel"
+param Description text type "Cooker Hood, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1757,7 +2297,11 @@ symbol rect(-Chimney / 2, Back - Chimney, Chimney / 2, Back)
 connector Exhaust duct exhaust_air at(0, Back - Chimney / 2, Elevation + Canopy + ChimneyH) dir(0, 0, 1) size(Duct)
 connector Power conduit power at(0, Back, Elevation + Canopy + ChimneyH - 100mm) dir(0, 1, 0) size(20mm)
 ---
+ddcf 2
 family Water Heater
+version 1.0.0
+uid bc2082160818284060caa78125aafd6d
+kind generic
 category plumbing
 host wall
 ifc IfcElectricAppliance FREESTANDINGWATERHEATER
@@ -1769,6 +2313,11 @@ param Diameter length type 450mm
 param Height length type 800mm
 param Elevation length type 1200mm
 param Casing material type "Enamel White"
+param Description text type "Water Heater, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "420"
+param Classification.Uniclass text type "Pr_60"
 ref Wall y = 0
 ref Centre x = 0
 type "80 l" Diameter=450mm, Height=800mm, Volume=80
@@ -1781,7 +2330,11 @@ connector Cold pipe cold_water at(Centre - 60mm, Wall + Diameter / 2, Elevation)
 connector Hot pipe hot_water at(Centre + 60mm, Wall + Diameter / 2, Elevation) dir(0, 0, -1) size(15mm)
 connector Power conduit power at(Centre, Wall, Elevation + Height / 2) dir(0, -1, 0) size(20mm)
 ---
+ddcf 2
 family Mirror
+version 1.0.0
+uid 40b4c34c6dc1790b953cb9297aebbbba
+kind generic
 category generic
 host wall
 ifc IfcFurniture NOTDEFINED
@@ -1790,6 +2343,11 @@ param Height length type 700mm
 param Depth length type 20mm
 param Elevation length type 1100mm
 param Glass material type "Mirror Glass"
+param Description text type "Mirror, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "500x700" Width=500mm, Height=700mm
@@ -1799,7 +2357,11 @@ extrude Back rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + Depth - 6
 extrude Glass rect(Centre - Width / 2 + 15mm, Wall + Depth - 6mm, Centre + Width / 2 - 15mm, Wall + Depth) z(Elevation + 15mm, Elevation + Height - 15mm) mat(Glass) show(3d, elev)
 symbol rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + Depth)
 ---
+ddcf 2
 family Towel Rail
+version 1.0.0
+uid f5b5704fb5f3297d2d2b6dc04fa80778
+kind generic
 category generic
 host wall
 ifc IfcFurniture NOTDEFINED
@@ -1809,6 +2371,11 @@ param Depth length type 100mm
 param Bar length type 25mm
 param Elevation length type 900mm
 param Steel material type "Chrome"
+param Description text type "Towel Rail, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "500x800" Width=500mm, Height=800mm
@@ -1820,7 +2387,11 @@ extrude Bars rect(Centre - Width / 2, Depth - Bar, Centre + Width / 2, Depth) z(
 extrude Mount rect(Centre - Bar / 2, Wall, Centre + Bar / 2, Depth - Bar) z(Elevation + Height - Bar, Elevation + Height) mat(Steel) show(3d, elev)
 symbol rect(Centre - Width / 2, Wall, Centre + Width / 2, Depth)
 ---
+ddcf 2
 family Toilet Roll Holder
+version 1.0.0
+uid 50ce1a3c0428db665ffdfc6bdc2a5c1b
+kind generic
 category generic
 host wall
 ifc IfcFurniture NOTDEFINED
@@ -1828,6 +2399,11 @@ param Width length type 150mm
 param Depth length type 120mm
 param Elevation length type 700mm
 param Steel material type "Chrome"
+param Description text type "Toilet Roll Holder, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "150" Width=150mm
@@ -1836,7 +2412,11 @@ extrude Plate rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + 10mm) z(
 extrude Arm rect(Centre - Width / 2, Wall + 10mm, Centre + Width / 2, Depth) z(Elevation + 20mm, Elevation + 40mm) mat(Steel) show(3d, elev)
 symbol rect(Centre - Width / 2, Wall, Centre + Width / 2, Depth)
 ---
+ddcf 2
 family Coat Rack
+version 1.0.0
+uid 03789074d68a384a6fc673ad76ee0fad
+kind generic
 category furniture
 host wall
 ifc IfcFurniture NOTDEFINED
@@ -1845,6 +2425,11 @@ param Depth length type 250mm
 param Elevation length type 1650mm
 param Shelf length type 20mm
 param Wood material type "Oak"
+param Description text type "Coat Rack, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Wall y = 0
 ref Centre x = 0
 type "900" Width=900mm
@@ -1854,7 +2439,11 @@ extrude Board rect(Centre - Width / 2, Wall, Centre + Width / 2, Wall + Shelf) z
 extrude Shelf rect(Centre - Width / 2, Wall, Centre + Width / 2, Depth) z(Elevation + 150mm, Elevation + 150mm + Shelf) mat(Wood) show(3d, elev)
 symbol rect(Centre - Width / 2, Wall, Centre + Width / 2, Depth)
 ---
+ddcf 2
 family Escalator
+version 1.0.0
+uid a48c746aa0bdccaca0dc4454c75b5013
+kind generic
 category equipment
 host floor
 ifc IfcTransportElement ESCALATOR
@@ -1869,6 +2458,11 @@ param Panel length type 20mm
 param Casing material type "Steel Grey"
 param Steps material type "Stainless Steel"
 param Screen material type "Glass Clear"
+param Description text type "Escalator, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "6000" Rise=6000mm, Run=10392mm
 type "8400" Rise=8400mm, Run=14549mm
 type "236in" Rise=236in, Run=409in, Landing=118in, Width=65in, Band=39in
@@ -1880,7 +2474,11 @@ symbol rect(-Landing, -Width / 2, Run + Landing, Width / 2)
 symbol line(0, -Band / 2, Run, -Band / 2) show(medium, fine)
 symbol line(0, Band / 2, Run, Band / 2) show(medium, fine)
 ---
+ddcf 2
 family Shoe Cabinet
+version 1.0.0
+uid 2518a15deebbd50fb803be668355f34e
+kind generic
 category furniture
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -1889,6 +2487,11 @@ param Depth length type 350mm
 param Height length type 1000mm
 param Plinth length type 60mm
 param Wood material type "Oak"
+param Description text type "Shoe Cabinet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1900,7 +2503,11 @@ extrude Plinth rect(Left + 30mm, Front + 30mm, Right - 30mm, Back) z(0, Plinth) 
 extrude Body rect(Left, Front, Right, Back) z(Plinth, Height) mat(Wood) show(3d, elev)
 symbol rect(Left, Front, Right, Back)
 ---
+ddcf 2
 family Coffee Table
+version 1.0.0
+uid ebb5029fafe0ac70238291c8af0173bd
+kind generic
 category furniture
 host floor
 ifc IfcFurniture TABLE
@@ -1910,6 +2517,11 @@ param Height length type 420mm
 param Top length type 25mm
 param Leg length type 50mm
 param Wood material type "Oak"
+param Description text type "Coffee Table, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1924,7 +2536,11 @@ extrude Leg3 rect(Left, Back - Leg, Left + Leg, Back) z(0, Height - Top) mat(Woo
 extrude Leg4 rect(Right - Leg, Back - Leg, Right, Back) z(0, Height - Top) mat(Wood) show(3d, elev)
 symbol rect(Left, Front, Right, Back)
 ---
+ddcf 2
 family TV Unit
+version 1.0.0
+uid e8c87d2633b65544b9a19bd6db520a37
+kind generic
 category furniture
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -1935,6 +2551,11 @@ param Screen length type 1250mm
 param ScreenH length type 720mm
 param Wood material type "Oak"
 param Glass material type "Black Glass"
+param Description text type "TV Unit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1947,7 +2568,11 @@ extrude Screen rect(-Screen / 2, Back - 80mm, Screen / 2, Back - 40mm) z(Height 
 symbol rect(Left, Front, Right, Back)
 symbol line(-Screen / 2, Back - 60mm, Screen / 2, Back - 60mm) show(medium, fine)
 ---
+ddcf 2
 family Examination Couch
+version 1.0.0
+uid f069120c97385aff58ee4a733b4a25a0
+kind generic
 category furniture
 host floor
 ifc IfcFurniture BED
@@ -1957,6 +2582,11 @@ param Height length type 700mm
 param Pad length type 80mm
 param Frame material type "Powder Coat White"
 param Cover material type "Vinyl Blue"
+param Description text type "Examination Couch, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Length / 2
 ref Right x = Length / 2
 ref Front y = -Width / 2
@@ -1969,7 +2599,11 @@ extrude Pad rect(Left, Front, Right, Back) z(Height - Pad, Height) mat(Cover) sh
 symbol rect(Left, Front, Right, Back)
 symbol line(Right - 500mm, Front, Right - 500mm, Back) show(medium, fine)
 ---
+ddcf 2
 family Medical Cabinet
+version 1.0.0
+uid 962ba1dd5d4b760ba6f9e13ca0b28f84
+kind generic
 category furniture
 host floor
 ifc IfcFurniture NOTDEFINED
@@ -1978,6 +2612,11 @@ param Depth length type 400mm
 param Height length type 1900mm
 param Plinth length type 80mm
 param Steel material type "Powder Coat White"
+param Description text type "Medical Cabinet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "610"
+param Classification.Uniclass text type "Pr_40"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -1990,7 +2629,11 @@ extrude Body rect(Left, Front, Right, Back) z(Plinth, Height) mat(Steel) show(3d
 symbol rect(Left, Front, Right, Back)
 symbol line(0, Front, 0, Back) show(medium, fine)
 ---
+ddcf 2
 family Sprinkler Head
+version 1.0.0
+uid 3bf2923b4a344446d651492576501e37
+kind generic
 category plumbing
 host ceiling
 ifc IfcFireSuppressionTerminal SPRINKLER
@@ -1999,6 +2642,11 @@ param Stem length type 60mm
 param Deflector length type 50mm
 param Flow number type 1.5
 param Finish material type "Steel White"
+param Description text type "Sprinkler Head, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "475"
+param Classification.Uniclass text type "Pr_70"
 type "Pendent" Boss=25mm
 type "Pendent 1in" Boss=1in, Stem=2.4in, Deflector=2in
 revolve Body rect(0, 0mm, Boss / 2, Stem) mat(Finish) show(3d, elev)
@@ -2007,7 +2655,11 @@ symbol rect(-Deflector / 2, -Deflector / 2, Deflector / 2, Deflector / 2)
 symbol line(-Deflector / 2, 0mm, Deflector / 2, 0mm) show(medium, fine)
 connector Inlet pipe sprinkler at(0, 0, Stem) dir(0, 0, 1) size(15mm)
 ---
+ddcf 2
 family Fire Pump
+version 1.0.0
+uid 353fa7b2e8e78a66fdd0df3670f4e831
+kind generic
 category equipment
 host floor
 ifc IfcPump ENDSUCTION
@@ -2016,6 +2668,11 @@ param Width length type 700mm
 param Height length type 800mm
 param Port length type 100mm
 param Casing material type "Steel White"
+param Description text type "Fire Pump, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "475"
+param Classification.Uniclass text type "Pr_60"
 type "Booster" Length=1600mm
 type "Booster 63in" Length=63in, Width=28in, Height=31in, Port=4in
 extrude Body rect(-Length / 2, -Width / 2, Length / 2, Width / 2) z(0mm, 150mm) mat(Casing) show(3d, elev)
@@ -2026,7 +2683,11 @@ symbol line(-Length / 2, -Width / 2, Length / 2, Width / 2) show(medium, fine)
 connector Inlet pipe sprinkler at(-Length / 2, 0, Height / 2) dir(-1, 0, 0) size(Port)
 connector Outlet pipe sprinkler at(Length / 2, 0, Height / 2) dir(1, 0, 0) size(Port)
 ---
+ddcf 2
 family Pressurisation Fan
+version 1.0.0
+uid e38687937f901cb406ef425f304195c9
+kind generic
 category equipment
 host floor
 ifc IfcUnitaryEquipment AIRHANDLER
@@ -2034,6 +2695,11 @@ param Length length type 1200mm
 param Width length type 900mm
 param Height length type 1000mm
 param Casing material type "Steel White"
+param Description text type "Pressurisation Fan, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_65"
 type "Stair fan" Length=1200mm
 type "Stair fan 47in" Length=47in, Width=35in, Height=39in
 extrude Body rect(-Length / 2, -Width / 2, Length / 2, Width / 2) z(0mm, Height - 50mm) mat(Casing) show(3d, elev)
@@ -2041,7 +2707,11 @@ extrude Inlet circle(0, 0, Width / 2 - 100mm) z(Height - 50mm, Height) mat(Casin
 symbol rect(-Length / 2, -Width / 2, Length / 2, Width / 2)
 symbol line(-Length / 2, -Width / 2, Length / 2, Width / 2) show(medium, fine)
 ---
+ddcf 2
 family Lift Car
+version 1.0.0
+uid e4942c0cc31b60af177b1b0db2e858f2
+kind generic
 category equipment
 host floor
 ifc IfcTransportElement ELEVATOR
@@ -2053,6 +2723,11 @@ param Wall length type 40mm
 param Floor length type 80mm
 param Steel material type "Stainless Steel"
 param Panel material type "Steel Grey"
+param Description text type "Lift Car, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "630 kg" Width=1100mm, Depth=1400mm, DoorW=900mm
 type "800 kg" Width=1350mm, Depth=1400mm, DoorW=900mm
 type "1000 kg" Width=1100mm, Depth=2100mm, DoorW=900mm
@@ -2071,7 +2746,11 @@ symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2, Width / 2, Depth / 2) show(medium, fine)
 symbol line(-Width / 2, Depth / 2, Width / 2, -Depth / 2) show(medium, fine)
 ---
+ddcf 2
 family Lift Landing Door
+version 1.0.0
+uid 20fdbf9195d4487ea2ab932caa209aa9
+kind generic
 category door
 host floor
 ifc IfcDoor NOTDEFINED
@@ -2080,6 +2759,11 @@ param Height length type 2100mm
 param Jamb length type 100mm
 param Thick length type 80mm
 param Leaf material type "Stainless Steel"
+param Description text type "Lift Landing Door, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "800" Width=800mm
 type "900" Width=900mm
 type "1100" Width=1100mm
@@ -2093,7 +2777,11 @@ extrude LeafR rect(0, -Thick / 4, Width / 2, Thick / 4) z(0mm, Height) mat(Leaf)
 symbol rect(-Width / 2 - Jamb, -Thick / 2, Width / 2 + Jamb, Thick / 2)
 symbol line(-Width / 2, 0, Width / 2, 0) show(medium, fine)
 ---
+ddcf 2
 family Lift Pit
+version 1.0.0
+uid 740e0f0c836607d0875f300df214f5e9
+kind generic
 category equipment
 host floor
 ifc IfcBuildingElementProxy ELEMENT
@@ -2103,6 +2791,11 @@ param Pit length type 1100mm
 param Wall length type 200mm
 param Slab length type 250mm
 param Concrete material type "Concrete"
+param Description text type "Lift Pit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "630 kg slow" Width=1600mm, Depth=1850mm, Pit=1100mm
 type "630 kg medium" Width=1600mm, Depth=1850mm, Pit=1600mm
 type "630 kg fast" Width=1600mm, Depth=1850mm, Pit=2500mm
@@ -2127,7 +2820,11 @@ extrude WallE rect(Width / 2 - Wall, -Depth / 2 + Wall, Width / 2, Depth / 2 - W
 symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2, Width / 2, Depth / 2) show(medium, fine)
 ---
+ddcf 2
 family Lift Overrun
+version 1.0.0
+uid 30c02665b30e70d2b176c6e36f43ba87
+kind generic
 category equipment
 host floor
 ifc IfcBuildingElementProxy ELEMENT
@@ -2137,6 +2834,11 @@ param Head length type 1100mm
 param Wall length type 200mm
 param Slab length type 250mm
 param Concrete material type "Concrete"
+param Description text type "Lift Overrun, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "630 kg slow" Width=1600mm, Depth=1850mm, Head=3800mm
 type "630 kg medium" Width=1600mm, Depth=1850mm, Head=4400mm
 type "630 kg fast" Width=1600mm, Depth=1850mm, Head=5600mm
@@ -2161,7 +2863,11 @@ extrude Cap rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2) z(Head - Slab, He
 symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2, Width / 2, Depth / 2) show(medium, fine)
 ---
+ddcf 2
 family Lift Machine
+version 1.0.0
+uid 3547890f31a59ef44f70115bc4b00d21
+kind generic
 category equipment
 host floor
 ifc IfcTransportElement ELEVATOR
@@ -2169,6 +2875,11 @@ param Width length type 800mm
 param Depth length type 500mm
 param Height length type 600mm
 param Casing material type "Steel Grey"
+param Description text type "Lift Machine, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "slow" Width=600mm, Depth=400mm, Height=500mm
 type "medium" Width=800mm, Depth=500mm, Height=600mm
 type "fast" Width=1000mm, Depth=700mm, Height=800mm
@@ -2179,7 +2890,11 @@ extrude Sheave circle(Width / 4, 0, Depth / 2 - 30mm) z(100mm, Height) mat(Casin
 symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2, Width / 2, Depth / 2) show(medium, fine)
 ---
+ddcf 2
 family Server Rack
+version 1.0.0
+uid 660961c5e7a8cb0655a8e96a2c84fc5d
+kind generic
 category equipment
 host floor
 ifc IfcElectricAppliance NOTDEFINED
@@ -2190,6 +2905,11 @@ param Frame length type 40mm
 param Door length type 25mm
 param Casing material type "Epoxy Black"
 param Mesh material type "Black Glass"
+param Description text type "Server Rack, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "450"
+param Classification.Uniclass text type "Pr_65"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -2203,7 +2923,11 @@ symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + Door, Right, Front + Door) show(medium, fine)
 symbol line(Left, Front, Right, Back) show(fine)
 ---
+ddcf 2
 family CRAH Unit
+version 1.0.0
+uid 444476de51c474feacb4fb392cc01b71
+kind generic
 category equipment
 host floor
 ifc IfcUnitaryEquipment AIRHANDLER
@@ -2217,6 +2941,11 @@ param SupplyZ length type 150mm
 param ReturnZ length type 450mm
 param Casing material type "Steel White"
 param Louvre material type "Steel Grey"
+param Description text type "CRAH Unit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_60"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -2233,7 +2962,11 @@ symbol line(Left, Back, Right, Front) show(medium, fine)
 connector CHWS pipe chilled_water at(-Width / 4, Front, SupplyZ) dir(0, -1, 0) size(PortD)
 connector CHWR pipe chilled_water at(Width / 4, Front, ReturnZ) dir(0, -1, 0) size(PortD)
 ---
+ddcf 2
 family Chiller
+version 1.0.0
+uid e260aa83a3db7641a9846a4662705bee
+kind generic
 category equipment
 host floor
 ifc IfcUnitaryEquipment NOTDEFINED
@@ -2248,6 +2981,11 @@ param SupplyZ length type 600mm
 param ReturnZ length type 1100mm
 param Casing material type "Steel Grey"
 param Guard material type "Aluminium Dark Grey"
+param Description text type "Chiller, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "430"
+param Classification.Uniclass text type "Pr_60"
 ref Left x = -Length / 2
 ref Right x = Length / 2
 ref Front y = -Width / 2
@@ -2265,7 +3003,11 @@ symbol circle(Length / 4, 0, Fan / 2) show(medium, fine)
 connector CHWS pipe chilled_water at(Left + 400mm, Front, SupplyZ) dir(0, -1, 0) size(PortD)
 connector CHWR pipe chilled_water at(Left + 900mm, Front, ReturnZ) dir(0, -1, 0) size(PortD)
 ---
+ddcf 2
 family UPS
+version 1.0.0
+uid 6bae46a0822e4482be52a16b424a85e1
+kind generic
 category electrical
 host floor
 ifc IfcElectricAppliance NOTDEFINED
@@ -2276,6 +3018,11 @@ param Height length type 2000mm
 param Panel length type 400mm
 param Casing material type "Steel Grey"
 param Screen material type "Black Glass"
+param Description text type "UPS, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_60"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -2289,7 +3036,11 @@ extrude Display rect(Left + 100mm, Front - 10mm, Left + 100mm + Panel, Front) z(
 symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front, Right, Back) show(medium, fine)
 ---
+ddcf 2
 family Battery Cabinet
+version 1.0.0
+uid 2da44b73306d251d0afc20b643189022
+kind generic
 category electrical
 host floor
 ifc IfcElectricAppliance NOTDEFINED
@@ -2298,6 +3049,11 @@ param Width length type 800mm
 param Depth length type 800mm
 param Height length type 2000mm
 param Casing material type "Steel Grey"
+param Description text type "Battery Cabinet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_60"
 ref Left x = -Width / 2
 ref Right x = Width / 2
 ref Front y = -Depth / 2
@@ -2310,7 +3066,11 @@ extrude Handle rect(Right - 80mm, Front - 20mm, Right - 60mm, Front) z(Height / 
 symbol rect(Left, Front, Right, Back)
 symbol line(Left, Front + 100mm, Right, Front + 100mm) show(medium, fine)
 ---
+ddcf 2
 family Generator Set
+version 1.0.0
+uid 22e68a53c4e52385fe062b8976139376
+kind generic
 category electrical
 host floor
 ifc IfcElectricAppliance NOTDEFINED
@@ -2322,6 +3082,11 @@ param Stack length type 400mm
 param StackH length type 1500mm
 param Casing material type "Powder Coat White"
 param Flue material type "Stainless Steel"
+param Description text type "Generator Set, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_60"
 ref Left x = -Length / 2
 ref Right x = Length / 2
 ref Front y = -Width / 2
@@ -2335,7 +3100,11 @@ extrude Exhaust circle(Right - 1000mm, 0, Stack / 2) z(Height, Height + StackH) 
 symbol rect(Left, Front, Right, Back)
 symbol circle(Right - 1000mm, 0, Stack / 2) show(medium, fine)
 ---
+ddcf 2
 family Landing Valve
+version 1.0.0
+uid 64096564fa52064d570c52f48cc333ce
+kind generic
 category plumbing
 host floor
 ifc IfcValve ISOLATING
@@ -2343,6 +3112,11 @@ param Body length type 250mm
 param Size length type 160mm
 param Port length type 65mm
 param Finish material type "Steel White"
+param Description text type "Landing Valve, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "475"
+param Classification.Uniclass text type "Pr_65"
 type "DN65" Port=65mm
 type "2.5in" Body=10in, Size=6.3in, Port=2.5in
 extrude Body rect(0mm, -Size / 2, Body, Size / 2) z(0mm, Size * 0.6) mat(Finish) show(3d, elev)
@@ -2352,7 +3126,11 @@ symbol rect(0mm, -Size / 2, Body, Size / 2)
 symbol line(0mm, 0mm, Body, 0mm) show(medium, fine)
 connector Inlet pipe sprinkler at(0mm, 0mm, Size / 2) dir(-1, 0, 0) size(Port)
 ---
+ddcf 2
 family Fire Inlet
+version 1.0.0
+uid e16ef06f6c70162cc117cddd7534e5f5
+kind generic
 category plumbing
 host floor
 ifc IfcValve CHECK
@@ -2360,6 +3138,11 @@ param Size length type 250mm
 param Height length type 500mm
 param Port length type 100mm
 param Finish material type "Steel White"
+param Description text type "Fire Inlet, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "475"
+param Classification.Uniclass text type "Pr_70"
 type "DN100" Port=100mm
 type "4in" Size=10in, Height=20in, Port=4in
 extrude Body rect(-Size / 2, -Size / 2, Size / 2, Size / 2) z(0mm, Height - 100mm) mat(Finish) show(3d, elev)
@@ -2368,7 +3151,11 @@ symbol rect(-Size / 2, -Size / 2, Size / 2, Size / 2)
 symbol line(-Size / 2, -Size / 2, Size / 2, Size / 2) show(medium, fine)
 connector Outlet pipe sprinkler at(0mm, 0mm, Height) dir(0, 0, 1) size(Port)
 ---
+ddcf 2
 family Pressure Vessel
+version 1.0.0
+uid f3aa71d7bc7d782f1a6b7bf8613dddec
+kind generic
 category equipment
 host floor
 ifc IfcTank STORAGE
@@ -2377,6 +3164,11 @@ param Height length type 2400mm
 param Skirt length type 400mm
 param Port length type 80mm
 param Finish material type "Steel White"
+param Description text type "Pressure Vessel, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_65"
 type "DN80 1200x2400" Diameter=1200mm
 type "DN150 1600x3200" Diameter=1600mm, Height=3200mm, Skirt=500mm, Port=150mm
 type "3in 48x96in" Diameter=48in, Height=96in, Skirt=16in, Port=3in
@@ -2388,7 +3180,11 @@ symbol line(0mm, -Diameter / 2, 0mm, Diameter / 2) show(medium, fine)
 connector Inlet pipe heating at(Diameter / 2, 0, Skirt + Height - 300mm) dir(1, 0, 0) size(Port)
 connector Outlet pipe heating at(Diameter / 2, 0, Skirt + 300mm) dir(1, 0, 0) size(Port)
 ---
+ddcf 2
 family Heat Exchanger
+version 1.0.0
+uid b3b3ee20e76be367e1056e7bdb93a02a
+kind generic
 category equipment
 host floor
 ifc IfcHeatExchanger PLATE
@@ -2398,6 +3194,11 @@ param Height length type 1200mm
 param Plate length type 40mm
 param Port length type 50mm
 param Finish material type "Steel White"
+param Description text type "Heat Exchanger, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "420"
+param Classification.Uniclass text type "Pr_60"
 type "DN50 800x400" Length=800mm
 type "DN100 1200x500" Length=1200mm, Width=500mm, Height=1600mm, Plate=50mm, Port=100mm
 type "2in 32x16in" Length=32in, Width=16in, Height=48in, Plate=1.5in, Port=2in
@@ -2412,7 +3213,11 @@ connector PrimaryOut pipe hot_water at(-Length / 2, Width / 4, 250mm) dir(-1, 0,
 connector SecondaryIn pipe cold_water at(Length / 2, Width / 4, 250mm) dir(1, 0, 0) size(Port)
 connector SecondaryOut pipe cold_water at(Length / 2, -Width / 4, Height - 100mm) dir(1, 0, 0) size(Port)
 ---
+ddcf 2
 family Centrifugal Pump
+version 1.0.0
+uid caa3f965a678edd0f2b656ae85f3a429
+kind generic
 category equipment
 host floor
 ifc IfcPump CIRCULATOR
@@ -2422,6 +3227,11 @@ param Axis length type 350mm
 param Casing length type 300mm
 param Port length type 65mm
 param Finish material type "Steel White"
+param Description text type "Centrifugal Pump, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "420"
+param Classification.Uniclass text type "Pr_65"
 type "DN65 900x400" Length=900mm
 type "DN100 1200x500" Length=1200mm, Width=500mm, Axis=450mm, Casing=400mm, Port=100mm
 type "2.5in 36x16in" Length=36in, Width=16in, Axis=14in, Casing=12in, Port=2.5in
@@ -2433,7 +3243,11 @@ symbol circle(-Length / 4, 0, Casing / 2) show(medium, fine)
 connector Suction pipe cold_water at(-Length / 2, 0, Axis) dir(-1, 0, 0) size(Port)
 connector Discharge pipe cold_water at(-Length / 4, 0, Axis + Casing / 2) dir(0, 0, 1) size(Port)
 ---
+ddcf 2
 family Gate Valve
+version 1.0.0
+uid d67084a956420f99fd9e24b5b34f17a4
+kind generic
 category plumbing
 host floor
 ifc IfcValve ISOLATING
@@ -2442,6 +3256,11 @@ param Size length type 200mm
 param Port length type 100mm
 param Wheel length type 250mm
 param Finish material type "Steel White"
+param Description text type "Gate Valve, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "410"
+param Classification.Uniclass text type "Pr_65"
 type "DN100" Port=100mm
 type "DN200" Length=400mm, Size=320mm, Port=200mm, Wheel=400mm
 type "4in" Length=12in, Size=8in, Port=4in, Wheel=10in
@@ -2454,7 +3273,11 @@ symbol line(-Length / 2, Size / 4, Length / 2, -Size / 4) show(medium, fine)
 connector Inlet pipe cold_water at(-Length / 2, 0, Size / 4) dir(-1, 0, 0) size(Port)
 connector Outlet pipe cold_water at(Length / 2, 0, Size / 4) dir(1, 0, 0) size(Port)
 ---
+ddcf 2
 family Power Distribution Unit
+version 1.0.0
+uid cd0c7aa5c44f0645fa3a2cf5f0e0729e
+kind generic
 category equipment
 host floor
 ifc IfcElectricDistributionBoard DISTRIBUTIONBOARD
@@ -2463,6 +3286,11 @@ param Depth length type 800mm
 param Height length type 2000mm
 param Door length type 25mm
 param Casing material type "Epoxy Black"
+param Description text type "Power Distribution Unit, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_65"
 type "600x800" Width=600mm
 type "800x800" Width=800mm
 type "24x32in" Width=24in, Depth=32in, Height=79in, Door=1in
@@ -2472,7 +3300,11 @@ symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2 + Door, Width / 2, -Depth / 2 + Door) show(medium, fine)
 connector Feed conduit power at(0, 0, Height) dir(0, 0, 1) size(63mm)
 ---
+ddcf 2
 family Aisle Containment Door
+version 1.0.0
+uid 25dc49dc00dca5f80a1efeba4d232a19
+kind generic
 category generic
 host floor
 ifc IfcDoor DOOR
@@ -2482,6 +3314,11 @@ param Frame length type 60mm
 param Leaf length type 30mm
 param Casing material type "Epoxy Black"
 param Glass material type "Black Glass"
+param Description text type "Aisle Containment Door, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "340"
+param Classification.Uniclass text type "Pr_30"
 type "1200x2400" Width=1200mm
 type "1800x2400" Width=1800mm
 type "48x96in" Width=48in, Height=96in, Frame=2.5in, Leaf=1in
@@ -2492,7 +3329,11 @@ extrude Panel rect(-Width / 2 + Frame, -Leaf / 2, Width / 2 - Frame, Leaf / 2) z
 symbol rect(-Width / 2, -Frame / 2, Width / 2, Frame / 2)
 symbol line(-Width / 2 + Frame, 0mm, Width / 2 - Frame, 0mm) show(medium, fine)
 ---
+ddcf 2
 family Antenna Mount
+version 1.0.0
+uid 0df59a3fdefda816469ebc5c6cdb0d95
+kind generic
 category generic
 host face
 ifc IfcBuildingElementProxy ELEMENT
@@ -2501,6 +3342,11 @@ param Mast length type 2500mm
 param Pipe length type 76mm
 param Bracket length type 300mm
 param Finish material type "Steel White"
+param Description text type "Antenna Mount, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "450"
+param Classification.Uniclass text type "Pr_75"
 type "1200x2500" Arm=1200mm
 type "2000x3000" Arm=2000mm, Mast=3000mm, Pipe=89mm, Bracket=400mm
 type "48x98in" Arm=48in, Mast=98in, Pipe=3in, Bracket=12in
@@ -2510,7 +3356,11 @@ extrude Plate rect(-30mm, -Bracket / 2, 0mm, Bracket / 2) z(Mast / 2 - Bracket /
 symbol rect(-30mm, -Bracket / 2, Arm + Pipe / 2, Bracket / 2)
 symbol circle(Arm, 0, Pipe / 2) show(medium, fine)
 ---
+ddcf 2
 family Tower Platform
+version 1.0.0
+uid d83ebf1b1e0a26e0215f3923ee514fad
+kind generic
 category generic
 host floor
 ifc IfcBuildingElementProxy ELEMENT
@@ -2520,6 +3370,11 @@ param Rail length type 1100mm
 param Deck length type 50mm
 param Post length type 50mm
 param Finish material type "Steel White"
+param Description text type "Tower Platform, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "390"
+param Classification.Uniclass text type "Ss_20"
 type "2000x2000" Width=2000mm
 type "3000x2000" Width=3000mm
 type "80x80in" Width=80in, Depth=80in, Rail=43in, Deck=2in, Post=2in
@@ -2534,7 +3389,11 @@ symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2, Width / 2, Depth / 2) show(medium, fine)
 symbol line(-Width / 2, Depth / 2, Width / 2, -Depth / 2) show(medium, fine)
 ---
+ddcf 2
 family Cage Ladder
+version 1.0.0
+uid b40730d1f8c62794de5842e2920ae6e7
+kind generic
 category generic
 host floor
 ifc IfcBuildingElementProxy ELEMENT
@@ -2543,6 +3402,11 @@ param Width length type 450mm
 param Rail length type 50mm
 param Rung length type 25mm
 param Finish material type "Steel White"
+param Description text type "Cage Ladder, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "370"
+param Classification.Uniclass text type "Ss_35"
 type "6000x450" Height=6000mm
 type "9000x450" Height=9000mm
 type "236x18in" Height=236in, Width=18in, Rail=2in, Rung=1in
@@ -2555,7 +3419,11 @@ extrude Rung4 rect(-Width / 2 + Rail, 0mm, Width / 2 - Rail, Rung) z(Height * 4 
 symbol rect(-Width / 2, 0mm, Width / 2, Rail)
 symbol line(-Width / 2, 0mm, Width / 2, Rail) show(medium, fine)
 ---
+ddcf 2
 family Glulam Column
+version 1.0.0
+uid c90a134198ab80de56380b1b62bf9eed
+kind generic
 category generic
 host floor
 ifc IfcColumn COLUMN
@@ -2566,6 +3434,11 @@ param Shoe length type 20mm
 param Lap length type 30mm
 param Timber material type "Glulam Timber"
 param Steel material type "Steel Grey"
+param Description text type "Glulam Column, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "340"
+param Classification.Uniclass text type "Pr_20"
 type "280x280" Width=280mm, Depth=280mm
 type "360x360" Width=360mm, Depth=360mm
 type "440x440" Width=440mm, Depth=440mm, Shoe=25mm
@@ -2576,7 +3449,11 @@ symbol rect(-Width / 2, -Depth / 2, Width / 2, Depth / 2)
 symbol line(-Width / 2, -Depth / 2, Width / 2, Depth / 2) show(medium, fine)
 symbol line(-Width / 2, Depth / 2, Width / 2, -Depth / 2) show(medium, fine)
 ---
+ddcf 2
 family Glulam Beam
+version 1.0.0
+uid 07d0a7fa33972c7b5e01e2dc0b7b4138
+kind generic
 category generic
 host floor
 ifc IfcBeam BEAM
@@ -2587,6 +3464,11 @@ param Seat length type 120mm
 param Plate length type 12mm
 param Timber material type "Glulam Timber"
 param Steel material type "Steel Grey"
+param Description text type "Glulam Beam, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "350"
+param Classification.Uniclass text type "Pr_20"
 type "200x440" Width=200mm, Depth=440mm
 type "240x600" Width=240mm, Depth=600mm, Length=7200mm
 type "280x720" Width=280mm, Depth=720mm, Length=8000mm, Seat=150mm
@@ -2597,7 +3479,11 @@ extrude PlateB rect(Length / 2 - Seat, -Width / 2 - Plate, Length / 2, Width / 2
 symbol rect(-Length / 2, -Width / 2, Length / 2, Width / 2)
 symbol line(-Length / 2, 0mm, Length / 2, 0mm) show(medium, fine)
 ---
+ddcf 2
 family CLT Floor Panel
+version 1.0.0
+uid 63f034b842915d850fd01c0a5ced4636
+kind generic
 category generic
 host floor
 ifc IfcSlab FLOOR
@@ -2606,6 +3492,11 @@ param Width length type 2400mm
 param Thickness length type 200mm
 param Wood material type "Cross-Laminated Timber"
 param Cross material type "Cross-Laminated Timber Cross"
+param Description text type "CLT Floor Panel, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "350"
+param Classification.Uniclass text type "Pr_20"
 type "2400x6000 t200" Thickness=200mm
 type "2400x7200 t240" Length=7200mm, Thickness=240mm
 type "3000x8000 t280" Length=8000mm, Width=3000mm, Thickness=280mm
@@ -2617,7 +3508,11 @@ symbol rect(-Length / 2, -Width / 2, Length / 2, Width / 2)
 symbol line(-Length / 2, -Width / 2, Length / 2, Width / 2) show(medium, fine)
 symbol line(-Length / 2, Width / 2, Length / 2, -Width / 2) show(fine)
 ---
+ddcf 2
 family Insulator String
+version 1.0.0
+uid 1fdb592631594aaabdb77f4c18b5e577
+kind generic
 category equipment
 host none
 ifc IfcBuildingElementProxy ELEMENT
@@ -2626,13 +3521,22 @@ param Core length type 200mm
 param Cap length type 300mm
 param Ceramic material type "Porcelain"
 param Metal material type "Steel Grey"
+param Description text type "Insulator String, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "440"
+param Classification.Uniclass text type "Pr_65"
 type "String" Core=200mm
 type "8in core" Core=8in, Cap=12in
 extrude Cap rect(-Cap / 2, -Cap / 2, Cap / 2, Cap / 2) z(-Cap, 0mm) mat(Metal) show(3d, elev)
 extrude Stack rect(-Core / 2, -Core / 2, Core / 2, Core / 2) z(-Length, -Cap) mat(Ceramic) show(3d, elev)
 symbol rect(-Cap / 2, -Cap / 2, Cap / 2, Cap / 2)
 ---
+ddcf 2
 family Mast Lift
+version 1.0.0
+uid 801ae59048c1531aa0a3f0ead3767f41
+kind generic
 category equipment
 host floor
 ifc IfcTransportElement ELEVATOR
@@ -2646,6 +3550,11 @@ param MastH length instance 6000mm
 param CarZ length instance 0mm
 param Steel material type "Steel Grey"
 param Panel material type "Stainless Steel"
+param Description text type "Mast Lift, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 type "1500 kg" Width=1500mm, Depth=3200mm, Mast=650mm
 type "1000 kg" Width=1300mm, Depth=2500mm, Mast=550mm
 type "1500 kg 59x126in" Width=59in, Depth=126in, CarH=90in, Mast=25.5in
@@ -2659,7 +3568,11 @@ symbol rect(-Width / 2, -Depth / 2 - Mast / 2, Width / 2, Depth / 2 - Mast / 2)
 symbol rect(-Mast / 2, Depth / 2 - Mast / 2, Mast / 2, Depth / 2 + Mast / 2)
 symbol line(-Width / 2, -Depth / 2 - Mast / 2, Width / 2, Depth / 2 - Mast / 2) show(medium, fine)
 ---
+ddcf 2
 family Overhead Crane
+version 1.0.0
+uid 6d426dcdff700139bc4d4f4e9fd86dc8
+kind generic
 category equipment
 host floor
 ifc IfcTransportElement LIFTINGGEAR
@@ -2676,6 +3589,11 @@ param TrolleyL length type = Gauge + GirderW
 param TrolleyH length type = 700mm + Capacity * 20mm
 param Block length type 800mm
 param Steel material type "Steel Grey"
+param Description text type "Overhead Crane, generic"
+param Manufacturer text type "Generic"
+param CostUnit text type "pcs"
+param Classification.DIN276 text type "460"
+param Classification.Uniclass text type "Ss_80"
 ref Left x = -Span / 2
 ref Right x = Span / 2
 type "10 t 22.5 m" Span=22500mm, Capacity=10

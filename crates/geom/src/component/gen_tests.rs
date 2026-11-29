@@ -256,3 +256,24 @@ fn large_mesh_gets_a_simplified_medium_level() {
     let med = built(&f, 0, &[], Lod::Medium).mesh.triangles.len();
     assert!(med * 2 < fine, "{med} vs {fine}");
 }
+
+/// Every generated family carries the standard header and type data.
+#[test]
+fn generated_families_carry_standard_meta() {
+    use super::Family;
+    let all = catalog();
+    assert!(!all.is_empty());
+    let mut uids = std::collections::HashSet::new();
+    for t in &all {
+        let f = Family::parse(t).unwrap();
+        assert!(f.meta.version.is_some() && f.meta.kind.is_some(), "{}", f.name);
+        assert!(uids.insert(f.meta.uid.clone().unwrap()), "uid clash {}", f.name);
+        for n in ["Description", "Manufacturer", "CostUnit", "Classification.DIN276", "Classification.Uniclass"] {
+            assert!(
+                f.params.iter().any(|p| p.name == n && matches!(&p.default, super::Value::Text(v) if !v.is_empty())),
+                "{} lacks {n}",
+                f.name
+            );
+        }
+    }
+}
