@@ -370,7 +370,7 @@ impl PlanView {
     ) {
         use egui::PointerButton::Primary;
         if resp.drag_started_by(Primary) {
-            self.drawings.box_from = resp.interact_pointer_pos();
+            self.drawings.box_from = drag_origin(resp);
         }
         let Some(s) = self.drawings.box_from else { return };
         let Some(e) = resp.interact_pointer_pos().or(resp.hover_pos()) else {
@@ -573,7 +573,7 @@ impl PlanView {
                 && !consumed
                 && !self.drawings.pick_mode;
         if rect_mode && resp.drag_started_by(egui::PointerButton::Primary) {
-            if let Some(p) = resp.interact_pointer_pos() {
+            if let Some(p) = drag_origin(&resp) {
                 ed.input(Input::Press(ad.pointer([p.x, p.y]), Btn::Left));
             }
         }
@@ -2113,6 +2113,14 @@ fn start_hint_shown(empty_model: bool, has_underlay: bool) -> bool {
     empty_model && !has_underlay
 }
 
+/// Where the primary button went down. egui reports a drag one frame after the pointer left
+/// the click radius, so `interact_pointer_pos` is already past the start on a fast stroke.
+pub(crate) fn drag_origin(resp: &egui::Response) -> Option<Pos2> {
+    resp.ctx
+        .input(|i| i.pointer.press_origin())
+        .or_else(|| resp.interact_pointer_pos())
+}
+
 fn empty_hint(painter: &egui::Painter, rect: egui::Rect, t: &Tokens, select: bool) {
     let lines = [
         crate::tr(if select { "plan.hint.select" } else { "plan.hint.click" }, &[]),
@@ -2173,6 +2181,36 @@ fn canvas_locked(ctx: &egui::Context) -> bool {
 #[cfg(test)]
 mod tests {
     use egui::{self, Pos2};
+
+    /// A stroke that leaves the click radius inside one frame still starts where it went down.
+    #[test]
+    fn drag_origin_is_the_press_point_not_the_first_dragged_point() {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(400.0, 300.0));
+        let (a, b) = (egui::pos2(50.0, 50.0), egui::pos2(300.0, 200.0));
+        let btn = |p, pressed| egui::Event::PointerButton {
+            pos: p,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut seen = None;
+        let frames = [vec![egui::Event::PointerMoved(a)], vec![btn(a, true)], vec![egui::Event::PointerMoved(b)]];
+        for (i, evs) in frames.into_iter().enumerate() {
+            let raw = egui::RawInput { screen_rect: Some(screen), time: Some(i as f64), events: evs, ..Default::default() };
+            let _ = ctx.run(raw, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let r = ui.allocate_rect(screen, egui::Sense::click_and_drag());
+                    if r.drag_started_by(egui::PointerButton::Primary) {
+                        seen = Some((super::drag_origin(&r), r.interact_pointer_pos()));
+                    }
+                });
+            });
+        }
+        let (origin, now) = seen.expect("the drag started");
+        assert_eq!(origin, Some(a));
+        assert_eq!(now, Some(b));
+    }
 
     fn tab_pass(ctx: &egui::Context, app: &crate::shell::EditorApp, guard: bool) -> bool {
         let key = egui::Event::Key {

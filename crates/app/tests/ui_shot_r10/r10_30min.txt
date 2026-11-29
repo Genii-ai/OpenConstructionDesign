@@ -4,9 +4,8 @@ size 1366x768
 lang en
 view 3,2,80
 key escape
-# 2: four walls, close the loop (the first click after run only focuses the canvas)
+# 2: four walls, close the loop
 run arch.wall
-at 0,0
 at 0,0
 at 6,0
 at 6,4
@@ -19,13 +18,83 @@ mode select
 at 3,0
 assert selected 1
 drag 553,638 0,-40 8
+assert no-dangling
 # 6: delete, then undo
 key delete
 assert walls 3
 key ctrl+z
 assert walls 4
+# 7: 24 edits, then 20 undo and 20 redo return to the same model
+mode select
+at 3,0
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+drag 553,638 0,-8 4
+drag 553,630 0,8 4
+mark m0
+key ctrl+zkey ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+z
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+key ctrl+y
+assert same m0
 # 6: wheel zoom, box select
-key ctrl+a  # box does not select yet (R10 p1 finding)
+box -0.5,-0.4 6.5,4.6
 assert selected >=4
 scroll 683,384 0,-120
 # 16: offline AI draft, apply, save

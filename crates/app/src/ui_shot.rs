@@ -39,6 +39,7 @@
 //!   shots N [EXTRA]   N frames into the sequence      ai-wait [MAXSEC [EVERYSEC]]  until the assistant settles
 //!   ai-apply          review and apply the plan of the assistant      save FILE.ddc   write the project
 //!   assert KIND [>=|<=]N   selected, walls, doors, windows, slabs, rooms, curtains; a miss exits non-zero
+//!   mark NAME  /  assert same NAME  the model content as it was at the mark  ·  assert no-dangling
 use crate::shell::EditorApp;
 use crate::RenderState;
 use eframe::egui;
@@ -93,6 +94,7 @@ const ACTIONS: &[&str] = &[
     "shot",
     "wait",
     "assert",
+    "mark",
 ];
 
 /// Lines into steps; an unknown verb or a setup line after an action is an error with its line.
@@ -304,6 +306,7 @@ pub fn run(
         mods: std::cell::Cell::new(egui::Modifiers::NONE),
     };
     let mut seq = Seq::default();
+    let mut marks: std::collections::HashMap<String, u64> = Default::default();
     let (mut theme, mut lang, mut open) = ("light".to_string(), None, None);
     let mut i = 0;
     while let Some(s) = steps.get(i).filter(|s| SETUP.contains(&s.verb.as_str())) {
@@ -435,6 +438,8 @@ pub fn run(
                 if !app.run(&s.arg) {
                     return Err(err("not a command"));
                 }
+                // the tool takes its first frame before the next click, as it does for a person
+                r.pass(&mut app, vec![], 3);
             }
             "mode" => app.ed.set_mode(match s.arg.as_str() {
                 "wall" => crate::wall_tool::Mode::Polyline,
@@ -600,7 +605,11 @@ pub fn run(
                     return Err(err("the plan was not applied"));
                 }
             }
-            "assert" => check(&app, &s.arg).map_err(|e| err(&e))?,
+            "mark" => {
+                let h = app.ed.model.content_hash().map_err(|e| err(&e.to_string()))?;
+                marks.insert(s.arg.clone(), h);
+            }
+            "assert" => check(&app, &marks, &s.arg).map_err(|e| err(&e))?,
             "save" => {
                 let p = path(&s.arg);
                 app.ed.save_project_as(&p).map_err(|e| err(&format!("{}: {e}", p.display())))?;
@@ -678,8 +687,16 @@ pub fn run(
 
 /// `assert KIND N` or `assert KIND >=N` / `<=N`; KIND is `selected` or a model total
 /// (`walls doors windows slabs rooms curtains`). A miss is an error, so the run exits non-zero.
-fn check(app: &EditorApp, arg: &str) -> Result<(), String> {
+fn check(app: &EditorApp, marks: &std::collections::HashMap<String, u64>, arg: &str) -> Result<(), String> {
+    if arg == "no-dangling" {
+        return dangling(&app.ed.model);
+    }
     let (kind, want) = arg.split_once(char::is_whitespace).ok_or("assert KIND [>=|<=]N")?;
+    if kind == "same" {
+        let was = marks.get(want.trim()).ok_or_else(|| format!("assert same: no mark {want}"))?;
+        let now = app.ed.model.content_hash().map_err(|e| e.to_string())?;
+        return if *was == now { Ok(()) } else { Err(format!("assert failed: the model differs from mark {want}")) };
+    }
     let want = want.trim();
     let t = app.ed.model.model_totals().map_err(|e| e.to_string())?;
     let got = match kind {
@@ -693,6 +710,17 @@ fn check(app: &EditorApp, arg: &str) -> Result<(), String> {
         _ => return Err(format!("assert: unknown kind {kind}")),
     };
     compare(kind, got, want)
+}
+
+/// No reference to a missing row, no corner gap, no opening outside its wall.
+fn dangling(m: &ddc_model::Model) -> Result<(), String> {
+    let mut all = m.check_integrity().map_err(|e| e.to_string())?;
+    all.extend(m.geometry_issues().map_err(|e| e.to_string())?);
+    if all.is_empty() {
+        return Ok(());
+    }
+    let first: Vec<String> = all.iter().take(3).map(|i| format!("{} {}: {}", i.table, i.id, i.problem)).collect();
+    Err(format!("assert failed: {} integrity issues, e.g. {}", all.len(), first.join("; ")))
 }
 
 fn compare(kind: &str, got: usize, want: &str) -> Result<(), String> {
@@ -721,10 +749,17 @@ mod tests {
         assert!(compare("walls", 0, "4").is_err());
         assert!(compare("walls", 1, "x").unwrap_err().contains("bad number"));
         let app = EditorApp::new(crate::editor::Editor::new_in_memory().unwrap(), None, "t".into());
-        assert!(check(&app, "walls 0").is_ok());
-        assert!(check(&app, "walls 1").is_err());
-        assert!(check(&app, "selected 0").is_ok());
-        assert!(check(&app, "bogus 1").unwrap_err().contains("unknown kind"));
+        let mut marks = std::collections::HashMap::new();
+        assert!(check(&app, &marks, "walls 0").is_ok());
+        assert!(check(&app, &marks, "walls 1").is_err());
+        assert!(check(&app, &marks, "selected 0").is_ok());
+        assert!(check(&app, &marks, "bogus 1").unwrap_err().contains("unknown kind"));
+        assert!(check(&app, &marks, "no-dangling").is_ok());
+        assert!(check(&app, &marks, "same a").unwrap_err().contains("no mark"));
+        marks.insert("a".to_string(), app.ed.model.content_hash().unwrap());
+        assert!(check(&app, &marks, "same a").is_ok());
+        marks.insert("a".to_string(), 1);
+        assert!(check(&app, &marks, "same a").unwrap_err().contains("differs"));
         assert!(parse("assert walls 0
 shot a.png").is_ok());
     }

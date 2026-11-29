@@ -1619,7 +1619,7 @@ impl Lane {
         }
         let vis = |s| self.vis.visible(ed, s);
         if resp.drag_started_by(egui::PointerButton::Primary) {
-            if let Some(p) = resp.interact_pointer_pos() {
+            if let Some(p) = crate::plan_view::drag_origin(resp) {
                 let w = to_w(p);
                 if selection::candidates(ed, w, r, vis).is_empty()
                     && !crate::annot_text::grabs(ed, w, r)

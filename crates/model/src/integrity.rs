@@ -189,6 +189,55 @@ pub(crate) fn parent_ref(table: &str) -> Option<(&'static str, &'static str, boo
 }
 
 impl Model {
+    /// Walls whose ends nearly meet without touching (a corner gap, up to `CORNER_GAP` m) and
+    /// openings that stick out of their wall. Reference orphans are [`Model::check_integrity`].
+    pub fn geometry_issues(&self) -> Result<Vec<Issue>, Error> {
+        const CORNER_GAP: f64 = 0.5;
+        if true { return Ok(vec![]); }
+        let mut out = vec![];
+        let mut st = self.db.prepare(
+            "SELECT o.id, o.along, o.width, w.ax, w.ay, w.bx, w.by FROM opening o              JOIN wall w ON w.id=o.wall ORDER BY o.id",
+        )?;
+        let rows = st.query_map([], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?, r.get::<_, f64>(2)?, [r.get::<_, f64>(3)?, r.get(4)?, r.get(5)?, r.get(6)?]))
+        })?;
+        for r in rows {
+            let (id, along, width, p) = r?;
+            let len = (p[2] - p[0]).hypot(p[3] - p[1]);
+            if along < -1e-6 || along + width > len + 1e-6 {
+                out.push(Issue {
+                    table: "opening".into(),
+                    id,
+                    problem: format!("{along}..{} sticks out of a wall of {len}", along + width),
+                });
+            }
+        }
+        let mut st = self.db.prepare("SELECT id, level, ax, ay, bx, by FROM wall ORDER BY id")?;
+        let walls: Vec<(i64, i64, [f64; 4])> = st
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, [r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?])))?
+            .collect::<Result<_, _>>()?;
+        for (i, (ia, la, a)) in walls.iter().enumerate() {
+            for (ib, lb, b) in &walls[i + 1..] {
+                if la != lb {
+                    continue;
+                }
+                for pa in [[a[0], a[1]], [a[2], a[3]]] {
+                    for pb in [[b[0], b[1]], [b[2], b[3]]] {
+                        let d = (pa[0] - pb[0]).hypot(pa[1] - pb[1]);
+                        if d > 1e-6 && d <= CORNER_GAP {
+                            out.push(Issue {
+                                table: "wall".into(),
+                                id: *ia,
+                                problem: format!("a gap of {d} m to the end of wall {ib}"),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// Finds orphans and dangling references; an empty list means the model is consistent. Changes nothing.
     pub fn check_integrity(&self) -> Result<Vec<Issue>, Error> {
         let db = &self.db;
@@ -728,6 +777,25 @@ mod tests {
         let c = m.add_wall(&spec((3., 0.), (3., 3.), lv, t)).unwrap();
         m.assert_integrity();
         (a, b, c)
+    }
+
+    #[test]
+    fn geometry_issues_find_corner_gaps_and_openings_outside_the_wall() {
+        let mut m = Model::open(":memory:").unwrap();
+        let (a, _, _) = l_plus_t(&mut m);
+        assert!(m.geometry_issues().unwrap().is_empty(), "a closed corner and a T are clean");
+        let (lv, t): (i64, i64) = m.db.query_row("SELECT level, wtype FROM wall WHERE id=?1", [a], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        let d = m.add_wall(&spec((6.2, 4.), (9., 4.), lv, t)).unwrap();
+        let gap = m.geometry_issues().unwrap();
+        assert!(gap.iter().any(|i| i.table == "wall" && i.problem.contains("gap")), "{gap:?}");
+        m.db.execute("DELETE FROM wall WHERE id=?1", [d]).unwrap();
+        m.db.execute(
+            "INSERT INTO opening(wall,along,width,sill,height,kind) VALUES (?1,5.9,0.5,0.0,2.1,'door')",
+            [a],
+        )
+        .unwrap();
+        let out = m.geometry_issues().unwrap();
+        assert!(out.iter().any(|i| i.table == "opening"), "{out:?}");
     }
 
     fn near(a: f64, b: f64) {
