@@ -166,6 +166,7 @@ pub fn show(
             });
         });
     rects.push(r.response.rect);
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("layout.v3d_bar"), r.response.rect));
     // the edit HUD stacks below the view bar in the same corner
     crate::quick::hud::reserve_corner(&ctx, r.response.rect);
 
@@ -273,7 +274,7 @@ pub fn show(
             egui::Area::new(id.with("v3d_hint"))
                 .order(ddc_ui::z::Z::Canvas.order())
                 .pivot(egui::Align2::CENTER_BOTTOM)
-                .fixed_pos(rect.center_bottom() + egui::vec2(0.0, -space::MD))
+                .fixed_pos(egui::pos2(rect.center().x, hint_bottom(rect.bottom(), ddc_ui::theme::of(&ctx).d().control)))
                 .interactable(false)
                 .show(&ctx, |ui| frame(v.dark).show(ui, |ui| ui.label(text)));
         }
@@ -295,6 +296,12 @@ pub fn show(
 
     let hover = ctx.pointer_hover_pos();
     hover.is_some_and(|h| rects.iter().any(|r| r.contains(h)))
+}
+
+/// Bottom edge of the navigation hint: above the recent-commands bar that sits in the canvas
+/// corner (its bottom margin, frame margins and one control row), with a small gap.
+pub(crate) fn hint_bottom(canvas_bottom: f32, control: f32) -> f32 {
+    canvas_bottom - (space::SM + 2.0 * space::XS + control + space::XS)
 }
 
 /// Saved-views dropdown under the bar's views button: save field, then one row per view
@@ -796,5 +803,23 @@ mod tests {
         assert!(!esc_clears_temp(true, true, true, true));
         assert!(!esc_clears_temp(true, false, false, true));
         assert!(!esc_clears_temp(true, false, true, false));
+    }
+}
+
+#[cfg(test)]
+mod hint_tests {
+    use super::*;
+
+    #[test]
+    fn the_navigation_hint_sits_above_the_recent_bar_at_every_density() {
+        for control in [24.0_f32, 28.0, 32.0, 36.0] {
+            let canvas_bottom = 700.0;
+            // the bar: SM above the canvas bottom, two frame margins and a control row tall
+            let bar_top = canvas_bottom - space::SM - (2.0 * space::XS + control);
+            let hint = hint_bottom(canvas_bottom, control);
+            assert!(hint < bar_top, "control {control}: hint bottom {hint} reaches the bar top {bar_top}");
+            // the old resting place (a fixed gap over the canvas bottom) was inside the bar
+            assert!(canvas_bottom - space::MD > bar_top, "control {control}");
+        }
     }
 }

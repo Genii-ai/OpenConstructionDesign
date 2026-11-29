@@ -335,6 +335,18 @@ pub(crate) fn strip_top() -> f32 {
     ribbon::TAB_H + ribbon::BAND_H + space::SM
 }
 
+const BAR_ID: &str = "layout.v3d_bar";
+
+/// Top edge below the 3D view-tool row when it is on screen, else under the view area, else the ribbon.
+pub(crate) fn strip_anchor(canvas: Option<egui::Rect>, bar: Option<egui::Rect>) -> f32 {
+    let sm = ddc_ui::theme::space::SM;
+    match (bar, canvas) {
+        (Some(b), _) => b.bottom() + sm,
+        (None, Some(c)) => c.top() + sm,
+        _ => strip_top(),
+    }
+}
+
 /// Draws the strip and returns the button the user pressed this frame; changes nothing itself.
 fn strip_ui(
     ctx: &egui::Context,
@@ -344,6 +356,7 @@ fn strip_ui(
     item: &Item,
     more: usize,
     busy: bool,
+    at: egui::Pos2,
 ) -> Option<Act> {
     use ddc_ui::theme::{layout, space};
     use ddc_ui::widgets::Button;
@@ -352,7 +365,8 @@ fn strip_ui(
     let list = actions(item);
     let mut act = None;
     egui::Area::new(egui::Id::new("src_watch_strip"))
-        .anchor(egui::Align2::CENTER_TOP, [0.0, strip_top()])
+        .pivot(egui::Align2::CENTER_TOP)
+        .fixed_pos(at)
         .order(ddc_ui::z::Z::Canvas.order())
         .show(ctx, |ui| {
             crate::ui_kit::banner::banner(ui, &th, Tone::Warning, |ui| {
@@ -431,7 +445,12 @@ fn strip(a: &mut EditorApp, ctx: &egui::Context) {
     let more = a.src.watch.items.len() - 1;
     let name = name_of(a, &source);
     let busy = a.src.watch.update.is_some();
-    let act = strip_ui(ctx, &a.sh.cat, &source, &name, &item, more, busy);
+    // under the real ribbon: the view area of the last frame, else the nominal ribbon height
+    let bar = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(BAR_ID)));
+    let top = strip_anchor(a.chrome.fold.canvas, bar);
+    // centred over the view area, so the navigation cube in its corner stays clear
+    let cx = a.chrome.fold.canvas.map_or_else(|| ctx.screen_rect().center().x, |c| c.center().x);
+    let act = strip_ui(ctx, &a.sh.cat, &source, &name, &item, more, busy, egui::pos2(cx, top));
     match act {
         Some(Act::Update(s)) => update(a, &s),
         Some(Act::Compare(s)) => {
@@ -775,6 +794,31 @@ mod tests {
     }
 
     #[test]
+    fn strip_sits_below_the_view_tool_row() {
+        let c = egui::Rect::from_min_max(egui::pos2(0.0, 120.0), egui::pos2(900.0, 700.0));
+        let bar = egui::Rect::from_min_size(egui::pos2(8.0, 128.0), egui::vec2(220.0, 32.0));
+        assert!(strip_anchor(Some(c), Some(bar)) >= bar.bottom());
+        assert!(strip_anchor(Some(c), None) >= c.top());
+        assert!(strip_anchor(None, None) >= strip_top());
+    }
+
+    #[test]
+    fn strip_centred_on_the_view_area_clears_the_corner_cube() {
+        let ctx = warm();
+        let cat = ddc_ui::Catalog::new(ddc_ui::Lang::En);
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 800.0));
+        let canvas_cx = 450.0; // the view area leaves the right-hand panel out
+        for _ in 0..2 {
+            let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let _ = ctx.run(input, |c| {
+                strip_ui(c, &cat, "ifc:A", "a.ifc", &Item::Missing, 0, false, egui::pos2(canvas_cx, 200.0));
+            });
+        }
+        let r = ctx.memory(|m| m.area_rect(egui::Id::new("src_watch_strip"))).expect("strip shown");
+        assert!((r.center().x - canvas_cx).abs() < 1.0, "centred on the view area, not the window");
+    }
+
+    #[test]
     fn idle_strip_renders_en_ru_and_clicks_nothing() {
         let ctx = warm();
         let long = "A very long source file name that would not fit a narrow window at all.ifc";
@@ -788,7 +832,7 @@ mod tests {
                             ..Default::default()
                         };
                         let mut out = Some(Act::Dismiss("x".into()));
-                        let _ = ctx.run(input, |c| out = strip_ui(c, &cat, "ifc:A", long, &item, more, busy));
+                        let _ = ctx.run(input, |c| out = strip_ui(c, &cat, "ifc:A", long, &item, more, busy, egui::pos2(w / 2.0, strip_top())));
                         assert_eq!(out, None, "no action without the user");
                     }
                     let r = ctx
