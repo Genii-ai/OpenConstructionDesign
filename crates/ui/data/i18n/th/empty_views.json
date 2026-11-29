@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "เปลี่ยนระยะ",
  "empty.plan_level.title": "ไม่มีองค์ประกอบในระดับนี้",
  "empty.plan_level.hint": "ระดับอื่นของโมเดลนี้มีองค์ประกอบ",
- "empty.plan_level.action": "ไปยังระดับที่มีองค์ประกอบ"
+ "empty.plan_level.action": "ไปยังระดับที่มีองค์ประกอบ",
+ "empty.plan_above.action": "แสดงใน 3D",
+ "empty.plan_above.hint": "แปลนแสดงเป็นเส้นขอบบาง เปิด 3D เพื่อดู เลือก หรือแก้ไข",
+ "empty.plan_above.title": "จำนวนวัตถุเหนือระนาบตัดของระดับนี้: {n}"
 }

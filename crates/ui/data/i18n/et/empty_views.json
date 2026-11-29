@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Muuda faasi",
  "empty.plan_level.title": "Sellel korrusel pole elemente",
  "empty.plan_level.hint": "Selle mudeli teistel korrustel on elemente.",
- "empty.plan_level.action": "Mine korrusele, kus on elemente"
+ "empty.plan_level.action": "Mine korrusele, kus on elemente",
+ "empty.plan_above.action": "Näita 3D-s",
+ "empty.plan_above.hint": "Plaan näitab neid õhukeste kontuuridena. Avage 3D, et neid näha, valida või muuta.",
+ "empty.plan_above.title": "Kehasid selle korruse lõiketasandi kohal: {n}"
 }

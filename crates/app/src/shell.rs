@@ -1126,6 +1126,9 @@ impl EditorApp {
             return;
         }
         crate::edit3d::pre_input(self, ctx);
+        if crate::plan_view::take_go3d(ctx) {
+            self.run("view.3d");
+        }
         self.shortcuts(ctx);
         self.clean_screen_esc(ctx);
         crate::clip_tools::frame(self, ctx);

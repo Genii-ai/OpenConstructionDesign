@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Promijeni fazu",
  "empty.plan_level.title": "Na ovoj razini nema elemenata",
  "empty.plan_level.hint": "Ostale razine ovog modela imaju elemente.",
- "empty.plan_level.action": "Idi na razinu s elementima"
+ "empty.plan_level.action": "Idi na razinu s elementima",
+ "empty.plan_above.action": "Prikaži u 3D-u",
+ "empty.plan_above.hint": "Tlocrt ih prikazuje kao tanke obrise. Otvorite 3D da ih vidite, odaberete ili uredite.",
+ "empty.plan_above.title": "Tijela iznad ravnine presjeka ove etaže: {n}"
 }

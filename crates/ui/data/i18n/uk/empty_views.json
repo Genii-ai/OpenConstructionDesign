@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Змінити стадію",
  "empty.plan_level.title": "На цьому рівні немає елементів",
  "empty.plan_level.hint": "На інших рівнях цієї моделі є елементи.",
- "empty.plan_level.action": "Перейти до рівня з елементами"
+ "empty.plan_level.action": "Перейти до рівня з елементами",
+ "empty.plan_above.action": "Показати в 3D",
+ "empty.plan_above.hint": "На плані їх показано тонкими контурами. Відкрийте 3D, щоб побачити, вибрати або редагувати їх.",
+ "empty.plan_above.title": "Тіл вище січної площини цього рівня: {n}"
 }

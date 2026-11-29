@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Alterar fase",
  "empty.plan_level.title": "Nenhum elemento neste nível",
  "empty.plan_level.hint": "Outros níveis deste modelo têm elementos.",
- "empty.plan_level.action": "Ir para o nível com elementos"
+ "empty.plan_level.action": "Ir para o nível com elementos",
+ "empty.plan_above.action": "Mostrar em 3D",
+ "empty.plan_above.hint": "A planta os mostra como contornos finos. Abra o 3D para vê-los, selecioná-los ou editá-los.",
+ "empty.plan_above.title": "Corpos acima do plano de corte deste nível: {n}"
 }

@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Үе шат солих",
  "empty.plan_level.title": "Энэ түвшинд элемент алга",
  "empty.plan_level.hint": "Энэ загварын бусад түвшинд элементүүд байна.",
- "empty.plan_level.action": "Элементтэй түвшин рүү очих"
+ "empty.plan_level.action": "Элементтэй түвшин рүү очих",
+ "empty.plan_above.action": "3D-д харуулах",
+ "empty.plan_above.hint": "Тоймд тэдгээр нь нимгэн контураар харагдана. Харах, сонгох эсвэл засахын тулд 3D нээнэ үү.",
+ "empty.plan_above.title": "Энэ түвшний огтлолын хавтгайн дээрх биетүүдийн тоо: {n}"
 }

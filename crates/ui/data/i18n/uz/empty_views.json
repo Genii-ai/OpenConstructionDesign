@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Bosqichni o'zgartirish",
  "empty.plan_level.title": "Bu sathda elementlar yo'q",
  "empty.plan_level.hint": "Modelning boshqa sathlarida elementlar bor.",
- "empty.plan_level.action": "Elementlari bor sathga o'tish"
+ "empty.plan_level.action": "Elementlari bor sathga o'tish",
+ "empty.plan_above.action": "3D da ko'rsatish",
+ "empty.plan_above.hint": "Rejada ular ingichka kontur sifatida ko'rsatiladi. Ko'rish, tanlash yoki tahrirlash uchun 3D ni oching.",
+ "empty.plan_above.title": "Bu sathning kesim tekisligidan yuqoridagi jismlar soni: {n}"
 }

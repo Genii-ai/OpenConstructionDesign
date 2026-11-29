@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Смяна на фазата",
  "empty.plan_level.title": "Няма елементи на това ниво",
  "empty.plan_level.hint": "Други нива на този модел имат елементи.",
- "empty.plan_level.action": "Преминаване към нивото с елементи"
+ "empty.plan_level.action": "Преминаване към нивото с елементи",
+ "empty.plan_above.action": "Покажи в 3D",
+ "empty.plan_above.hint": "Планът ги показва като тънки контури. Отворете 3D, за да ги видите, изберете или редактирате.",
+ "empty.plan_above.title": "Тела над равнината на сечение на това ниво: {n}"
 }

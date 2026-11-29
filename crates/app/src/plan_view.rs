@@ -1593,7 +1593,8 @@ impl PlanView {
             && !self.b.vis.any()
             && ed.model_tool().is_none()
             && ed.sketch.is_none()
-            && ed.shape.is_none();
+            && ed.shape.is_none()
+            && crate::solid_tools::above_count(ed) == 0;
         let has_under = ed.underlay.iter().flatten().any(|l| !l.is_empty())
             || !self.drawings.list.is_empty();
         if start_hint_shown(empty, has_under)
@@ -1607,8 +1608,12 @@ impl PlanView {
             .empty_card(ed, total_before)
             .filter(|_| !has_under)
         {
-            if crate::plan_empty::show(ui, rect, kind) {
+            let above = crate::solid_tools::above_count(ed);
+            if crate::plan_empty::show(ui, rect, kind, above) {
                 self.empty_act(ed, kind);
+                if kind == crate::plan_empty::Kind::Above {
+                    ui.ctx().data_mut(|d| d.insert_temp(go3d_id(), true));
+                }
             }
         }
         self.b.draw(ui, &painter, ed, &to_s, rect, t);
@@ -1628,6 +1633,9 @@ impl PlanView {
         let visible = crate::plan_empty::drawn(ed);
         if !idle || visible > 0 {
             return None;
+        }
+        if crate::solid_tools::above_count(ed) > 0 {
+            return Some(crate::plan_empty::Kind::Above);
         }
         let v = &self.b.vis;
         let hides = crate::plan_empty::Hides {
@@ -1655,6 +1663,8 @@ impl PlanView {
                     ed.set_level(l);
                 }
             }
+            // the shell switches the view: it owns the 3D flag
+            Kind::Above => {}
         }
     }
 
@@ -2163,6 +2173,15 @@ fn empty_hint(painter: &egui::Painter, rect: egui::Rect, t: &Tokens, select: boo
         );
         y += 20.0;
     }
+}
+
+fn go3d_id() -> egui::Id {
+    egui::Id::new("ddc.plan.go3d")
+}
+
+/// The empty-plan card asked for the 3D view this frame (taken once).
+pub(crate) fn take_go3d(ctx: &egui::Context) -> bool {
+    ctx.data_mut(|d| d.remove_temp::<bool>(go3d_id())).unwrap_or(false)
 }
 
 fn lock_id() -> egui::Id {

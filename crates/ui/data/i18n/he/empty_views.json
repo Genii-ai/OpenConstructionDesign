@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "שנה שלב",
  "empty.plan_level.title": "אין רכיבים במפלס הזה",
  "empty.plan_level.hint": "למפלסים אחרים של המודל הזה יש רכיבים.",
- "empty.plan_level.action": "עבור למפלס עם רכיבים"
+ "empty.plan_level.action": "עבור למפלס עם רכיבים",
+ "empty.plan_above.action": "הצג ב-3D",
+ "empty.plan_above.hint": "התוכנית מציגה אותם כקווי מתאר דקים. פתחו 3D כדי לראות, לבחור או לערוך אותם.",
+ "empty.plan_above.title": "גופים מעל מישור החיתוך של מפלס זה: {n}"
 }

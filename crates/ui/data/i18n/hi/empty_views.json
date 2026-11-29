@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "फ़ेज़ बदलें",
  "empty.plan_level.title": "इस लेवल पर कोई तत्व नहीं",
  "empty.plan_level.hint": "इस मॉडल के अन्य लेवलों पर तत्व हैं।",
- "empty.plan_level.action": "तत्वों वाले लेवल पर जाएं"
+ "empty.plan_level.action": "तत्वों वाले लेवल पर जाएं",
+ "empty.plan_above.action": "3D में दिखाएँ",
+ "empty.plan_above.hint": "प्लान इन्हें पतली रूपरेखा के रूप में दिखाता है। इन्हें देखने, चुनने या संपादित करने के लिए 3D खोलें।",
+ "empty.plan_above.title": "इस स्तर के कट प्लेन के ऊपर बॉडी की संख्या: {n}"
 }

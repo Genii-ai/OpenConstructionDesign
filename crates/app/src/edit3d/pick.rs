@@ -838,6 +838,27 @@ impl Bodies {
         out
     }
 
+    /// The nearest point of a body that is not pickable (another level) under the ray, when no
+    /// pickable body is in front of it.
+    pub fn other_level_point(&self, scene: &Scene, r: &Ray, q: &Query) -> Option<Vec3> {
+        let near = self.hits_in(scene, r, q).first().map_or(f32::INFINITY, |h| h.t);
+        let mut best = f32::INFINITY;
+        for i in self.cands(scene, q, |ix| ix.along(r)) {
+            let b = &self.list[i];
+            if b.target.is_some() || ray_aabb(r, &b.aabb).is_none() {
+                continue;
+            }
+            b.for_tris(scene, |[a, bb, c]| {
+                if let Some(t) = ray_triangle(r, a, bb, c) {
+                    if t < best && q.keeps(r.at(t)) {
+                        best = t;
+                    }
+                }
+            });
+        }
+        (best < near).then(|| r.at(best))
+    }
+
     /// Screen box: window needs the body fully inside, crossing needs only a touch.
     pub fn in_box(&self, scene: &Scene, cam: &Cam, r: Rect, crossing: bool) -> Vec<Target> {
         self.in_box_in(scene, cam, r, crossing, &ALL)
@@ -1206,6 +1227,20 @@ mod tests {
         occ.target = None;
         b.list.push(occ);
         assert!(b.hits(&Scene::default(), &down(0.0, 0.0)).is_empty());
+    }
+
+    #[test]
+    fn body_of_another_level_is_found_only_when_nothing_pickable_is_in_front() {
+        let col = Target::new(Cat::Column, 1);
+        let mut b = Bodies::from_list(vec![cube(col, Vec3::ZERO, 0.4)]);
+        let mut other = cube(col, Vec3::new(5.0, 0.0, 2.0), 1.0);
+        other.target = None;
+        b.list.push(other);
+        let s = Scene::default();
+        let q = ALL;
+        let p = b.other_level_point(&s, &down(5.0, 0.0), &q).expect("point on the other level");
+        assert!((p.z - 3.0).abs() < 1e-4, "{p:?}");
+        assert!(b.other_level_point(&s, &down(0.0, 0.0), &q).is_none());
     }
 
     #[test]

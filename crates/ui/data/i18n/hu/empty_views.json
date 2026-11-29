@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Fázis módosítása",
  "empty.plan_level.title": "Ezen a szinten nincsenek elemek",
  "empty.plan_level.hint": "Ennek a modellnek más szintjein vannak elemek.",
- "empty.plan_level.action": "Ugrás az elemeket tartalmazó szintre"
+ "empty.plan_level.action": "Ugrás az elemeket tartalmazó szintre",
+ "empty.plan_above.action": "Megjelenítés 3D-ben",
+ "empty.plan_above.hint": "Az alaprajz vékony körvonalként mutatja őket. Nyissa meg a 3D nézetet a megtekintésükhöz, kijelölésükhöz vagy szerkesztésükhöz.",
+ "empty.plan_above.title": "Testek a szint metszősíkja felett: {n}"
 }

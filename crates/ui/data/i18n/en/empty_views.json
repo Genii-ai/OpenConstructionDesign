@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Change phase",
  "empty.plan_level.title": "No elements on this level",
  "empty.plan_level.hint": "Other levels of this model have elements.",
- "empty.plan_level.action": "Go to the level with elements"
+ "empty.plan_level.action": "Go to the level with elements",
+ "empty.plan_above.action": "Show in 3D",
+ "empty.plan_above.hint": "The plan shows them as thin outlines. Open 3D to see, select or edit them.",
+ "empty.plan_above.title": "{n} bodies are above the cut plane of this level"
 }

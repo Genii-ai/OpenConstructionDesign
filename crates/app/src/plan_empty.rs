@@ -16,10 +16,12 @@ pub enum Kind {
     Phase,
     /// This level has no elements while another level has.
     Level,
+    /// Bodies of this level are all above the cut plane.
+    Above,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::Hidden, Kind::Graphics, Kind::Phase, Kind::Level];
+    pub const ALL: [Kind; 5] = [Kind::Hidden, Kind::Graphics, Kind::Phase, Kind::Level, Kind::Above];
 
     /// Key stem: `empty.<what>.{title,hint,action}`.
     pub fn what(self) -> &'static str {
@@ -28,6 +30,7 @@ impl Kind {
             Kind::Graphics => "plan_graphics",
             Kind::Phase => "plan_phase",
             Kind::Level => "plan_level",
+            Kind::Above => "plan_above",
         }
     }
 }
@@ -87,12 +90,12 @@ pub fn plan_empty_kind(
 }
 
 /// The card in an explicit language; true when its action was clicked.
-pub fn card_ui(ui: &mut egui::Ui, kind: Kind, ru: bool) -> bool {
-    crate::ui_kit::empty_state_lang(ui, ru, kind.what(), true)
+pub fn card_ui(ui: &mut egui::Ui, kind: Kind, ru: bool, n: usize) -> bool {
+    crate::ui_kit::empty_state_args(ui, ru, kind.what(), true, &[("n", &n.to_string())])
 }
 
 /// Draws the card centred in `rect`; returns whether its action was clicked.
-pub fn show(ui: &egui::Ui, rect: egui::Rect, kind: Kind) -> bool {
+pub fn show(ui: &egui::Ui, rect: egui::Rect, kind: Kind, n: usize) -> bool {
     let ctx = ui.ctx().clone();
     let ru = crate::ui_lang_now();
     let mut clicked = false;
@@ -105,7 +108,7 @@ pub fn show(ui: &egui::Ui, rect: egui::Rect, kind: Kind) -> bool {
                 .inner_margin(egui::Margin::same(space::LG as i8))
                 .show(ui, |ui| {
                     ui.set_width(layout::EMPTY_W);
-                    clicked = card_ui(ui, kind, ru);
+                    clicked = card_ui(ui, kind, ru, n);
                 })
         });
     clicked
@@ -190,7 +193,7 @@ mod tests {
                 let p = crate::layout_contract::probe("plan.empty", |ctx| {
                     egui::Area::new(egui::Id::new(("ddc.dialog", "plan.empty"))).show(ctx, |ui| {
                         ui.set_width(layout::EMPTY_W);
-                        card_ui(ui, k, ru);
+                        card_ui(ui, k, ru, 12);
                     });
                 });
                 let r = p.inner.expect("card drawn");

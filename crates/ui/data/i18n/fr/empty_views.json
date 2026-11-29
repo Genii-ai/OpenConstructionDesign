@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Changer de phase",
  "empty.plan_level.title": "Aucun élément sur ce niveau",
  "empty.plan_level.hint": "D'autres niveaux de ce modèle contiennent des éléments.",
- "empty.plan_level.action": "Aller au niveau avec des éléments"
+ "empty.plan_level.action": "Aller au niveau avec des éléments",
+ "empty.plan_above.action": "Afficher en 3D",
+ "empty.plan_above.hint": "Le plan les affiche en contours fins. Ouvrez la 3D pour les voir, les sélectionner ou les modifier.",
+ "empty.plan_above.title": "Corps au-dessus du plan de coupe de ce niveau : {n}"
 }

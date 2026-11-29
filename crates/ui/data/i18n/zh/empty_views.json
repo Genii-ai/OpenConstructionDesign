@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "更改阶段",
  "empty.plan_level.title": "此楼层没有元素",
  "empty.plan_level.hint": "此模型的其他楼层有元素。",
- "empty.plan_level.action": "前往有元素的楼层"
+ "empty.plan_level.action": "前往有元素的楼层",
+ "empty.plan_above.action": "在 3D 中显示",
+ "empty.plan_above.hint": "平面图中以细轮廓显示。打开 3D 即可查看、选择或编辑。",
+ "empty.plan_above.title": "此楼层剖切面上方的实体数量：{n}"
 }

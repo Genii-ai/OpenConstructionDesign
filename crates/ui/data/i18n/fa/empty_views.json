@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "تغییر فاز",
  "empty.plan_level.title": "در این تراز عنصری نیست",
  "empty.plan_level.hint": "تراز‌های دیگر این مدل عنصر دارند.",
- "empty.plan_level.action": "رفتن به تراز دارای عنصر"
+ "empty.plan_level.action": "رفتن به تراز دارای عنصر",
+ "empty.plan_above.action": "نمایش در 3D",
+ "empty.plan_above.hint": "پلان آن‌ها را به‌صورت خطوط نازک نشان می‌دهد. برای دیدن، انتخاب یا ویرایش، 3D را باز کنید.",
+ "empty.plan_above.title": "تعداد جسم‌های بالای صفحه برش این تراز: {n}"
 }

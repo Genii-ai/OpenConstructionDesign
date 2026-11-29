@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Phase ändern",
  "empty.plan_level.title": "Keine Elemente auf dieser Ebene",
  "empty.plan_level.hint": "Andere Ebenen dieses Modells haben Elemente.",
- "empty.plan_level.action": "Zur Ebene mit Elementen wechseln"
+ "empty.plan_level.action": "Zur Ebene mit Elementen wechseln",
+ "empty.plan_above.action": "In 3D anzeigen",
+ "empty.plan_above.hint": "Der Grundriss zeigt sie als dünne Umrisse. In 3D öffnen, um sie zu sehen, auszuwählen oder zu bearbeiten.",
+ "empty.plan_above.title": "Körper über der Schnittebene dieser Ebene: {n}"
 }

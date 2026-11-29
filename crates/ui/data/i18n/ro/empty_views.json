@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Schimbă etapa",
  "empty.plan_level.title": "Niciun element pe acest nivel",
  "empty.plan_level.hint": "Alte niveluri ale acestui model au elemente.",
- "empty.plan_level.action": "Mergi la nivelul cu elemente"
+ "empty.plan_level.action": "Mergi la nivelul cu elemente",
+ "empty.plan_above.action": "Afișează în 3D",
+ "empty.plan_above.hint": "Planul le afișează ca contururi subțiri. Deschideți 3D pentru a le vedea, selecta sau edita.",
+ "empty.plan_above.title": "Corpuri deasupra planului de secțiune al acestui nivel: {n}"
 }

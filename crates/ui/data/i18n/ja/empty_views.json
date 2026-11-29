@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "フェーズを変更",
  "empty.plan_level.title": "このレベルに要素がありません",
  "empty.plan_level.hint": "このモデルの他のレベルには要素があります。",
- "empty.plan_level.action": "要素のあるレベルへ移動"
+ "empty.plan_level.action": "要素のあるレベルへ移動",
+ "empty.plan_above.action": "3D で表示",
+ "empty.plan_above.hint": "平面図では細い輪郭で表示されます。3D を開くと表示・選択・編集できます。",
+ "empty.plan_above.title": "このレベルの切断面より上にあるボディ数: {n}"
 }

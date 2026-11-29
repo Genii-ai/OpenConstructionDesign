@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Změnit fázi",
  "empty.plan_level.title": "Na tomto podlaží nejsou žádné prvky",
  "empty.plan_level.hint": "Jiná podlaží tohoto modelu obsahují prvky.",
- "empty.plan_level.action": "Přejít na podlaží s prvky"
+ "empty.plan_level.action": "Přejít na podlaží s prvky",
+ "empty.plan_above.action": "Zobrazit ve 3D",
+ "empty.plan_above.hint": "Půdorys je zobrazuje jako tenké obrysy. Otevřete 3D, kde je uvidíte, vyberete nebo upravíte.",
+ "empty.plan_above.title": "Těles nad řezovou rovinou tohoto podlaží: {n}"
 }

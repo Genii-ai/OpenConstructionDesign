@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "فیز بدلیں",
  "empty.plan_level.title": "اس سطح پر کوئی عنصر نہیں",
  "empty.plan_level.hint": "اس ماڈل کی دوسری سطحوں پر عناصر ہیں۔",
- "empty.plan_level.action": "عناصر والی سطح پر جائیں"
+ "empty.plan_level.action": "عناصر والی سطح پر جائیں",
+ "empty.plan_above.action": "3D میں دکھائیں",
+ "empty.plan_above.hint": "پلان انہیں پتلے خاکوں کے طور پر دکھاتا ہے۔ انہیں دیکھنے، منتخب کرنے یا ترمیم کرنے کے لیے 3D کھولیں۔",
+ "empty.plan_above.title": "اس لیول کے کٹ پلین سے اوپر باڈیز کی تعداد: {n}"
 }

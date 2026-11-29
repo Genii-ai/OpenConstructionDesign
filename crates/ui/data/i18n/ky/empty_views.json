@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Фазаны өзгөртүү",
  "empty.plan_level.title": "Бул деңгээлде элементтер жок",
  "empty.plan_level.hint": "Бул моделдин башка деңгээлдеринде элементтер бар.",
- "empty.plan_level.action": "Элементтери бар деңгээлге өтүү"
+ "empty.plan_level.action": "Элементтери бар деңгээлге өтүү",
+ "empty.plan_above.action": "3D'де көрсөтүү",
+ "empty.plan_above.hint": "Планда алар ичке контур катары көрсөтүлөт. Көрүү, тандоо же түзөтүү үчүн 3D ачыңыз.",
+ "empty.plan_above.title": "Бул деңгээлдин кесүү тегиздигинен жогорку денелердин саны: {n}"
 }

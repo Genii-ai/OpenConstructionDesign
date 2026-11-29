@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "단계 변경",
  "empty.plan_level.title": "이 레벨에는 요소가 없습니다",
  "empty.plan_level.hint": "이 모델의 다른 레벨에는 요소가 있습니다.",
- "empty.plan_level.action": "요소가 있는 레벨로 이동"
+ "empty.plan_level.action": "요소가 있는 레벨로 이동",
+ "empty.plan_above.action": "3D로 보기",
+ "empty.plan_above.hint": "평면도에는 얇은 윤곽선으로 표시됩니다. 3D를 열어 보거나 선택하거나 편집하세요.",
+ "empty.plan_above.title": "이 레벨의 절단 평면 위 바디 수: {n}"
 }

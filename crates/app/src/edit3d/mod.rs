@@ -1196,6 +1196,13 @@ impl Edit3d {
                 } else {
                     hit.as_ref().map(|h| h.target)
                 };
+                // a body of another level is not editable here: the click makes its level active
+                if t.is_none() && !mods.ctrl {
+                    let p = ray.as_ref().and_then(|r| bodies.other_level_point(scene, r, &q));
+                    if let Some(p) = p {
+                        self.go_level_of(ed, p.z as f64 + ed.elevation);
+                    }
+                }
                 self.click_select(ed, t, mods.ctrl);
             }
             After::Box(r, crossing) => {
@@ -1587,6 +1594,20 @@ impl Edit3d {
             return;
         }
         self.set_tool(Tool::Select);
+    }
+
+    /// Makes the level that holds the model height `z` active (the highest one at or below it).
+    fn go_level_of(&mut self, ed: &mut Editor, z: f64) {
+        let ls = ed.levels();
+        let pick = ls
+            .iter()
+            .filter(|l| l.2 <= z + 1e-6)
+            .max_by(|a, b| a.2.total_cmp(&b.2))
+            .or_else(|| ls.first());
+        if let Some(l) = pick {
+            let id = l.0;
+            ed.set_level(id);
+        }
     }
 
     fn click_select(&mut self, ed: &mut Editor, t: Option<Target>, add: bool) {

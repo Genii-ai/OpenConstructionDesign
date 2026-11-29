@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "ফেজ বদলান",
  "empty.plan_level.title": "এই লেভেলে কোনো উপাদান নেই",
  "empty.plan_level.hint": "এই মডেলের অন্য লেভেলে উপাদান আছে।",
- "empty.plan_level.action": "যে লেভেলে উপাদান আছে সেখানে যান"
+ "empty.plan_level.action": "যে লেভেলে উপাদান আছে সেখানে যান",
+ "empty.plan_above.action": "3D-তে দেখান",
+ "empty.plan_above.hint": "প্ল্যানে এগুলো সরু রূপরেখা হিসেবে দেখানো হয়। দেখতে, নির্বাচন বা সম্পাদনা করতে 3D খুলুন।",
+ "empty.plan_above.title": "এই স্তরের কাট প্লেনের উপরে বডির সংখ্যা: {n}"
 }

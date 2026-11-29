@@ -834,6 +834,14 @@ pub fn plan_count(ed: &Editor) -> usize {
     with_items(ed, |items| items.iter().filter(|it| !it.cuts.is_empty() || !it.edges.is_empty()).count())
 }
 
+/// Bodies of the level that sit wholly above the plan's cut plane: the plan shows only a thin
+/// outline of each.
+pub fn above_count(ed: &Editor) -> usize {
+    with_items(ed, |items| {
+        items.iter().filter(|it| !it.void && it.cuts.is_empty() && it.edges.is_empty() && !it.outline.is_empty()).count()
+    })
+}
+
 /// Plan points of the level's solids (cuts and lines, the mid-height outline of a solid with
 /// neither), for fitting the plan to what it shows.
 pub fn plan_points(ed: &Editor) -> Vec<V2> {
@@ -1564,6 +1572,17 @@ pub fn paint(
                 }
             }
             let st = Stroke::new(1.0, if hot { t.accent } else { t.projected });
+            if !it.void && it.cuts.is_empty() && it.edges.is_empty() {
+                // above the cut plane: a thin outline, so the body is seen and can be picked
+                let thin = Stroke::new(0.8, if hot { t.accent } else { t.projected.gamma_multiply(0.6) });
+                for (o, hs) in &it.outline {
+                    for r in std::iter::once(o).chain(hs) {
+                        let mut r = r.clone();
+                        r.extend(r.first().copied());
+                        line(p, &r, thin, to_s);
+                    }
+                }
+            }
             for (a, b) in &it.edges {
                 if it.void {
                     p.add(egui::Shape::dashed_line(
@@ -1779,6 +1798,21 @@ mod tests {
 
     fn volume(e: &Editor, id: i64) -> f64 {
         e.model.solid_quantities(id).unwrap().unwrap().volume
+    }
+
+    #[test]
+    fn body_above_the_cut_plane_is_counted_for_the_plan_card() {
+        let mut e = Editor::new_in_memory().unwrap();
+        assert_eq!(above_count(&e), 0);
+        arm(&mut e, Kind::Extrusion, false, Lang::En);
+        with(|s| {
+            let o = &mut s.draft.as_mut().unwrap().opts;
+            o.start = 5.0;
+            o.end = 6.0;
+        });
+        sketch(&mut e, &[v2(0.0, 0.0), v2(2.0, 0.0), v2(2.0, 1.0), v2(0.0, 1.0)]);
+        assert_eq!(e.model.solids(None).unwrap().len(), 1, "{:?}", e.status);
+        assert_eq!(above_count(&e), 1);
     }
 
     #[test]

@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Baguhin ang phase",
  "empty.plan_level.title": "Walang elemento sa level na ito",
  "empty.plan_level.hint": "May elemento ang ibang level ng modelong ito.",
- "empty.plan_level.action": "Pumunta sa level na may elemento"
+ "empty.plan_level.action": "Pumunta sa level na may elemento",
+ "empty.plan_above.action": "Ipakita sa 3D",
+ "empty.plan_above.hint": "Ipinapakita ng plano ang mga ito bilang manipis na outline. Buksan ang 3D para makita, piliin o i-edit ang mga ito.",
+ "empty.plan_above.title": "Bilang ng mga katawan sa itaas ng cut plane ng level na ito: {n}"
 }

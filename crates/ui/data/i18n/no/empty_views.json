@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Endre fase",
  "empty.plan_level.title": "Ingen elementer på denne etasjen",
  "empty.plan_level.hint": "Andre etasjer i denne modellen har elementer.",
- "empty.plan_level.action": "Gå til etasjen med elementer"
+ "empty.plan_level.action": "Gå til etasjen med elementer",
+ "empty.plan_above.action": "Vis i 3D",
+ "empty.plan_above.hint": "Planen viser dem som tynne konturer. Åpne 3D for å se, velge eller redigere dem.",
+ "empty.plan_above.title": "Legemer over snittplanet på dette nivået: {n}"
 }

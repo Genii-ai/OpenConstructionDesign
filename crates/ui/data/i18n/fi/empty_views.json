@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Vaihda vaihe",
  "empty.plan_level.title": "Tällä tasolla ei ole elementtejä",
  "empty.plan_level.hint": "Mallin muilla tasoilla on elementtejä.",
- "empty.plan_level.action": "Siirry tasolle, jolla on elementtejä"
+ "empty.plan_level.action": "Siirry tasolle, jolla on elementtejä",
+ "empty.plan_above.action": "Näytä 3D:ssä",
+ "empty.plan_above.hint": "Pohjakuva näyttää ne ohuina ääriviivoina. Avaa 3D nähdäksesi, valitaksesi tai muokataksesi niitä.",
+ "empty.plan_above.title": "Kappaleita tämän tason leikkaustason yläpuolella: {n}"
 }

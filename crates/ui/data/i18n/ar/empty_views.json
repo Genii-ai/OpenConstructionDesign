@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "تغيير المرحلة",
  "empty.plan_level.title": "لا توجد عناصر في هذا المستوى",
  "empty.plan_level.hint": "توجد عناصر في مستويات أخرى من هذا النموذج.",
- "empty.plan_level.action": "الانتقال إلى المستوى الذي فيه عناصر"
+ "empty.plan_level.action": "الانتقال إلى المستوى الذي فيه عناصر",
+ "empty.plan_above.action": "عرض في 3D",
+ "empty.plan_above.hint": "يعرضها المخطط كخطوط رفيعة. افتح 3D لرؤيتها أو تحديدها أو تحريرها.",
+ "empty.plan_above.title": "عدد الأجسام فوق مستوى القطع لهذا المستوى: {n}"
 }

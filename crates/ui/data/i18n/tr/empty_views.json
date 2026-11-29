@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Fazı değiştir",
  "empty.plan_level.title": "Bu katta öğe yok",
  "empty.plan_level.hint": "Bu modelin diğer katlarında öğeler var.",
- "empty.plan_level.action": "Öğeli kata git"
+ "empty.plan_level.action": "Öğeli kata git",
+ "empty.plan_above.action": "3D'de göster",
+ "empty.plan_above.hint": "Plan bunları ince konturlar olarak gösterir. Görmek, seçmek veya düzenlemek için 3D'yi açın.",
+ "empty.plan_above.title": "Bu seviyenin kesit düzleminin üzerindeki gövde sayısı: {n}"
 }

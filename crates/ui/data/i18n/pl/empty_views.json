@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Zmień fazę",
  "empty.plan_level.title": "Brak elementów na tym poziomie",
  "empty.plan_level.hint": "Inne poziomy tego modelu mają elementy.",
- "empty.plan_level.action": "Przejdź do poziomu z elementami"
+ "empty.plan_level.action": "Przejdź do poziomu z elementami",
+ "empty.plan_above.action": "Pokaż w 3D",
+ "empty.plan_above.hint": "Rzut pokazuje je jako cienkie kontury. Otwórz 3D, aby je zobaczyć, zaznaczyć lub edytować.",
+ "empty.plan_above.title": "Liczba brył nad płaszczyzną cięcia tej kondygnacji: {n}"
 }

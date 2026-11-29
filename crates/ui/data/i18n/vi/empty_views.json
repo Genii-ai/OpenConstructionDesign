@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Đổi giai đoạn",
  "empty.plan_level.title": "Không có cấu kiện nào trên cao độ này",
  "empty.plan_level.hint": "Các cao độ khác của mô hình này có cấu kiện.",
- "empty.plan_level.action": "Đến cao độ có cấu kiện"
+ "empty.plan_level.action": "Đến cao độ có cấu kiện",
+ "empty.plan_above.action": "Hiện trong 3D",
+ "empty.plan_above.hint": "Mặt bằng hiển thị chúng dưới dạng đường viền mảnh. Mở 3D để xem, chọn hoặc chỉnh sửa.",
+ "empty.plan_above.title": "Số khối nằm trên mặt phẳng cắt của tầng này: {n}"
 }

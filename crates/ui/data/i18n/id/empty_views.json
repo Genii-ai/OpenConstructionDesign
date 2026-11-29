@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Ubah fase",
  "empty.plan_level.title": "Tidak ada elemen di level ini",
  "empty.plan_level.hint": "Level lain pada model ini memiliki elemen.",
- "empty.plan_level.action": "Pindah ke level yang berisi elemen"
+ "empty.plan_level.action": "Pindah ke level yang berisi elemen",
+ "empty.plan_above.action": "Tampilkan di 3D",
+ "empty.plan_above.hint": "Denah menampilkannya sebagai garis tepi tipis. Buka 3D untuk melihat, memilih, atau mengeditnya.",
+ "empty.plan_above.title": "Jumlah benda di atas bidang potong level ini: {n}"
 }

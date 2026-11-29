@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Byt fas",
  "empty.plan_level.title": "Inga element på den här nivån",
  "empty.plan_level.hint": "Andra nivåer i modellen har element.",
- "empty.plan_level.action": "Gå till nivån med element"
+ "empty.plan_level.action": "Gå till nivån med element",
+ "empty.plan_above.action": "Visa i 3D",
+ "empty.plan_above.hint": "Planen visar dem som tunna konturer. Öppna 3D för att se, markera eller redigera dem.",
+ "empty.plan_above.title": "Kroppar ovanför snittplanet på den här nivån: {n}"
 }

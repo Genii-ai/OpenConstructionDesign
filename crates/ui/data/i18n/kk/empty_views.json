@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Кезеңді өзгерту",
  "empty.plan_level.title": "Бұл деңгейде элементтер жоқ",
  "empty.plan_level.hint": "Модельдің басқа деңгейлерінде элементтер бар.",
- "empty.plan_level.action": "Элементтері бар деңгейге өту"
+ "empty.plan_level.action": "Элементтері бар деңгейге өту",
+ "empty.plan_above.action": "3D-де көрсету",
+ "empty.plan_above.hint": "Жоспарда олар жұқа контур түрінде көрсетіледі. Көру, таңдау немесе өңдеу үшін 3D ашыңыз.",
+ "empty.plan_above.title": "Осы деңгейдің қиылысу жазықтығынан жоғарыдағы денелер саны: {n}"
 }

@@ -15,5 +15,8 @@
  "empty.plan_phase.action": "Сменить стадию",
  "empty.plan_level.title": "На этом уровне нет элементов",
  "empty.plan_level.hint": "На других уровнях модели элементы есть.",
- "empty.plan_level.action": "Перейти на уровень с элементами"
+ "empty.plan_level.action": "Перейти на уровень с элементами",
+ "empty.plan_above.action": "Показать в 3D",
+ "empty.plan_above.hint": "На плане они показаны тонкими контурами. Откройте 3D, чтобы увидеть, выбрать или править их.",
+ "empty.plan_above.title": "Тел выше секущей плоскости этого уровня: {n}"
 }
