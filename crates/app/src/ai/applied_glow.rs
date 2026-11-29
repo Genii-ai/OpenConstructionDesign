@@ -15,7 +15,7 @@ pub const LIFE_S: f32 = 4.0;
 pub const FADE_S: f32 = 1.0;
 /// Input in the first moments is the click or key that applied the plan itself.
 pub const GRACE_S: f32 = 0.4;
-const MAX_BOXES: usize = 200;
+const MAX_BOXES: usize = ddc_ai::limits::GLOW_BOXES.us();
 const LINE_PX: f32 = 2.0;
 const HALO_PX: f32 = 6.0;
 const HALO_ALPHA: f32 = 0.25;

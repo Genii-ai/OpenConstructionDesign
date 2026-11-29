@@ -207,6 +207,8 @@ limits! {
         tools: [], doc: "", src: ["app/src/ai/validate.rs::REFUSED_PLAN"];
     AUTO_CONTINUES = "auto_continues", 5, Count, G, "turns that go on by themselves after a limit stop, until the person writes again",
         tools: [], doc: "", src: ["app/src/ai/ui/mod.rs::MAX_AUTO_CONTINUES"];
+    GLOW_BOXES = "glow_boxes", 200, Count, G, "elements an Apply outlines in the view; past it the outline would cost more than it shows",
+        tools: [], doc: "", src: ["app/src/ai/applied_glow.rs::MAX_BOXES"];
     QUERY_PAGE = "query_page", 100, Count, G, "one reply stays small enough to read",
         tools: ["query_relations", "query_spatial"], doc: "returns at most {n} rows per call (limit); page on with offset", src: [];
     QUERY_DEFAULT = "query_default", 20, Count, G, "rows a query returns when no limit is given",
