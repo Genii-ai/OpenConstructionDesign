@@ -26,6 +26,7 @@
  "sb.perf": "ביצועים",
  "sb.perf.auto": "אוטומטי",
  "sb.perf.speed": "מהיר",
+ "sb.perf.lite": "קל",
  "sb.perf.balanced": "מאוזן",
  "sb.perf.quality": "איכות",
  "sb.perf.now": "משרטט ברמה: {tier}",

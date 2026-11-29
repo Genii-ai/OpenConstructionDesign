@@ -26,6 +26,7 @@
  "sb.perf": "성능",
  "sb.perf.auto": "자동",
  "sb.perf.speed": "빠름",
+ "sb.perf.lite": "경량",
  "sb.perf.balanced": "균형",
  "sb.perf.quality": "품질",
  "sb.perf.now": "현재 렌더링 수준: {tier}",

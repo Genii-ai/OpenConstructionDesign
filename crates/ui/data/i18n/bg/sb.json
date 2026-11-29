@@ -26,6 +26,7 @@
  "sb.perf": "Производителност",
  "sb.perf.auto": "Автоматично",
  "sb.perf.speed": "Бързо",
+ "sb.perf.lite": "Леко",
  "sb.perf.balanced": "Балансирано",
  "sb.perf.quality": "Качество",
  "sb.perf.now": "Рисуване при: {tier}",

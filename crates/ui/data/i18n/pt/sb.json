@@ -26,6 +26,7 @@
  "sb.perf": "Desempenho",
  "sb.perf.auto": "Automático",
  "sb.perf.speed": "Rápido",
+ "sb.perf.lite": "Leve",
  "sb.perf.balanced": "Equilibrado",
  "sb.perf.quality": "Qualidade",
  "sb.perf.now": "Desenhando em: {tier}",

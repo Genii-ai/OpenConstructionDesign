@@ -234,14 +234,17 @@ fn fs_real(i: VOut) -> @location(0) vec4<f32> {
         metal = sf.y;
         // relief from the image: brightness slope one texel across, as a normal tilt along
         // the projection axes; fades with distance like the other detail
-        let e = 1.0 / 256.0;
-        let h0 = luma(base);
-        let hu = luma(textureSampleGrad(tex_arr, tex_smp, uv + vec2<f32>(e, 0.0), k, gx, gy).rgb);
-        let hv = luma(textureSampleGrad(tex_arr, tex_smp, uv + vec2<f32>(0.0, e), k, gx, gy).rgb);
-        let g = transpose(rot) * vec2<f32>(hu - h0, hv - h0);
-        var tilt = g.x * surface_axis(nw, 0u) + g.y * surface_axis(nw, 1u);
-        if (fr.on) { tilt = from_frame(tilt, fr); }
-        n = normalize(n - tilt * 3.0 * detail);
+        // wind.z > 0.5 (the lite level): one sample per pixel, no relief
+        if (u.wind.z < 0.5) {
+            let e = 1.0 / 256.0;
+            let h0 = luma(base);
+            let hu = luma(textureSampleGrad(tex_arr, tex_smp, uv + vec2<f32>(e, 0.0), k, gx, gy).rgb);
+            let hv = luma(textureSampleGrad(tex_arr, tex_smp, uv + vec2<f32>(0.0, e), k, gx, gy).rgb);
+            let g = transpose(rot) * vec2<f32>(hu - h0, hv - h0);
+            var tilt = g.x * surface_axis(nw, 0u) + g.y * surface_axis(nw, 1u);
+            if (fr.on) { tilt = from_frame(tilt, fr); }
+            n = normalize(n - tilt * 3.0 * detail);
+        }
     }
 
     let l = normalize(-u.light_dir.xyz);

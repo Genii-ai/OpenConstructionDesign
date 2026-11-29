@@ -26,6 +26,7 @@
  "sb.perf": "কর্মক্ষমতা",
  "sb.perf.auto": "স্বয়ংক্রিয়",
  "sb.perf.speed": "দ্রুত",
+ "sb.perf.lite": "হালকা",
  "sb.perf.balanced": "সমতুল্য",
  "sb.perf.quality": "মান",
  "sb.perf.now": "আঁকা হচ্ছে: {tier}",

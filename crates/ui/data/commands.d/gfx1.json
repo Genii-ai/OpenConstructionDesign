@@ -43,6 +43,7 @@
   "priority": 6,
   "variants": [
    "view.gfx_speed",
+   "view.gfx_lite",
    "view.gfx_balanced",
    "view.gfx_quality"
   ]
@@ -53,6 +54,20 @@
   "mnemonic": null,
   "shortcuts": [
    "Ctrl+Alt+Shift+2"
+  ],
+  "tab": "view",
+  "surfaces": [
+   "R"
+  ],
+  "stage": "M1",
+  "group": "graphics"
+ },
+ {
+  "id": "view.gfx_lite",
+  "icon": "gfx-balanced",
+  "mnemonic": null,
+  "shortcuts": [
+   "Ctrl+Alt+Shift+5"
   ],
   "tab": "view",
   "surfaces": [

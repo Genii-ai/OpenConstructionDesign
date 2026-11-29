@@ -26,6 +26,7 @@
  "sb.perf": "Hiệu năng",
  "sb.perf.auto": "Tự động",
  "sb.perf.speed": "Nhanh",
+ "sb.perf.lite": "Nhẹ",
  "sb.perf.balanced": "Cân bằng",
  "sb.perf.quality": "Chất lượng",
  "sb.perf.now": "Đang vẽ ở mức: {tier}",

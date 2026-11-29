@@ -26,6 +26,7 @@
  "sb.perf": "Izvedba",
  "sb.perf.auto": "Automatski",
  "sb.perf.speed": "Brzo",
+ "sb.perf.lite": "Lagano",
  "sb.perf.balanced": "Uravnoteženo",
  "sb.perf.quality": "Kvaliteta",
  "sb.perf.now": "Crtanje na: {tier}",

@@ -26,6 +26,7 @@
  "sb.perf": "Performance",
  "sb.perf.auto": "Auto",
  "sb.perf.speed": "Fast",
+ "sb.perf.lite": "Lite",
  "sb.perf.balanced": "Balanced",
  "sb.perf.quality": "Quality",
  "sb.perf.now": "Drawing at: {tier}",

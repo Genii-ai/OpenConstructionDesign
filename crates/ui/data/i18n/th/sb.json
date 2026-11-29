@@ -26,6 +26,7 @@
  "sb.perf": "ประสิทธิภาพ",
  "sb.perf.auto": "อัตโนมัติ",
  "sb.perf.speed": "เร็ว",
+ "sb.perf.lite": "เบา",
  "sb.perf.balanced": "สมดุล",
  "sb.perf.quality": "คุณภาพ",
  "sb.perf.now": "กำลังวาดที่: {tier}",

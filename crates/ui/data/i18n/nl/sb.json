@@ -26,6 +26,7 @@
  "sb.perf": "Prestaties",
  "sb.perf.auto": "Automatisch",
  "sb.perf.speed": "Snel",
+ "sb.perf.lite": "Licht",
  "sb.perf.balanced": "Gebalanceerd",
  "sb.perf.quality": "Kwaliteit",
  "sb.perf.now": "Tekenen op: {tier}",

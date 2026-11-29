@@ -26,6 +26,7 @@
  "sb.perf": "Performance",
  "sb.perf.auto": "Auto",
  "sb.perf.speed": "Rapide",
+ "sb.perf.lite": "Léger",
  "sb.perf.balanced": "Équilibré",
  "sb.perf.quality": "Qualité",
  "sb.perf.now": "Dessin en cours : {tier}",

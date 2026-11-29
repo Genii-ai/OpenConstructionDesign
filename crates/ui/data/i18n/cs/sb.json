@@ -26,6 +26,7 @@
  "sb.perf": "Výkon",
  "sb.perf.auto": "Automaticky",
  "sb.perf.speed": "Rychlost",
+ "sb.perf.lite": "Lehký",
  "sb.perf.balanced": "Vyvážený",
  "sb.perf.quality": "Kvalita",
  "sb.perf.now": "Kreslení při: {tier}",

@@ -26,6 +26,7 @@
  "sb.perf": "性能",
  "sb.perf.auto": "自动",
  "sb.perf.speed": "快速",
+ "sb.perf.lite": "轻量",
  "sb.perf.balanced": "均衡",
  "sb.perf.quality": "质量",
  "sb.perf.now": "当前绘制质量：{tier}",

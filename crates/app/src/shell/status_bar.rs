@@ -343,6 +343,7 @@ pub fn perf_cmd(l: PerfLevel) -> &'static str {
     match l {
         PerfLevel::Auto => "view.gfx_auto",
         PerfLevel::Speed => "view.gfx_speed",
+        PerfLevel::Lite => "view.gfx_lite",
         PerfLevel::Balanced => "view.gfx_balanced",
         PerfLevel::Quality => "view.gfx_quality",
     }
@@ -352,6 +353,7 @@ fn perf_icon(l: PerfLevel) -> &'static str {
     match l {
         PerfLevel::Auto => "gfx-auto",
         PerfLevel::Speed => "gfx-speed",
+        PerfLevel::Lite => "gfx-balanced",
         PerfLevel::Balanced => "gfx-balanced",
         PerfLevel::Quality => "gfx-quality",
     }
@@ -360,6 +362,7 @@ fn perf_icon(l: PerfLevel) -> &'static str {
 fn tier_key(t: Tier) -> &'static str {
     match t {
         Tier::Speed => "speed",
+        Tier::Lite => "lite",
         Tier::Balanced => "balanced",
         Tier::Quality => "quality",
     }

@@ -26,6 +26,7 @@
  "sb.perf": "Suorituskyky",
  "sb.perf.auto": "Automaattinen",
  "sb.perf.speed": "Nopea",
+ "sb.perf.lite": "Kevyt",
  "sb.perf.balanced": "Tasapainoinen",
  "sb.perf.quality": "Laatu",
  "sb.perf.now": "Piirretään tasolla: {tier}",

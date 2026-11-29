@@ -12,8 +12,9 @@ use ddc_render::{Scene, VisualStyle};
 use std::fmt::Write as _;
 use std::path::Path;
 
-const TIERS: [(Tier, &str); 3] = [
+const TIERS: [(Tier, &str); 4] = [
     (Tier::Speed, "speed"),
+    (Tier::Lite, "lite"),
     (Tier::Balanced, "balanced"),
     (Tier::Quality, "quality"),
 ];

@@ -26,6 +26,7 @@
  "sb.perf": "Performans",
  "sb.perf.auto": "Otomatik",
  "sb.perf.speed": "Hızlı",
+ "sb.perf.lite": "Hafif",
  "sb.perf.balanced": "Dengeli",
  "sb.perf.quality": "Kalite",
  "sb.perf.now": "Çizim seviyesi: {tier}",

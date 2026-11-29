@@ -26,6 +26,7 @@
  "sb.perf": "Jõudlus",
  "sb.perf.auto": "Automaatne",
  "sb.perf.speed": "Kiire",
+ "sb.perf.lite": "Kerge",
  "sb.perf.balanced": "Tasakaalustatud",
  "sb.perf.quality": "Kvaliteet",
  "sb.perf.now": "Joonistamine tasemel: {tier}",

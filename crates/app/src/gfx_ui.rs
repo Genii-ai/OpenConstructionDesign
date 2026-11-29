@@ -494,6 +494,9 @@ fn h_auto(a: &mut EditorApp) {
 fn h_speed(a: &mut EditorApp) {
     set_level(a, PerfLevel::Speed);
 }
+fn h_lite(a: &mut EditorApp) {
+    set_level(a, PerfLevel::Lite);
+}
 fn h_balanced(a: &mut EditorApp) {
     set_level(a, PerfLevel::Balanced);
 }
@@ -508,6 +511,7 @@ pub fn register(a: &mut EditorApp) {
         ("view.style_realistic", h_realistic),
         ("view.gfx_auto", h_auto),
         ("view.gfx_speed", h_speed),
+        ("view.gfx_lite", h_lite),
         ("view.gfx_balanced", h_balanced),
         ("view.gfx_quality", h_quality),
     ];

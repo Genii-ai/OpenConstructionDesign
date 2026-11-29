@@ -26,6 +26,7 @@
  "sb.perf": "Prestanda",
  "sb.perf.auto": "Automatisk",
  "sb.perf.speed": "Snabb",
+ "sb.perf.lite": "Lätt",
  "sb.perf.balanced": "Balanserad",
  "sb.perf.quality": "Kvalitet",
  "sb.perf.now": "Ritar med: {tier}",

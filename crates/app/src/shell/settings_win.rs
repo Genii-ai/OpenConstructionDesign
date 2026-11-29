@@ -813,6 +813,7 @@ fn performance(app: &mut EditorApp, ui: &mut egui::Ui, f: &mut Form, out: &mut V
             &[
                 ("auto", "settings.gfx.auto"),
                 ("speed", "settings.gfx.speed"),
+                ("lite", "settings.gfx.lite"),
                 ("balanced", "settings.gfx.balanced"),
                 ("quality", "settings.gfx.quality"),
             ],

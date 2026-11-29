@@ -12,16 +12,20 @@ pub enum PerfLevel {
     #[default]
     Auto,
     Speed,
+    /// For integrated graphics: textures with one sample, the plain sky-ground ambient light,
+    /// shadows and occlusion only while the view is still.
+    Lite,
     Balanced,
     Quality,
 }
 
 impl PerfLevel {
-    pub const ALL: [PerfLevel; 4] = [Self::Auto, Self::Speed, Self::Balanced, Self::Quality];
+    pub const ALL: [PerfLevel; 5] = [Self::Auto, Self::Speed, Self::Lite, Self::Balanced, Self::Quality];
     pub fn key(self) -> &'static str {
         match self {
             Self::Auto => "auto",
             Self::Speed => "speed",
+            Self::Lite => "lite",
             Self::Balanced => "balanced",
             Self::Quality => "quality",
         }
@@ -44,6 +48,7 @@ impl PerfLevel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tier {
     Speed,
+    Lite,
     Balanced,
     Quality,
 }
@@ -98,6 +103,10 @@ pub struct Budgets {
     pub target_ms: f32,
     /// Image textures in the realistic style; the Speed level draws flat colours.
     pub textures: bool,
+    /// Shadows and occlusion are drawn only while the camera is still.
+    pub still_fx: bool,
+    /// Surface relief from the image (two more texture samples per pixel).
+    pub relief: bool,
 }
 
 impl Budgets {
@@ -115,6 +124,23 @@ impl Budgets {
                 draw_distance: 0.6,
                 target_ms: 16.7,
                 textures: false,
+                still_fx: false,
+                relief: false,
+            },
+            Tier::Lite => Self {
+                render_scale: 1.0,
+                min_scale: 0.5,
+                samples: 1,
+                shadow_px: 1024,
+                ao: AoMode::Low,
+                tol_px: 1.0,
+                moving_scale: 4.5,
+                edges_moving: false,
+                draw_distance: 0.6,
+                target_ms: 20.0,
+                textures: true,
+                still_fx: true,
+                relief: false,
             },
             Tier::Balanced => Self {
                 render_scale: 1.0,
@@ -128,6 +154,8 @@ impl Budgets {
                 draw_distance: 0.0,
                 target_ms: 20.0,
                 textures: true,
+                still_fx: false,
+                relief: true,
             },
             Tier::Quality => Self {
                 render_scale: 1.0,
@@ -141,6 +169,8 @@ impl Budgets {
                 draw_distance: 0.0,
                 target_ms: 33.0,
                 textures: true,
+                still_fx: false,
+                relief: true,
             },
         };
         // a CPU rasterizer pays per pixel: stay usable rather than sharp
@@ -177,6 +207,8 @@ impl Default for AdapterFacts {
 pub const PROBE_QUALITY_MS: f32 = 1.2;
 /// Probe cost at or under this can hold Balanced.
 pub const PROBE_BALANCED_MS: f32 = 4.0;
+/// Probe cost at or under this can hold Lite; slower is Speed.
+pub const PROBE_LITE_MS: f32 = 8.0;
 const LOW_RAM_MB: u64 = 6 * 1024;
 
 /// `Auto`: the measured probe decides and the facts cap it. Without a probe, stay conservative.
@@ -187,9 +219,11 @@ pub fn pick_tier(f: &AdapterFacts, probe_ms_per_mpx: Option<f32>) -> Tier {
     let measured = match probe_ms_per_mpx.filter(|m| m.is_finite() && *m > 0.0) {
         Some(m) if m <= PROBE_QUALITY_MS => Tier::Quality,
         Some(m) if m <= PROBE_BALANCED_MS => Tier::Balanced,
+        Some(m) if m <= PROBE_LITE_MS => Tier::Lite,
         Some(_) => Tier::Speed,
         None if f.class == GpuClass::Discrete => Tier::Balanced,
-        None => Tier::Speed,
+        // integrated graphics without a measurement: textures and light, but no per-frame shadows
+        None => Tier::Lite,
     };
     let low_ram = f.system_ram_mb != 0 && f.system_ram_mb < LOW_RAM_MB;
     if f.gl || low_ram {
@@ -207,6 +241,7 @@ pub fn resolve(level: PerfLevel, f: &AdapterFacts, probe: Option<f32>, safe: boo
     match level {
         PerfLevel::Auto => pick_tier(f, probe),
         PerfLevel::Speed => Tier::Speed,
+        PerfLevel::Lite => Tier::Lite,
         PerfLevel::Balanced => Tier::Balanced,
         PerfLevel::Quality => Tier::Quality,
     }
@@ -396,6 +431,10 @@ pub struct FrameFx {
     pub samples: u32,
     pub shadow_px: u32,
     pub shadows_live: bool,
+    /// The shadow map is sampled this frame.
+    pub shadows: bool,
+    /// Image relief on realistic faces; off keeps one texture sample per pixel.
+    pub relief: bool,
     /// Occlusion this frame, and the mode its targets are allocated for: dropping it during
     /// motion must not reallocate.
     pub ao: AoMode,
@@ -429,6 +468,8 @@ impl FrameFx {
                 Quality::High => 2048,
             },
             shadows_live: true,
+            shadows: true,
+            relief: true,
             ao: if q == Quality::High {
                 AoMode::High
             } else {
@@ -470,12 +511,15 @@ pub fn frame_fx(style: VisualStyle, b: &Budgets, r: &Rung, lim: &Limits, moving:
     };
     let edges_now = r.edges && (b.edges_moving || !moving);
     let ao_alloc = if lim.ao { b.ao } else { AoMode::Off };
+    let still_only = b.still_fx && moving;
     FrameFx {
         scale: scale.min(lim.max_scale),
         samples: r.samples.min(lim.max_samples).max(1),
         shadow_px: b.shadow_px.min(lim.max_shadow),
-        shadows_live: r.shadows_live,
-        ao: if r.ao { ao_alloc } else { AoMode::Off },
+        shadows_live: r.shadows_live && !still_only,
+        shadows: !still_only,
+        relief: b.relief,
+        ao: if r.ao && !still_only { ao_alloc } else { AoMode::Off },
         ao_alloc,
         edges: style.has_edges() && (lines || edges_now),
         contour: style.has_edges(),
@@ -620,7 +664,7 @@ mod tests {
         assert_eq!(pick_tier(&facts(GpuClass::Cpu), Some(0.1)), Tier::Speed);
         let mut f = facts(GpuClass::Discrete);
         assert_eq!(pick_tier(&f, None), Tier::Balanced);
-        assert_eq!(pick_tier(&facts(GpuClass::Integrated), None), Tier::Speed);
+        assert_eq!(pick_tier(&facts(GpuClass::Integrated), None), Tier::Lite);
         assert_eq!(pick_tier(&f, Some(f32::NAN)), Tier::Balanced);
         f.gl = true;
         assert_eq!(pick_tier(&f, Some(0.5)), Tier::Balanced);
@@ -658,7 +702,7 @@ mod tests {
 
     #[test]
     fn ladder_starts_full_ends_low_and_respects_the_floor() {
-        for t in [Tier::Speed, Tier::Balanced, Tier::Quality] {
+        for t in [Tier::Speed, Tier::Lite, Tier::Balanced, Tier::Quality] {
             let b = Budgets::of(t, GpuClass::Discrete);
             let l = ladder(&b);
             assert_eq!(l[0].scale, b.render_scale);
@@ -833,6 +877,51 @@ mod tests {
         assert_eq!(f.scaled((1920, 1080)), (1920, 1080));
         let half = FrameFx { scale: 0.5, ..f };
         assert_eq!(half.scaled((1, 3)), (1, 2));
+    }
+
+    #[test]
+    fn lite_sits_between_speed_and_balanced_and_is_the_unmeasured_integrated_default() {
+        assert!(Tier::Speed < Tier::Lite && Tier::Lite < Tier::Balanced);
+        let at = |l| PerfLevel::ALL.iter().position(|x| *x == l).unwrap();
+        assert!(at(PerfLevel::Speed) + 1 == at(PerfLevel::Lite) && at(PerfLevel::Lite) + 1 == at(PerfLevel::Balanced));
+        let int = facts(GpuClass::Integrated);
+        assert_eq!(resolve(PerfLevel::Lite, &int, None, false), Tier::Lite);
+        assert_eq!(pick_tier(&int, None), Tier::Lite);
+        assert_eq!(pick_tier(&int, Some(6.0)), Tier::Lite);
+        assert_eq!(pick_tier(&int, Some(PROBE_LITE_MS + 1.0)), Tier::Speed);
+        assert_eq!(pick_tier(&int, Some(2.0)), Tier::Balanced);
+        assert_eq!(pick_tier(&facts(GpuClass::Discrete), None), Tier::Balanced);
+        assert_eq!(pick_tier(&facts(GpuClass::Cpu), None), Tier::Speed);
+        assert_eq!(resolve(PerfLevel::Lite, &int, None, true), Tier::Speed);
+        let (s, l, b) = (
+            Budgets::of(Tier::Speed, GpuClass::Integrated),
+            Budgets::of(Tier::Lite, GpuClass::Integrated),
+            Budgets::of(Tier::Balanced, GpuClass::Integrated),
+        );
+        assert!(!s.textures && l.textures && b.textures);
+        assert!(s.shadow_px < l.shadow_px && l.shadow_px <= b.shadow_px);
+        assert!(s.ao < l.ao && l.ao <= b.ao);
+        assert!(l.samples == 1 && !l.relief && b.relief && l.still_fx && !b.still_fx);
+        assert!(l.target_ms >= s.target_ms && l.target_ms <= b.target_ms);
+    }
+
+    #[test]
+    fn lite_draws_shadows_and_occlusion_only_while_the_camera_is_still() {
+        let lim = Limits::default();
+        let lite = Budgets::of(Tier::Lite, GpuClass::Integrated);
+        let top = ladder(&lite)[0];
+        let still = frame_fx(VisualStyle::Realistic, &lite, &top, &lim, false);
+        assert!(still.shadows && still.shadows_live && still.ao == AoMode::Low);
+        let moving = frame_fx(VisualStyle::Realistic, &lite, &top, &lim, true);
+        assert!(!moving.shadows && !moving.shadows_live && moving.ao == AoMode::Off);
+        // the targets stay allocated: the return to a still view must not reallocate
+        assert_eq!(moving.ao_alloc, still.ao_alloc);
+        assert_eq!(moving.shadow_px, still.shadow_px);
+        assert!(!moving.relief && !still.relief && still.textures && moving.textures);
+        let bal = Budgets::of(Tier::Balanced, GpuClass::Integrated);
+        let top = ladder(&bal)[0];
+        let b = frame_fx(VisualStyle::Realistic, &bal, &top, &lim, true);
+        assert!(b.shadows && b.shadows_live && b.ao == AoMode::Low && b.relief);
     }
 
     #[test]

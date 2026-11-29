@@ -26,6 +26,7 @@
  "sb.perf": "Ydeevne",
  "sb.perf.auto": "Auto",
  "sb.perf.speed": "Hurtig",
+ "sb.perf.lite": "Let",
  "sb.perf.balanced": "Balanceret",
  "sb.perf.quality": "Kvalitet",
  "sb.perf.now": "Tegner ved: {tier}",

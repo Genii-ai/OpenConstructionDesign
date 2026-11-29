@@ -26,6 +26,7 @@
  "sb.perf": "Производительность",
  "sb.perf.auto": "Авто",
  "sb.perf.speed": "Быстро",
+ "sb.perf.lite": "Лёгкий",
  "sb.perf.balanced": "Баланс",
  "sb.perf.quality": "Качество",
  "sb.perf.now": "Сейчас: {tier}",

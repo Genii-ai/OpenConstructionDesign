@@ -1603,7 +1603,7 @@ impl Renderer {
         u.view = [size.0 as f32, size.1 as f32, key.ao_div as f32, ground];
         let effects = u.params[1] > 0.5;
         u.params[2] = if effects { fx.ao.code() } else { 0.0 };
-        u.params[3] = f32::from(u8::from(effects && fx.shadow_px > 0));
+        u.params[3] = f32::from(u8::from(effects && fx.shadow_px > 0 && fx.shadows));
         // haze is a perspective cue: none in an orthographic view
         if u.style[3] > 0.0 {
             u.sky[1][3] = 0.0;
@@ -1615,6 +1615,7 @@ impl Renderer {
         u.look[3] = f32::from(u8::from(key.samples == 1 && !self.cpu));
         u.tone[0] = if fx.realistic { REALISTIC_EXPOSURE } else { 1.0 };
         u.wind = if fx.wind > 0.0 { [fx.wind, wind_time(), 0.0, 0.0] } else { [0.0; 4] };
+        u.wind[2] = f32::from(u8::from(!fx.relief));
         u.fx = [
             f32::from(u8::from(fx.edges)),
             f32::from(u8::from(fx.contour)),

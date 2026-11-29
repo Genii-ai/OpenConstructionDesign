@@ -26,6 +26,7 @@
  "sb.perf": "Wydajność",
  "sb.perf.auto": "Auto",
  "sb.perf.speed": "Szybka",
+ "sb.perf.lite": "Lekka",
  "sb.perf.balanced": "Zrównoważona",
  "sb.perf.quality": "Jakość",
  "sb.perf.now": "Rysowanie w trybie: {tier}",

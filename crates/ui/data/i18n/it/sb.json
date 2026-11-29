@@ -26,6 +26,7 @@
  "sb.perf": "Prestazioni",
  "sb.perf.auto": "Automatico",
  "sb.perf.speed": "Veloce",
+ "sb.perf.lite": "Leggero",
  "sb.perf.balanced": "Bilanciato",
  "sb.perf.quality": "Qualità",
  "sb.perf.now": "Disegno a: {tier}",

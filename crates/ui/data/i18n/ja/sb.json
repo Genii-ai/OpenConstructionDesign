@@ -26,6 +26,7 @@
  "sb.perf": "パフォーマンス",
  "sb.perf.auto": "自動",
  "sb.perf.speed": "高速",
+ "sb.perf.lite": "軽量",
  "sb.perf.balanced": "バランス",
  "sb.perf.quality": "品質",
  "sb.perf.now": "描画モード: {tier}",
