@@ -50,6 +50,8 @@ pub struct Part {
     pub void: bool,
     /// Visible in 3D at this level of detail.
     pub visible: bool,
+    /// Largest side of the body's bounding box, m.
+    pub size: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -746,6 +748,7 @@ impl Family {
                     volume: 0.0,
                     void: s.void,
                     visible: false,
+                    size: 0.0,
                 });
                 continue;
             }
@@ -799,6 +802,7 @@ impl Family {
                 volume: v,
                 void: s.void,
                 visible,
+                size: (b[1].x - b[0].x).max(b[1].y - b[0].y).max(b[1].z - b[0].z),
             });
         }
         // A model cut into open pieces (one per material) bounds a volume together when the

@@ -7,6 +7,9 @@
 //!
 //! Stage order: `limits` (text size) → `parse` → `budget` (body count, types, nesting;
 //! cheap, hence before the heavy stages) → `formulas` → `sketch` → `types` → `flex` → `kernel`.
+//! The standard rules (`missing_meta`, `no_symbol`, `mep_no_connector`, `literal_material`,
+//! `small_body_coarse`) run after the kernel stage as warnings; `missing_meta` is an error for text
+//! that declares `ddcf 2`.
 //! Time is checked between steps (`eval_timeout`), not by a killer thread.
 
 use std::collections::BTreeSet;
@@ -15,11 +18,14 @@ use web_time::{Duration, Instant};
 use super::doc::{stmts, Stmt};
 use super::ext::Cons;
 use super::flex::{self, Failure};
-use super::{Built, Family, FamilyError, Kind, Shape, Value, OUT_OF_RANGE};
+use super::{
+    Built, Category, Family, FamilyError, Kind, MatRef, Shape, Value, COARSE, ELEV, MEDIUM, MODEL, OUT_OF_RANGE,
+    PLAN,
+};
 use crate::sketch_solve::Verdict;
 
 /// All report codes; the list is stable (pinned by a test).
-pub const CODES: [&str; 12] = [
+pub const CODES: [&str; 17] = [
     "parse_error",
     "unknown_ref",
     "formula_cycle",
@@ -32,6 +38,11 @@ pub const CODES: [&str; 12] = [
     "too_large",
     "budget",
     "eval_timeout",
+    "missing_meta",
+    "no_symbol",
+    "mep_no_connector",
+    "literal_material",
+    "small_body_coarse",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -512,5 +523,137 @@ fn pipeline(run: &mut Run, text: &str) {
         if run.timed_out() {
             return;
         }
+    }
+    standard(run, &f, &built);
+}
+
+/// Smallest body size (m) shown at the coarse and the medium level (families_standard 4.3).
+const MIN_COARSE_M: f64 = 0.075;
+const MIN_MEDIUM_M: f64 = 0.025;
+
+/// Categories whose finish is chosen by the user, so a body takes its material from a parameter.
+fn finish_chosen(c: Category) -> bool {
+    matches!(
+        c,
+        Category::Furniture | Category::Casework | Category::Door | Category::Window | Category::Stairs | Category::Structural
+    )
+}
+
+/// Categories that join a pipe, duct or cable network; equipment counts unless it is a proxy or a
+/// transport element by its IFC class.
+fn needs_connector(f: &Family) -> bool {
+    match f.category {
+        Category::Plumbing
+        | Category::AirTerminal
+        | Category::Electrical
+        | Category::Lighting
+        | Category::PipeFitting
+        | Category::DuctFitting => true,
+        Category::Equipment => !matches!(f.ifc.0.as_str(), "IfcTransportElement" | "IfcBuildingElementProxy"),
+        _ => false,
+    }
+}
+
+fn nested_any(f: &Family, pred: &dyn Fn(&Family) -> bool) -> bool {
+    pred(f) || f.ext.children.iter().any(|c| nested_any(c, pred))
+}
+
+/// Rules of the family standard; `built` holds every catalog type built at the medium level.
+fn standard(run: &mut Run, f: &Family, built: &[(String, Built, bool)]) {
+    let head = run.lines_by_name("family").into_iter().take(1).collect::<Vec<_>>();
+    let text = |n: &str| f.params.iter().any(|p| p.name == n && !p.instance && matches!(&p.default, Value::Text(t) if !t.trim().is_empty()));
+    let mut miss: Vec<&str> = vec![];
+    if f.meta.version.is_none() {
+        miss.push("version");
+    }
+    if f.meta.uid.is_none() {
+        miss.push("uid");
+    }
+    if f.meta.kind.is_none() {
+        miss.push("kind");
+    }
+    for n in ["Description", "Manufacturer", "CostUnit"] {
+        if !text(n) {
+            miss.push(n);
+        }
+    }
+    if !f.params.iter().any(|p| p.name.starts_with("Classification.") && text(&p.name)) {
+        miss.push("Classification.<system>");
+    }
+    if !miss.is_empty() {
+        // a text that declares the format owes the whole header; an older one is only told
+        let sev = if f.meta.format >= 2 { Severity::Error } else { Severity::Warn };
+        run.err(finding(
+            "missing_meta",
+            sev,
+            head.clone(),
+            format!("missing: {}", miss.join(", ")),
+            "Add the header lines and the type data: Description, Manufacturer, CostUnit and a Classification.<system> code.",
+        ));
+    }
+    if !nested_any(f, &|g| g.symbols.iter().any(|s| s.vis & PLAN != 0 && s.vis & COARSE != 0)) {
+        run.err(finding(
+            "no_symbol",
+            Severity::Warn,
+            head.clone(),
+            "no plan symbol at the coarse level",
+            "Add a symbol line: the plan shows a symbol, not the cut body.",
+        ));
+    }
+    if needs_connector(f) && !nested_any(f, &|g| !g.connectors.is_empty()) {
+        run.err(finding(
+            "mep_no_connector",
+            Severity::Warn,
+            head,
+            format!("category {} has no connector", f.category.name()),
+            "Add a connector line so the family joins a pipe, duct or cable network.",
+        ));
+    }
+    if finish_chosen(f.category) {
+        let lit: Vec<&str> = f
+            .solids
+            .iter()
+            .filter(|s| !s.void && matches!(s.material, Some(MatRef::Literal(_))))
+            .map(|s| s.name.as_str())
+            .collect();
+        if !lit.is_empty() {
+            let l = lit.iter().flat_map(|n| run.lines_named(&SOLID_HEADS, n)).collect();
+            run.err(finding(
+                "literal_material",
+                Severity::Warn,
+                l,
+                format!("bodies with a fixed material: {}", lit.join(", ")),
+                "Give the body a material parameter, mat(Name), so the finish can change.",
+            ));
+        }
+    }
+    let mut small: Vec<(String, String)> = vec![];
+    for (name, b, _) in built {
+        for p in b.parts.iter().filter(|p| !p.void && p.size > 0.0) {
+            let Some(s) = f.solids.iter().find(|s| s.name == p.name) else { continue };
+            if s.vis & (MODEL | ELEV) == 0 || small.iter().any(|(n, _)| *n == p.name) {
+                continue;
+            }
+            let (level, min) = if s.vis & COARSE != 0 && p.size < MIN_COARSE_M {
+                ("coarse", MIN_COARSE_M)
+            } else if s.vis & MEDIUM != 0 && p.size < MIN_MEDIUM_M {
+                ("medium", MIN_MEDIUM_M)
+            } else {
+                continue;
+            };
+            let who = if name.is_empty() { String::new() } else { format!(" (type '{name}')") };
+            small.push((p.name.clone(), format!("'{}' is {:.0} mm{who}, minimum at {level} is {:.0} mm", p.name, p.size * 1000.0, min * 1000.0)));
+        }
+    }
+    if !small.is_empty() {
+        let l = small.iter().flat_map(|(n, _)| run.lines_named(&SOLID_HEADS, n)).collect();
+        let msg: Vec<&str> = small.iter().map(|(_, m)| m.as_str()).collect();
+        run.err(finding(
+            "small_body_coarse",
+            Severity::Warn,
+            l,
+            msg.join("; "),
+            "Show small bodies only at finer levels: add show(fine) or show(medium, fine) to the body.",
+        ));
     }
 }

@@ -185,7 +185,12 @@ fn codes_list_is_stable() {
             "zero_volume",
             "too_large",
             "budget",
-            "eval_timeout"
+            "eval_timeout",
+            "missing_meta",
+            "no_symbol",
+            "mep_no_connector",
+            "literal_material",
+            "small_body_coarse"
         ]
     );
     // every code has a title and a hint in both languages
@@ -259,4 +264,108 @@ fn nest_limit_is_one_number() {
     assert!(!over.ok, "{over:?}");
     let tight = Limits { nest_depth: MAX_NEST - 1, ..Limits::default() };
     assert!(validate(&nested(MAX_NEST), &tight).has("budget"));
+}
+
+const META: &str = "param Description text type \"Desk, generic\"
+param Manufacturer text type \"Generic\"
+param CostUnit text type \"pcs\"
+param Classification.DIN276 text type \"610\"
+";
+const HEAD: &str = "ddcf 2
+family Desk
+version 1.0.0
+uid 0123456789abcdef0123456789abcdef
+kind generic
+category furniture
+";
+
+/// A complete family: header, type data, a plan symbol, a material parameter.
+fn complete() -> String {
+    let body = DESK
+        .replace("family Desk
+category furniture
+", &format!("{HEAD}{META}"))
+        .replace("param Top length type 40mm", "param Top length type 40mm
+param Wood material type \"Oak\"")
+        .replace("z(Height - Top, Height)", "z(Height - Top, Height) mat(Wood)");
+    format!("{body}symbol rect(Left, Front, Right, Back)
+")
+}
+
+fn standard_codes(r: &super::validate::Report) -> Vec<&'static str> {
+    ["missing_meta", "no_symbol", "mep_no_connector", "literal_material", "small_body_coarse"]
+        .into_iter()
+        .filter(|c| r.has(c))
+        .collect()
+}
+
+#[test]
+fn standard_complete_family_is_clean() {
+    let r = validate(&complete(), &lim());
+    assert!(r.ok && standard_codes(&r).is_empty(), "{r:?}");
+}
+
+#[test]
+fn validate_missing_meta() {
+    // the declared format owes the whole header and the type data: an error
+    let t = complete().replace("param Manufacturer text type \"Generic\"
+", "");
+    let r = validate(&t, &lim());
+    assert!(!r.ok, "{r:?}");
+    let f = r.find("missing_meta").expect("missing_meta");
+    assert_eq!((f.severity, f.msg.as_str()), (Severity::Error, "missing: Manufacturer"));
+    // an older text without the header is only warned
+    let r = validate(DESK, &lim());
+    assert_eq!(r.find("missing_meta").map(|f| f.severity), Some(Severity::Warn), "{r:?}");
+    assert!(r.ok);
+}
+
+#[test]
+fn validate_no_symbol() {
+    let t = complete().replace("symbol rect(Left, Front, Right, Back)
+", "");
+    let r = validate(&t, &lim());
+    assert_eq!(r.find("no_symbol").map(|f| f.severity), Some(Severity::Warn), "{r:?}");
+    assert!(r.ok && !r.has("missing_meta"));
+}
+
+#[test]
+fn validate_mep_no_connector() {
+    let plumbing = complete().replace("category furniture", "category plumbing");
+    let r = validate(&plumbing, &lim());
+    assert_eq!(r.find("mep_no_connector").map(|f| f.severity), Some(Severity::Warn), "{r:?}");
+    let with = format!("{plumbing}connector Inlet pipe at(0, 0, 0) dir(0, 0, -1) size(20mm)
+");
+    let r = validate(&with, &lim());
+    assert!(!r.has("mep_no_connector"), "{r:?}");
+    // a furniture family needs none
+    assert!(!validate(&complete(), &lim()).has("mep_no_connector"));
+}
+
+#[test]
+fn validate_literal_material() {
+    let t = complete().replace("mat(Wood)", "mat(\"Oak\")");
+    let r = validate(&t, &lim());
+    assert_eq!(r.find("literal_material").map(|f| f.severity), Some(Severity::Warn), "{r:?}");
+    // fixed products keep a literal material
+    let r = validate(&t.replace("category furniture", "category plumbing"), &lim());
+    assert!(!r.has("literal_material"), "{r:?}");
+}
+
+#[test]
+fn validate_small_body_coarse() {
+    let small = "extrude Knob rect(Left, Front, Left + 10mm, Front + 10mm) z(0, 10mm) mat(Wood)
+";
+    let r = validate(&format!("{}{small}", complete()), &lim());
+    let f = r.find("small_body_coarse").unwrap_or_else(|| panic!("{r:?}"));
+    assert!(f.msg.contains("'Knob' is 10 mm") && f.msg.contains("coarse"), "{}", f.msg);
+    let fine = small.replace(" mat(Wood)", " mat(Wood) show(fine)");
+    let r = validate(&format!("{}{fine}", complete()), &lim());
+    assert!(!r.has("small_body_coarse"), "{r:?}");
+    // 40 mm: fine at the medium level, too small for the coarse one
+    let mid = small.replace("10mm, Front + 10mm", "40mm, Front + 40mm").replace("z(0, 10mm)", "z(0, 40mm)");
+    let r = validate(&format!("{}{mid}", complete()), &lim());
+    assert!(r.has("small_body_coarse"), "{r:?}");
+    let mid = mid.replace("mat(Wood)", "mat(Wood) show(medium, fine)");
+    assert!(!validate(&format!("{}{mid}", complete()), &lim()).has("small_body_coarse"));
 }

@@ -22,5 +22,15 @@
  "fam.val.budget": "The definition exceeds the size budget",
  "fam.val.budget.hint": "Split it into smaller families or reduce the counts.",
  "fam.val.eval_timeout": "Checking took too long",
- "fam.val.eval_timeout.hint": "Simplify the definition."
+ "fam.val.eval_timeout.hint": "Simplify the definition.",
+ "fam.val.missing_meta": "The family lacks standard data",
+ "fam.val.missing_meta.hint": "Add version, uid, kind, Description, Manufacturer, CostUnit and a classification code.",
+ "fam.val.no_symbol": "The family has no plan symbol",
+ "fam.val.no_symbol.hint": "Add a symbol: the plan shows a symbol, not the cut body.",
+ "fam.val.mep_no_connector": "The engineering family has no connector",
+ "fam.val.mep_no_connector.hint": "Add a connector so the family joins a pipe, duct or cable network.",
+ "fam.val.literal_material": "A body has a fixed material",
+ "fam.val.literal_material.hint": "Give the body a material parameter so the finish can change.",
+ "fam.val.small_body_coarse": "A small body is shown at a coarse level",
+ "fam.val.small_body_coarse.hint": "Show small bodies only at finer levels of detail."
 }
