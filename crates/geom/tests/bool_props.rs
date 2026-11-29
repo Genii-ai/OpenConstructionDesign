@@ -384,7 +384,7 @@ fn mesh_path_handles_exact_edge_contact() {
 /// an edge only up to rounding. The mesh path sees real slivers and answers `OpenResult` for
 /// all three operations, though the planar path (and so the routed one) copes.
 #[test]
-#[ignore = "mesh path refuses rotated near-contact with OpenResult (csg2 exact slivers)"]
+#[ignore = "mesh path refuses rotated near-contact with OpenResult (sliver patches classified from rounded centroids)"]
 fn mesh_path_rotated_near_contact_case_42() {
     let (a, b) = replay(42);
     for op in OPS {
@@ -427,9 +427,10 @@ fn mesh_path_rotated_pair_case_2019() {
     assert!((v[1] - (va - v[2])).abs() < 1e-6, "{v:?}");
 }
 
-/// Cases 1780 and 2019 of the main run (two bodies turned alike): the mesh path returns `Ok`
-/// with a body that has open edges and a wrong volume (case 1780: union 7.33 where
-/// 4.5 + 4.0 - common 0 is expected). Worse than a refusal: the answer looks like a result.
+/// Case 1780 of the main run (two bodies turned alike): faces coplanar up to rounding leave a
+/// wedge far thinner than f64 spacing. Patches without an input vertex off the other surface
+/// are classified from a rounded centroid, so the two sides of the wedge get opposite classes
+/// and the mesh path answers `OpenResult` (case 42 is the same defect).
 #[test]
 #[ignore = "mesh path refuses rotated pair 1780 with OpenResult (csg2 near-coplanar slivers)"]
 fn mesh_path_rotated_pair_open_result() {
