@@ -63,22 +63,48 @@ pub enum BoolPath {
 /// `a op b` without checks: large faceted pairs take the mesh path; the BSP path stays the
 /// general one. A mesh refusal is stated as a [`Loss`], never silent.
 pub fn routed_boolean(a: &Body, b: &Body, op: BoolOp, tol: Tol) -> (Body, BoolPath, Vec<Loss>) {
-    let faces = a.polys.len() + b.polys.len();
     if !crate::csg2::prefers_mesh(a.polys.len(), b.polys.len()) {
         return (a.boolean(b, op, tol), BoolPath::Planar, vec![]);
     }
-    match crate::csg2::boolean_bodies(a, b, op, tol) {
-        Ok(out) => (out, BoolPath::Mesh, vec![]),
-        // stopped: no planar fallback, the caller checks `cancel::requested` and drops it
-        Err(_) if crate::cancel::requested() => (Body::default(), BoolPath::Mesh, vec![]),
-        Err(e) => {
-            let note = Loss {
-                what: e.fallback_note(),
-                measure: faces as f64,
-            };
-            (a.boolean(b, op, tol), BoolPath::Planar, vec![note])
+    mesh_first_boolean(a, b, op, tol)
+}
+
+/// `a op b` through the mesh path whatever the size; a refusal, or a result that is not
+/// closed or whose volume breaks the bounds of `op`, falls back to the planar BSP path with a
+/// [`Loss`].
+pub fn mesh_first_boolean(a: &Body, b: &Body, op: BoolOp, tol: Tol) -> (Body, BoolPath, Vec<Loss>) {
+    let faces = a.polys.len() + b.polys.len();
+    let what = match crate::csg2::boolean_bodies(a, b, op, tol) {
+        Ok(out) if mesh_result_holds(a, b, op, &out, tol) => {
+            return (out, BoolPath::Mesh, vec![]);
         }
+        Ok(_) => "mesh boolean result failed checks (open or volume out of bounds), planar BSP used; measure: faces",
+        // stopped: no planar fallback, the caller checks `cancel::requested` and drops it
+        Err(_) if crate::cancel::requested() => return (Body::default(), BoolPath::Mesh, vec![]),
+        Err(e) => e.fallback_note(),
+    };
+    let note = Loss {
+        what,
+        measure: faces as f64,
+    };
+    (a.boolean(b, op, tol), BoolPath::Planar, vec![note])
+}
+
+/// The checks of [`checked_boolean`] that hold for every valid result (closed, outward), and
+/// the volume bounds of `op`: union in [max, va + vb], common in [0, min], a - b in [va - vb, va].
+fn mesh_result_holds(a: &Body, b: &Body, op: BoolOp, out: &Body, tol: Tol) -> bool {
+    let vol = |x: &Body| if x.is_empty() { 0.0 } else { x.volume() };
+    let (va, vb, v) = (vol(a).abs(), vol(b).abs(), vol(out));
+    let eps = 1e-9 * (va + vb) + EMPTY_VOLUME;
+    if !out.is_empty() && out.check_closed(tol).is_err() {
+        return false;
     }
+    let (lo, hi) = match op {
+        BoolOp::Union => (va.max(vb), va + vb),
+        BoolOp::Intersect => (0.0, va.min(vb)),
+        BoolOp::Subtract => ((va - vb).max(0.0), va),
+    };
+    v >= lo - eps && v <= hi + eps
 }
 
 /// Volume below this (m^3) counts as empty: slivers left by touching faces.

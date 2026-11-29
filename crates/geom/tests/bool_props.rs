@@ -7,7 +7,7 @@
 
 use ddc_geom::csg::{Body, BodyError, BoolOp, Poly};
 use ddc_geom::csg2::boolean_bodies;
-use ddc_geom::csg_check::{checked_boolean, BoolReason};
+use ddc_geom::csg_check::{checked_boolean, mesh_first_boolean, BoolReason};
 use ddc_geom::mass::{cuboid, extrude};
 use ddc_geom::{v2, v3, Tol, V3};
 
@@ -392,6 +392,26 @@ fn mesh_path_rotated_near_contact_case_42() {
     }
 }
 
+/// The mesh route checks its result like the checked entry: a pair it gets wrong still comes
+/// back closed with consistent volumes (through the planar path if need be).
+#[test]
+fn mesh_route_never_returns_an_open_or_wrong_body() {
+    for n in [1780, 2019, 42] {
+        let (a, b) = replay(n);
+        let v: Vec<f64> = OPS
+            .iter()
+            .map(|&op| {
+                let (out, _, _) = mesh_first_boolean(&a, &b, op, TOL);
+                assert!(out.is_empty() || out.check_closed(TOL).is_ok(), "case {n} {}", op.name());
+                volume_of(&out)
+            })
+            .collect();
+        let (va, vb) = (volume_of(&a), volume_of(&b));
+        assert!((v[0] + v[2] - va - vb).abs() < 1e-6, "case {n}: {v:?}");
+        assert!((v[1] - (va - v[2])).abs() < 1e-6, "case {n}: {v:?}");
+    }
+}
+
 /// Cases 1780 and 2019 of the main run (two bodies turned alike): the mesh path returns `Ok`
 /// with a body that has open edges and a wrong volume (case 1780: union 7.33 where
 /// 4.5 + 4.0 - common 0 is expected). Worse than a refusal: the answer looks like a result.
@@ -414,3 +434,4 @@ fn mesh_path_rotated_pair_open_result() {
         );
     }
 }
+
