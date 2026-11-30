@@ -479,7 +479,7 @@ pub fn pick(app: &mut EditorApp, door: Door) {
         .add_filter(c.t("open_file.filter.mesh"), &MESHES)
         .add_filter(c.t("open_file.filter.drawing"), &DRAWINGS)
         .add_filter(c.t("open_file.filter.table"), &["xlsx"]);
-    if crate::shot_press::native_blocked() {
+    if crate::file_pick::native_blocked() {
         // screenshot mode: show the in-app import window instead of a native dialog
         if door == Door::Import {
             app.run("mgr.import_cad");

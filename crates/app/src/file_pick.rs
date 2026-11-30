@@ -85,6 +85,22 @@ fn fake_os() -> Option<Option<Vec<PathBuf>>> {
     None
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Tests: this thread asks `FAKE_OS` even while another test of the same binary holds the
+    /// global screenshot flag (it is set and never cleared by many UI tests).
+    static FAKE_HERE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The screenshot gate for a new dialog (`shot_press::native_blocked`, with the test seam).
+pub fn native_blocked() -> bool {
+    #[cfg(test)]
+    if FAKE_HERE.with(|c| c.get()) {
+        return false;
+    }
+    crate::shot_press::native_blocked()
+}
+
 /// Native file dialog builder with a screenshot-mode gate.
 pub struct Dlg {
     inner: FileDialog,
@@ -93,7 +109,7 @@ pub struct Dlg {
 
 impl Dlg {
     pub fn new() -> Self {
-        Self::with_blocked(crate::shot_press::native_blocked())
+        Self::with_blocked(native_blocked())
     }
 
     /// Explicit gate, for tests that must not flip the global screenshot flag.
@@ -398,6 +414,7 @@ mod tests {
     fn the_open_and_import_commands_return_while_the_dialog_is_up() {
         use std::sync::{atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst}, mpsc, Arc, Mutex};
         let _one = DIALOG.lock().unwrap_or_else(|e| e.into_inner());
+        FAKE_HERE.with(|c| c.set(true));
         let ctx = egui::Context::default();
         for cmd in ["file.open", "file.import"] {
             let mut app = crate::shell::EditorApp::new(
@@ -433,6 +450,7 @@ mod tests {
             assert_eq!(asked.load(SeqCst), 1, "{cmd}");
             *FAKE_OS.lock().unwrap() = None;
         }
+        FAKE_HERE.with(|c| c.set(false));
     }
 
     fn scan(dir: &Path, needle: &str, hits: &mut Vec<String>) {
