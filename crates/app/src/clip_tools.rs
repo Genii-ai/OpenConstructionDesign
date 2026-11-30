@@ -1441,3 +1441,7 @@ mod tests {
         assert!(crate::tr_str(false, "lnp.match_from").contains("{n}"));
     }
 }
+
+#[cfg(test)]
+#[path = "level_create_tests.rs"]
+mod level_create_tests;

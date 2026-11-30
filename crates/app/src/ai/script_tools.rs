@@ -38,7 +38,11 @@ pub struct ScriptItem {
     pub refit: Vec<String>,
 }
 
+/// The active level; the lowest one only when the editor holds none that exists.
 fn level_of(ed: &crate::editor::Editor) -> Result<Ref, String> {
+    if ed.levels().iter().any(|l| l.0 == ed.level) {
+        return Ok(Ref::id(Cat::Level, ed.level));
+    }
     ed.model
         .lowest_level()
         .map_err(|e| e.to_string())?
