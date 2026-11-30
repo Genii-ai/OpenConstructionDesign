@@ -355,7 +355,7 @@ pub(crate) fn limits_of(m: &Model) -> Limits {
         if let Some(v) = policy(m, "limits.max_turn_tokens").and_then(|v| v.parse().ok()) {
             l.max_turn_tokens = if v == 0 { u64::MAX } else { v };
         }
-        if let Some(v) = policy(m, "limits.max_wall_s").and_then(|v| v.parse::<f64>().ok()) {
+        if let Some(v) = policy(m, "limits.max_wall_s").and_then(|v| ddc_model::parse_invariant(&v)) {
             l.max_wall_s = if v <= 0.0 { u32::MAX / 2 } else { v.clamp(10.0, 86_400.0) as u32 };
         }
     }
@@ -369,7 +369,7 @@ pub fn raise_limit(m: &Model, what: &str) {
         let up = |k: &str, v: f64| {
             let _ = m.set_ai_policy(k, &format!("{:.4}", v * 2.0));
         };
-        if let Some(c) = policy(m, "limits.max_cost").and_then(|v| v.parse::<f64>().ok()).filter(|c| *c > 0.0) {
+        if let Some(c) = policy(m, "limits.max_cost").and_then(|v| ddc_model::parse_invariant(&v)).filter(|c| *c > 0.0) {
             up("limits.max_cost", c);
         }
         if let Some(c) = project_cap_of(m) {
@@ -386,12 +386,12 @@ pub fn raise_limit(m: &Model, what: &str) {
 
 /// What the project has spent on assistant turns, at the connection prices.
 pub fn spent_of(m: &Model) -> f64 {
-    policy(m, SPENT_KEY).and_then(|v| v.parse::<f64>().ok()).filter(|v| *v > 0.0).unwrap_or(0.0)
+    policy(m, SPENT_KEY).and_then(|v| ddc_model::parse_invariant(&v)).filter(|v| *v > 0.0).unwrap_or(0.0)
 }
 
 /// The money the project may spend in all: none set means no cap.
 pub fn project_cap_of(m: &Model) -> Option<f64> {
-    policy(m, PROJECT_COST_KEY).and_then(|v| v.parse::<f64>().ok()).filter(|v| *v > 0.0)
+    policy(m, PROJECT_COST_KEY).and_then(|v| ddc_model::parse_invariant(&v)).filter(|v| *v > 0.0)
 }
 
 pub fn add_spent(m: &Model, delta: f64) {

@@ -56,11 +56,7 @@ pub(crate) fn value(it: &mut dyn Iterator<Item = String>, flag: &str) -> Result<
 }
 
 pub(crate) fn number(it: &mut dyn Iterator<Item = String>, flag: &str) -> Result<f64, String> {
-    // num-lint: command-line flag, invariant form
-    value(it, flag)?
-        .trim()
-        .parse::<f64>()
-        .map_err(|_| format!("{flag} needs a number"))
+    ddc_model::parse_invariant(&value(it, flag)?).ok_or(format!("{flag} needs a number"))
 }
 
 /// `rest` is what follows `ai-profile`; gives the command, `--json` and `--quiet`.

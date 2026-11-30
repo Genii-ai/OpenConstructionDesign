@@ -97,7 +97,7 @@ pub fn parse_model_infos(doc: &J) -> Vec<ModelInfo> {
 /// A per-token price as text or number, per million tokens; a negative one means "varies".
 fn per_mtok(v: Option<&J>) -> Option<f64> {
     let v = match v? {
-        J::String(s) => s.trim().parse::<f64>().ok()?,
+        J::String(s) => ddc_model::parse_invariant(s)?,
         J::Number(n) => n.as_f64()?,
         _ => return None,
     };
