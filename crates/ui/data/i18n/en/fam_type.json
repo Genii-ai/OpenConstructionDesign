@@ -1,0 +1,7 @@
+{
+ "fam_type.not_kind": "the type is not a door or window type of this opening",
+ "fam_type.pick": "Type",
+ "fam_type.pick_tip": "Door or window type of the loaded families: the next placed opening takes it",
+ "fam_type.custom": "Custom size",
+ "fam_type.props_tip": "Type of the selected opening: its size and the wall cut follow the type"
+}

@@ -40,6 +40,18 @@ pub(crate) fn items(types: &[WallType], u: Units, ru: bool) -> Vec<PickItem> {
         .collect()
 }
 
+/// Door/window types of the loaded families: `Family: Type`, `900 mm x 2100 mm`.
+pub(crate) fn opening_items(rows: &[ddc_model::OpeningTypeRow], u: Units, ru: bool) -> Vec<PickItem> {
+    let l = |v: f64| display_length_lang(v, u, crate::units::lang_of(ru));
+    rows.iter()
+        .map(|r| PickItem {
+            id: r.id,
+            name: format!("{}: {}", r.family_name, r.name),
+            detail: format!("{} x {}", l(r.width), l(r.height)),
+        })
+        .collect()
+}
+
 pub(crate) fn texts(ru: bool) -> PickTexts {
     PickTexts {
         search: crate::tr_lang(ru, "type_pick.pick.search", &[]),

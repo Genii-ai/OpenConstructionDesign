@@ -887,6 +887,21 @@ pub(crate) fn checked(db: &Connection, s: &CompSpec) -> Result<(i64, String), Er
     check(db, &mut Cache::default(), s)
 }
 
+/// Family id, family and values of type `ctype`, read through `db` (inside an operation too).
+pub(crate) fn type_of(db: &Connection, ctype: i64) -> Result<(i64, Family, Vec<(String, Value)>), Error> {
+    let fid: i64 = db
+        .query_row("SELECT family FROM comp_type WHERE id=?1", [ctype], |r| r.get(0))
+        .optional()?
+        .ok_or_else(|| Error::Invalid(format!("no component type {ctype}")))?;
+    let (f, v) = Cache::default().ctype(db, ctype)?;
+    Ok((fid, (*f).clone(), (*v).clone()))
+}
+
+/// Family `fid`, read through `db`.
+pub(crate) fn family_in(db: &Connection, fid: i64) -> Result<Family, Error> {
+    Ok((*Cache::default().family(db, fid)?).clone())
+}
+
 /// New `comp` row of an already [`checked`] instance.
 pub(crate) fn insert(db: &Connection, s: &CompSpec, level: i64, vals: &str) -> Result<i64, Error> {
     write(db, s, level, vals, None)

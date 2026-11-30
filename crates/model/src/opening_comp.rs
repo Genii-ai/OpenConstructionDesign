@@ -7,10 +7,12 @@
 //! [`Model::migrate_openings_to_components`] converts their doors and windows when asked.
 
 use ddc_geom::component::gen::{door, window, DoorKind, WindowKind};
-use ddc_geom::component::{Category, Hosting};
+use ddc_geom::component::{Category, Family, Hosting, Value};
 use rusqlite::{params, Connection, OptionalExtension};
 
-use crate::components::{checked, family_into, insert, type_into, CompHost, CompSpec};
+use crate::components::{
+    check_instances, checked, family_in, family_into, insert, type_into, type_of, CompHost, CompSpec,
+};
 use crate::ops::Inv;
 use crate::walls::{OpeningSpec, Swing};
 use ddc_geom::v2;
@@ -47,31 +49,233 @@ fn fits(db: &Connection, wall: i64, o: &OpeningSpec) -> Result<i64, Error> {
     Ok(level)
 }
 
-/// Size of a door/window type: (kind, width, height, sill).
-fn sizes(m: &Model, ctype: i64) -> Result<(&'static str, f64, f64, f64), Error> {
-    let fid: i64 = m
-        .db
-        .query_row("SELECT family FROM comp_type WHERE id=?1", [ctype], |r| r.get(0))
-        .optional()?
-        .ok_or_else(|| Error::Invalid(format!("no component type {ctype}")))?;
-    let f = m.family(fid)?;
-    let kind = match f.category {
-        Category::Door => "door",
-        Category::Window => "window",
-        _ => return invalid(format!("{} is not a door or window family", f.name)),
-    };
+/// A door/window type a wall opening can take: the typed reference (`comp_type` id) and its sizes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpeningTypeRow {
+    pub id: i64,
+    pub family: i64,
+    pub family_name: String,
+    pub name: String,
+    /// "door" or "window".
+    pub kind: &'static str,
+    pub width: f64,
+    pub height: f64,
+    /// The type's Sill; `None` when the family leaves the sill to the instance.
+    pub sill: Option<f64>,
+}
+
+fn kind_of(f: &Family) -> Option<&'static str> {
     if f.hosting != Hosting::Wall {
-        return invalid(format!("{} is not wall-hosted", f.name));
+        return None;
     }
-    let r = f
-        .resolve(&m.comp_type_values(ctype)?, &[])
-        .map_err(|e| Error::Invalid(e.to_string()))?;
+    match f.category {
+        Category::Door => Some("door"),
+        Category::Window => Some("window"),
+        _ => None,
+    }
+}
+
+type Sizes = (i64, &'static str, f64, f64, Option<f64>);
+
+/// (family id, kind, width, height, sill) of a door/window type.
+fn type_sizes(db: &Connection, ctype: i64) -> Result<Sizes, Error> {
+    let (fid, f, vals) = type_of(db, ctype)?;
+    let kind = kind_of(&f)
+        .ok_or_else(|| Error::Invalid(format!("{} is not a wall-hosted door or window family", f.name)))?;
+    let r = f.resolve(&vals, &[]).map_err(|e| Error::Invalid(e.to_string()))?;
     let w = r.num("Width").ok_or_else(|| Error::Invalid("type has no Width".into()))?;
     let h = r.num("Height").ok_or_else(|| Error::Invalid("type has no Height".into()))?;
-    Ok((kind, w, h, r.num("Sill").unwrap_or(0.0)))
+    let sill = f.param("Sill").and(r.num("Sill"));
+    Ok((fid, kind, w, h, sill))
+}
+
+/// Size of a door/window type: (kind, width, height, sill).
+fn sizes(m: &Model, ctype: i64) -> Result<(&'static str, f64, f64, f64), Error> {
+    let (_, kind, w, h, sill) = type_sizes(&m.db, ctype)?;
+    Ok((kind, w, h, sill.unwrap_or(0.0)))
+}
+
+/// Family a `kind` fill is typed from: the family of `like` when it is of that kind, else the
+/// generated single door / fixed window (shared, deduplicated by definition).
+fn fill_family(db: &Connection, kind: &str, like: Option<i64>) -> Result<i64, Error> {
+    if let Some(t) = like {
+        if let Ok((fid, k, ..)) = type_sizes(db, t) {
+            if k == kind {
+                return Ok(fid);
+            }
+        }
+    }
+    let def = if kind == "door" { door(DoorKind::Single) } else { window(WindowKind::Fixed) };
+    family_into(db, &def)
+}
+
+/// The type of `family` with these sizes: `base` first, then any other type whose sizes match;
+/// else a new one from `base`'s values (or the family's first type) with the sizes set.
+fn sized_type(db: &Connection, family: i64, base: Option<i64>, w: f64, h: f64, sill: f64) -> Result<i64, Error> {
+    let ids: Vec<i64> = {
+        let mut st = db.prepare("SELECT id FROM comp_type WHERE family=?1 ORDER BY id=?2 DESC, id")?;
+        let it = st.query_map(params![family, base.unwrap_or(-1)], |r| r.get(0))?;
+        it.collect::<Result<_, _>>()?
+    };
+    let same = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    for &id in &ids {
+        // a type that cannot resolve is no match; the new type below is checked as it is built
+        if let Ok((_, _, tw, th, ts)) = type_sizes(db, id) {
+            if same(tw, w) && same(th, h) && ts.is_none_or(|s| same(s, sill)) {
+                return Ok(id);
+            }
+        }
+    }
+    let (f, mut vals) = match ids.first() {
+        Some(&id) => {
+            let (_, f, v) = type_of(db, id)?;
+            (f, v)
+        }
+        None => (family_in(db, family)?, vec![]),
+    };
+    let mut set = |k: &str, v: f64| match vals.iter_mut().find(|(n, _)| n == k) {
+        Some(e) => e.1 = Value::Num(v),
+        None => vals.push((k.to_string(), Value::Num(v))),
+    };
+    set("Width", w);
+    set("Height", h);
+    let typed_sill = f.param("Sill").is_some();
+    if typed_sill {
+        set("Sill", sill);
+    }
+    f.resolve(&vals, &[]).map_err(|e| Error::Invalid(e.to_string()))?;
+    let name = format!("{:.0} x {:.0}", w * 1000.0, h * 1000.0);
+    let name = if typed_sill && sill > 0.0 { format!("{name} / {:.0}", sill * 1000.0) } else { name };
+    type_into(db, family, &name, &f.assignments_text(&vals))
+}
+
+/// Highest rowids of the family and type tables: undo drops what an operation added above them.
+fn marks(db: &Connection) -> Result<(i64, i64), Error> {
+    let max = |t: &str| -> Result<i64, Error> {
+        Ok(db.query_row(&format!("SELECT COALESCE(MAX(rowid),0) FROM {t}"), [], |r| r.get(0))?)
+    };
+    Ok((max("comp_family")?, max("comp_type")?))
+}
+
+fn drop_new(inv: Inv, (f0, t0): (i64, i64)) -> Inv {
+    let iv = |v: i64| vec![rusqlite::types::Value::Integer(v)];
+    inv.sql("DELETE FROM comp_type WHERE rowid>?1", iv(t0))
+        .sql("DELETE FROM comp_family WHERE rowid>?1", iv(f0))
+}
+
+/// Inserts the opening row, its component and their link (inside an operation).
+fn insert_filled(
+    db: &Connection,
+    wall: i64,
+    o: &OpeningSpec,
+    swing: Swing,
+    spec: &CompSpec,
+    level: i64,
+    vals: &str,
+) -> Result<(i64, i64), Error> {
+    db.execute(
+        "INSERT INTO opening(wall,along,width,sill,height,kind,swing_side,swing_hinge) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+        params![wall, o.along, o.width, o.sill, o.height, o.kind, swing.side, swing.hinge],
+    )?;
+    let oid = db.last_insert_rowid();
+    let cid = insert(db, spec, level, vals)?;
+    db.execute("INSERT INTO opening_comp(opening, comp) VALUES (?1,?2)", params![oid, cid])?;
+    Ok((oid, cid))
+}
+
+fn fill_spec(level: i64, ctype: i64, wall: i64, o: &OpeningSpec) -> CompSpec {
+    let mut spec = CompSpec::at(level, ctype, o.along + o.width / 2.0, 0.0);
+    spec.at.2 = o.sill;
+    spec.host = CompHost::Wall(wall);
+    spec
+}
+
+/// Keeps the component of a filled opening on it after the opening row changed to `o` (inside
+/// the same operation): it moves with the centre and sill and takes the type of its family with
+/// the new sizes; a void loses its fill. Returns the inverse to run before the opening's own.
+pub(crate) fn sync_fill(db: &Connection, opening: i64, o: &OpeningSpec) -> Result<Inv, Error> {
+    let comp: Option<(i64, i64)> = db
+        .query_row(
+            "SELECT c.id, c.ctype FROM opening_comp l JOIN comp c ON c.id=l.comp WHERE l.opening=?1",
+            [opening],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let Some((comp, cur)) = comp else {
+        return Ok(Inv::default());
+    };
+    let m0 = marks(db)?;
+    let inv = Inv::default()
+        .restore(db, "comp", "id", comp)?
+        .then(Inv::default().restore(db, "opening_comp", "opening", opening)?);
+    if o.kind != "door" && o.kind != "window" {
+        db.execute("DELETE FROM opening_comp WHERE opening=?1", [opening])?;
+        db.execute("DELETE FROM comp WHERE id=?1", [comp])?;
+        return Ok(inv);
+    }
+    let fam = fill_family(db, &o.kind, Some(cur))?;
+    let ct = sized_type(db, fam, Some(cur), o.width, o.height, o.sill)?;
+    db.execute(
+        "UPDATE comp SET ctype=?2, x=?3, z=?4 WHERE id=?1",
+        params![comp, ct, o.along + o.width / 2.0, o.sill],
+    )?;
+    check_instances(db, &format!("id={comp}"))?;
+    Ok(drop_new(inv, m0))
 }
 
 impl Model {
+    /// Wall-hosted door and window types of the loaded families for `kind` ("door"/"window"),
+    /// by family name. A type that cannot resolve is left out: it cannot be placed.
+    pub fn opening_types(&self, kind: &str) -> Result<Vec<OpeningTypeRow>, Error> {
+        let rows: Vec<(i64, i64, String, String)> = {
+            let mut st = self.db.prepare(
+                "SELECT t.id, t.family, t.name, f.name FROM comp_type t \
+                 JOIN comp_family f ON f.id=t.family ORDER BY f.name, t.id",
+            )?;
+            let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+            it.collect::<Result<_, _>>()?
+        };
+        Ok(rows
+            .into_iter()
+            .filter_map(|(id, family, name, family_name)| {
+                let (_, k, width, height, sill) = type_sizes(&self.db, id).ok()?;
+                (k == kind).then_some(OpeningTypeRow { id, family, family_name, name, kind: k, width, height, sill })
+            })
+            .collect())
+    }
+
+    /// Door or window `o` filled with a component in one operation (one undo): typed from the
+    /// family of `like` (its type when the sizes match, else a type of that family with these
+    /// sizes), or from the generated family of the kind. Returns (opening, component).
+    pub fn add_opening_typed(
+        &mut self,
+        wall: i64,
+        o: &OpeningSpec,
+        swing: Swing,
+        like: Option<i64>,
+    ) -> Result<(i64, i64), Error> {
+        if o.kind != "door" && o.kind != "window" {
+            return invalid(format!("a {} opening has no fill type", o.kind));
+        }
+        crate::walls::check_kind(o)?;
+        let o = &self.snap_opening(wall, o)?;
+        let level = fits(&self.db, wall, o)?;
+        self.op("wall_opening_comp_add", |db| {
+            let m0 = marks(db)?;
+            let fam = fill_family(db, &o.kind, like)?;
+            let ct = sized_type(db, fam, like, o.width, o.height, o.sill)?;
+            let spec = fill_spec(level, ct, wall, o);
+            let (level, vals) = checked(db, &spec)?;
+            let (oid, cid) = insert_filled(db, wall, o, swing, &spec, level, &vals)?;
+            let inv = Inv::default()
+                .delete("opening_comp", "opening", oid)
+                .delete("comp", "id", cid)
+                .delete("opening", "id", oid);
+            Ok(((oid, cid), oid, drop_new(inv, m0)))
+        })
+    }
+
     /// Door or window of type `ctype` centred at `centre` along the wall: the opening and the
     /// hosted component in one operation (one undo). Returns (opening, component).
     pub fn add_opening_component(
@@ -90,22 +294,10 @@ impl Model {
             kind: kind.into(),
         };
         let level = fits(&self.db, wall, &o)?;
-        let mut spec = CompSpec::at(level, ctype, centre, 0.0);
-        spec.at.2 = sill;
-        spec.host = CompHost::Wall(wall);
+        let spec = fill_spec(level, ctype, wall, &o);
         let (level, vals) = checked(&self.db, &spec)?;
         self.op("wall_opening_comp_add", |db| {
-            db.execute(
-                "INSERT INTO opening(wall,along,width,sill,height,kind,swing_side,swing_hinge) \
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-                params![wall, o.along, o.width, o.sill, o.height, o.kind, swing.side, swing.hinge],
-            )?;
-            let oid = db.last_insert_rowid();
-            let cid = insert(db, &spec, level, &vals)?;
-            db.execute(
-                "INSERT INTO opening_comp(opening, comp) VALUES (?1,?2)",
-                params![oid, cid],
-            )?;
+            let (oid, cid) = insert_filled(db, wall, &o, swing, &spec, level, &vals)?;
             let inv = Inv::default()
                 .delete("opening_comp", "opening", oid)
                 .delete("comp", "id", cid)
@@ -126,18 +318,36 @@ impl Model {
             .optional()?)
     }
 
-    /// Changes the type of a component-backed door/window; the opening follows its sizes,
-    /// keeping its centre.
+    /// Type of the component that fills the opening, if any, through the type store.
+    pub fn opening_type_ref(&self, opening: i64) -> Result<Option<crate::TypeRef>, Error> {
+        match self.opening_component(opening)? {
+            Some(c) => self.type_ref("comp", c),
+            None => Ok(None),
+        }
+    }
+
+    /// Id of the type of the component that fills the opening, if any.
+    pub fn opening_type(&self, opening: i64) -> Result<Option<i64>, Error> {
+        Ok(self.opening_type_ref(opening)?.map(|t| t.id))
+    }
+
+    /// Gives the door/window opening type `ctype` (a plain one gets its component here); the
+    /// opening follows the type's sizes, keeping its centre. One operation.
     pub fn set_opening_component_type(&mut self, opening: i64, ctype: i64) -> Result<(), Error> {
-        let comp = self
-            .opening_component(opening)?
-            .ok_or_else(|| Error::Invalid(format!("opening {opening} has no component")))?;
+        let comp = self.opening_component(opening)?;
+        if self.type_info(crate::TypeRef::new(crate::TypeKind::Comp, ctype))?.is_none() {
+            return Err(Error::Invalid(format!("no component type {ctype}")));
+        }
         let (kind, w, h, sill) = sizes(self, ctype)?;
-        let (wall, along, width): (i64, f64, f64) = self.db.query_row(
-            "SELECT wall, along, width FROM opening WHERE id=?1",
-            [opening],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )?;
+        let (wall, along, width, level): (i64, f64, f64, i64) = self
+            .db
+            .query_row(
+                "SELECT o.wall, o.along, o.width, w.level FROM opening o JOIN wall w ON w.id=o.wall WHERE o.id=?1",
+                [opening],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?
+            .ok_or_else(|| Error::Invalid(format!("no opening {opening}")))?;
         let centre = along + width / 2.0;
         let o = OpeningSpec {
             along: centre - w / 2.0,
@@ -147,22 +357,42 @@ impl Model {
             kind: kind.into(),
         };
         fits(&self.db, wall, &o)?;
-        let mut spec = self.component(comp)?;
-        spec.ctype = ctype;
-        spec.at = (centre, spec.at.1, sill);
-        let (_, vals) = checked(&self.db, &spec)?;
+        let spec = match comp {
+            Some(c) => {
+                let mut s = self.component(c)?;
+                s.ctype = ctype;
+                s.at = (centre, s.at.1, sill);
+                s
+            }
+            None => fill_spec(level, ctype, wall, &o),
+        };
+        let (level, vals) = checked(&self.db, &spec)?;
         self.op("wall_opening_comp_type", |db| {
-            let inv = Inv::default()
-                .restore(db, "opening", "id", opening)?
-                .then(Inv::default().restore(db, "comp", "id", comp)?);
+            let mut inv = Inv::default().restore(db, "opening", "id", opening)?;
             db.execute(
                 "UPDATE opening SET along=?2, width=?3, sill=?4, height=?5, kind=?6 WHERE id=?1",
                 params![opening, o.along, o.width, o.sill, o.height, o.kind],
             )?;
-            db.execute(
-                "UPDATE comp SET ctype=?2, x=?3, z=?4, vals=?5 WHERE id=?1",
-                params![comp, ctype, centre, sill, vals],
-            )?;
+            match comp {
+                Some(c) => {
+                    inv = inv.then(Inv::default().restore(db, "comp", "id", c)?);
+                    db.execute(
+                        "UPDATE comp SET ctype=?2, x=?3, z=?4, vals=?5 WHERE id=?1",
+                        params![c, ctype, centre, sill, vals],
+                    )?;
+                }
+                None => {
+                    let cid = insert(db, &spec, level, &vals)?;
+                    db.execute(
+                        "INSERT INTO opening_comp(opening, comp) VALUES (?1,?2)",
+                        params![opening, cid],
+                    )?;
+                    inv = Inv::default()
+                        .delete("opening_comp", "opening", opening)
+                        .delete("comp", "id", cid)
+                        .then(inv);
+                }
+            }
             Ok(((), opening, inv))
         })
     }
@@ -315,6 +545,30 @@ mod tests {
         // outside the wall: nothing written
         assert!(m.add_opening_component(w, t, 7.9, Swing::default()).is_err());
         assert_eq!(m.components(None).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn typed_opening_keeps_its_fill_through_size_edits_and_undo() {
+        let (mut m, w) = model();
+        let spec = |along: f64, width: f64| OpeningSpec { along, width, sill: 0.0, height: 2.1, kind: "door".into() };
+        let (o, c) = m.add_opening_typed(w, &spec(1.0, 0.9), Swing::default(), None).unwrap();
+        let t0 = m.opening_type(o).unwrap().unwrap();
+        assert_eq!(m.comp_types(m.families().unwrap()[0].0).unwrap().len(), 3, "the family's own 900 type");
+        m.update_opening_with(o, &spec(2.0, 1.05), Swing::default()).unwrap();
+        let s = m.component(c).unwrap();
+        assert!((s.at.0 - 2.525).abs() < 1e-9, "the fill moves with the centre");
+        let q = m.component_quantities(c).unwrap();
+        assert!((q.bbox[1].0 - q.bbox[0].0 - 1.05).abs() < 1e-9, "{:?}", q.bbox);
+        assert_ne!(s.ctype, t0);
+        m.undo().unwrap();
+        assert_eq!(m.component(c).unwrap().ctype, t0);
+        assert_eq!(m.comp_types(m.families().unwrap()[0].0).unwrap().len(), 3, "the sized type goes with undo");
+        m.update_opening_with(o, &OpeningSpec { kind: "void".into(), ..spec(1.0, 0.9) }, Swing::default()).unwrap();
+        assert_eq!(m.opening_component(o).unwrap(), None, "a void has no fill");
+        m.undo().unwrap();
+        assert_eq!(m.opening_component(o).unwrap(), Some(c));
+        m.undo().unwrap();
+        assert_eq!(m.families().unwrap().len(), 0, "the generated family goes with the placement");
     }
 
     #[test]

@@ -104,6 +104,8 @@ pub(super) enum Item {
     Num(Field),
     Level,
     WallType,
+    /// Door/window type of the loaded families for the next placed opening.
+    OpeningType,
     Units,
 }
 
@@ -131,7 +133,8 @@ pub(super) enum ToolKind {
     Wall,
     Curtain,
     /// `sill`: the opening has a sill height (windows and voids, not doors).
-    Opening { sill: bool },
+    /// `typed`: a door or window, whose fill has a family type (a void has none).
+    Opening { sill: bool, typed: bool },
 }
 
 pub(super) fn tool_kind(
@@ -143,6 +146,7 @@ pub(super) fn tool_kind(
     if let Some(k) = opening {
         return ToolKind::Opening {
             sill: k != Kind::Door,
+            typed: k != Kind::Void,
         };
     }
     if !wall_opts {
@@ -182,8 +186,12 @@ pub(super) fn opt_groups(
                 .to_vec(),
         );
     }
-    if let ToolKind::Opening { sill } = kind {
-        let mut items = vec![Item::Num(Field::OpW), Item::Num(Field::OpH)];
+    if let ToolKind::Opening { sill, typed } = kind {
+        let mut items = vec![];
+        if typed {
+            items.push(Item::OpeningType);
+        }
+        items.extend([Item::Num(Field::OpW), Item::Num(Field::OpH)]);
         if sill {
             items.push(Item::Num(Field::OpSill));
         }
@@ -389,6 +397,7 @@ pub(super) fn show(
                 }
                 Item::Level => level(ui, th, ru, ed),
                 Item::WallType => wall_type(ui, th, ru, ed),
+                Item::OpeningType => opening_type(ui, th, ru, ed),
                 Item::Units => units(ui, th, ru, ed),
             }
         }
@@ -436,6 +445,27 @@ fn wall_type(ui: &mut egui::Ui, th: &Theme, ru: bool, ed: &mut Editor) {
             }
         }
         None => {}
+    }
+}
+
+/// The ribbon's door/window type: picking one sets the sizes of the next placed opening.
+fn opening_type(ui: &mut egui::Ui, th: &Theme, ru: bool, ed: &mut Editor) {
+    let kind = ed.otool.ty.kind;
+    let rows = ed.model.opening_types(kind.model_name()).unwrap_or_default();
+    let items = super::type_items::opening_items(&rows, ed.tool.units, ru);
+    let mut pick = None;
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.x = space::XS;
+        caption(ui, th, &tr(ru, "fam_type.pick"));
+        pick = TypePick::new(("fam_type.ribbon", kind.model_name()), &items, ed.otool.ty.like)
+            .texts(super::type_items::texts(ru))
+            .hover(tr(ru, "fam_type.pick_tip"))
+            .show(ui, th);
+    });
+    if let Some(Pick::Id(id)) = pick {
+        if let Some(r) = rows.iter().find(|r| r.id == id) {
+            ed.pick_opening_type(r);
+        }
     }
 }
 
@@ -520,8 +550,10 @@ mod tests {
         let void = opt_groups(Mode::Select, false, Some(Kind::Void), true);
         assert_eq!(
             door[0].items,
-            [Item::Num(Field::OpW), Item::Num(Field::OpH)].to_vec()
+            [Item::OpeningType, Item::Num(Field::OpW), Item::Num(Field::OpH)].to_vec()
         );
+        assert!(win[0].items.contains(&Item::OpeningType));
+        assert!(!void[0].items.contains(&Item::OpeningType), "a void has no fill type");
         for g in [&win, &void] {
             assert_eq!(g[0].id, GroupId::Opening);
             assert!(g[0].items.contains(&Item::Num(Field::OpSill)));

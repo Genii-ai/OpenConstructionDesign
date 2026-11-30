@@ -48,6 +48,9 @@ pub struct OpeningType {
     pub width: f64,
     pub height: f64,
     pub sill: f64,
+    /// Door/window type (`comp_type` id) the fill is typed from: its family gives the next
+    /// placed fill, its sizes match this one unless edited. `None`: the generated family.
+    pub like: Option<i64>,
 }
 
 impl OpeningType {
@@ -57,6 +60,7 @@ impl OpeningType {
             width: 0.9,
             height: 2.1,
             sill: 0.0,
+            like: None,
         }
     }
 
@@ -66,6 +70,7 @@ impl OpeningType {
             width: 1.2,
             height: 1.4,
             sill: 0.9,
+            like: None,
         }
     }
 
@@ -75,6 +80,7 @@ impl OpeningType {
             width: 1.0,
             height: 2.1,
             sill: 0.0,
+            like: None,
         }
     }
 }

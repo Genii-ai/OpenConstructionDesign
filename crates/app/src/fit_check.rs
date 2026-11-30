@@ -135,7 +135,7 @@ fn stand(fit: &Fit, edits: &[Edit], walls_out: &BTreeMap<usize, Refused>) -> Sta
             _ => continue,
         };
         let kind = Kind::from_model(&spec.kind);
-        let t = OpeningType { kind, width: spec.width, height: spec.height, sill: spec.sill };
+        let t = OpeningType { kind, width: spec.width, height: spec.height, sill: spec.sill, like: None };
         let err = match walls.get(&wall) {
             Some(h) => validate(h, &placed, Some(id), spec.along, &t).err(),
             None => Some(PlaceError::NoWall),
@@ -163,7 +163,7 @@ fn hosted_misfit(fit: &Fit, s: &Stand, id: i64) -> Option<PlaceError> {
         .iter()
         .filter(|p| p.wall == id && !s.done.contains(&p.id))
         .find_map(|p| {
-            let t = OpeningType { kind: p.kind, width: p.width, height: p.height, sill: p.sill };
+            let t = OpeningType { kind: p.kind, width: p.width, height: p.height, sill: p.sill, like: None };
             let now = validate(new, &[], Some(p.id), p.along, &t).err()?;
             let fitted = validate(old, &[], Some(p.id), p.along, &t).is_ok();
             fitted.then(|| PlaceError::Hosts { opening: p.id, err: Box::new(now) })

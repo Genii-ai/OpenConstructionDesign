@@ -154,6 +154,8 @@ enum Cmd {
     Items(Vec<delete::Item>),
     AddOpening(OpSpec, i64),
     UpdateOpening(i64, OpSpec, OpSpec),
+    /// Door/window type change: (opening, comp_type id after); undo is the model's.
+    OpeningType(i64, i64),
     /// Wall edit from properties (length, type, height): before and after.
     EditWall(i64, WallSpec, WallSpec),
     /// Bridge import (file, frames): one model operation, the untouched default level removed
@@ -839,6 +841,21 @@ impl Editor {
         crate::interact::Interaction::refresh(self);
     }
 
+    /// Ribbon type choice: the next placed door/window is of type `r` (its sizes; the fill is
+    /// typed from its family).
+    pub fn pick_opening_type(&mut self, r: &ddc_model::OpeningTypeRow) {
+        let t = &mut self.otool.ty;
+        if t.kind.model_name() != r.kind {
+            return;
+        }
+        t.like = Some(r.id);
+        t.width = r.width;
+        t.height = r.height;
+        if let Some(s) = r.sill {
+            t.sill = s;
+        }
+    }
+
     pub(crate) fn handle_opening(&mut self, e: Event) {
         match self.otool.handle(e) {
             OpOutcome::Nothing => {}
@@ -885,7 +902,11 @@ impl Editor {
     }
 
     fn apply_add_opening(&mut self, s: &OpSpec) -> Result<i64, ddc_model::Error> {
-        let id = self.model.add_opening_with(s.wall, &s.model(), s.swing())?;
+        let id = match s.ty.kind {
+            // doors and windows are typed fills; redo replays the choice, not a type id it made
+            Kind::Door | Kind::Window => self.model.add_opening_typed(s.wall, &s.model(), s.swing(), s.ty.like)?.0,
+            Kind::Void => self.model.add_opening_with(s.wall, &s.model(), s.swing())?,
+        };
         self.reload()?;
         Ok(id)
     }
@@ -899,6 +920,7 @@ impl Editor {
                 width: o.width,
                 height: o.height,
                 sill: o.sill,
+                like: None,
             },
             flip: o.flip,
         }
@@ -930,6 +952,38 @@ impl Editor {
             .map_err(|e| e.to_string())?;
         self.push(Cmd::UpdateOpening(id, before, after));
         Ok(self.reload().err().map(|e| e.to_string()))
+    }
+
+    /// Door/window type change (properties panel, `mod.change_type`): the opening takes the
+    /// type's sizes about its centre and the wall cut follows; one undoable operation.
+    pub fn set_opening_type(&mut self, id: i64, ctype: i64) -> Result<(), String> {
+        let o = *self.opening(id).ok_or_else(|| crate::tr("edst.no_opening", &[]))?;
+        if self.model.opening_type(id).map_err(|e| e.to_string())? == Some(ctype) {
+            return Ok(());
+        }
+        let row = self
+            .model
+            .opening_types(o.kind.model_name())
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .find(|r| r.id == ctype)
+            .ok_or_else(|| crate::tr("fam_type.not_kind", &[]))?;
+        let h = self.host_of(o.wall).ok_or_else(|| crate::tr("edst.no_opening_wall", &[]))?;
+        let centre = o.along + o.width / 2.0;
+        let ty = OpeningType {
+            kind: o.kind,
+            width: row.width,
+            height: row.height,
+            sill: row.sill.unwrap_or(0.0),
+            like: Some(ctype),
+        };
+        validate(&h, &self.openings, Some(id), centre - row.width / 2.0, &ty).map_err(|e| e.to_string())?;
+        self.model.set_opening_component_type(id, ctype).map_err(|e| e.to_string())?;
+        self.push(Cmd::OpeningType(id, ctype));
+        if let Err(e) = self.reload() {
+            self.say(Severity::Warning, e.to_string());
+        }
+        Ok(())
     }
 
     /// Size edit from the properties panel: one undoable operation.
@@ -1644,7 +1698,7 @@ impl Editor {
                 };
                 for cmd in &mut self.redo {
                     match cmd {
-                        Cmd::UpdateOpening(id, ..) => map(id),
+                        Cmd::UpdateOpening(id, ..) | Cmd::OpeningType(id, _) => map(id),
                         Cmd::Items(items) => delete::remap(items, "opening", map),
                         _ => {}
                     }
@@ -1656,6 +1710,11 @@ impl Editor {
                 .update_opening_with(*id, &after.model(), after.swing())
                 .and_then(|_| self.reload())
                 .map(|_| Cmd::UpdateOpening(*id, *before, *after)),
+            Cmd::OpeningType(id, t) => self
+                .model
+                .set_opening_component_type(*id, *t)
+                .and_then(|_| self.reload())
+                .map(|_| Cmd::OpeningType(*id, *t)),
             Cmd::Items(items) => self.redo_items(items).map(|failed| {
                 reload_failed = failed;
                 Cmd::Items(items.clone())
@@ -3216,6 +3275,149 @@ mod tests {
         assert_eq!(e.openings.len(), 2, "{:?}", e.status);
         let win = e.openings[1].id;
         (door, win)
+    }
+
+    fn opening_row(e: &Editor, kind: &str, family: &str, name: &str) -> ddc_model::OpeningTypeRow {
+        e.model
+            .opening_types(kind)
+            .unwrap()
+            .into_iter()
+            .find(|r| r.family_name == family && r.name == name)
+            .unwrap_or_else(|| panic!("no {kind} type {family}: {name}"))
+    }
+
+    #[test]
+    fn ribbon_type_is_used_by_the_next_placed_door_and_window() {
+        use ddc_geom::component::gen::{door, window, DoorKind, WindowKind};
+        let mut e = Editor::new_in_memory().unwrap();
+        draw_room(&mut e);
+        e.model.load_family(&door(DoorKind::Double)).unwrap();
+        e.model.load_family(&window(WindowKind::Casement)).unwrap();
+        e.reload().unwrap();
+        let vs = south(&e).volume;
+        let dd = opening_row(&e, "door", "Door Double", "1600 x 2100");
+        e.start_opening(OpeningType::door());
+        e.pick_opening_type(&dd);
+        e.handle(Event::Click(v2(3.0, 0.03)));
+        assert_eq!(e.openings.len(), 1, "{:?}", e.status);
+        let d = e.openings[0];
+        close(d.width, 1.6);
+        close(d.along, 3.0 - 0.8);
+        assert_eq!(e.model.opening_type(d.id).unwrap(), Some(dd.id), "the picked type, not a copy");
+        close(south(&e).volume, vs - 1.6 * 2.1 * 0.2);
+        let ww = opening_row(&e, "window", "Window Casement", "1800 x 1500");
+        e.start_opening(OpeningType::window());
+        e.pick_opening_type(&ww);
+        e.handle(Event::Click(v2(6.0, 2.0)));
+        assert_eq!(e.openings.len(), 2, "{:?}", e.status);
+        let w = *e.openings.iter().find(|o| o.kind == Kind::Window).unwrap();
+        close(w.width, 1.8);
+        close(w.height, 1.5);
+        close(w.sill, 0.9);
+        assert_eq!(e.model.opening_type(w.id).unwrap(), Some(ww.id));
+        // a door type is not offered to the window tool
+        e.pick_opening_type(&dd);
+        assert_eq!(e.otool.ty.like, Some(ww.id));
+        // undo and redo replay the choice: same type, no stray types
+        let types = e.model.opening_types("window").unwrap().len();
+        e.undo();
+        assert_eq!(e.openings.len(), 1);
+        e.redo();
+        let w = *e.openings.iter().find(|o| o.kind == Kind::Window).unwrap();
+        assert_eq!(e.model.opening_type(w.id).unwrap(), Some(ww.id));
+        assert_eq!(e.model.opening_types("window").unwrap().len(), types);
+    }
+
+    #[test]
+    fn opening_type_change_resizes_the_wall_cut_and_undo_restores() {
+        use ddc_geom::component::gen::{door, DoorKind};
+        let mut e = Editor::new_in_memory().unwrap();
+        draw_room(&mut e);
+        let vs = south(&e).volume;
+        e.start_opening(OpeningType::door());
+        e.handle(Event::Click(v2(3.0, 0.03)));
+        let id = e.openings[0].id;
+        let first = e.model.opening_type(id).unwrap().expect("a placed door is a typed component");
+        close(south(&e).volume, vs - 0.9 * 2.1 * 0.2);
+        e.model.load_family(&door(DoorKind::Sliding)).unwrap();
+        e.reload().unwrap();
+        let big = opening_row(&e, "door", "Door Sliding", "2400 x 2200");
+        e.set_opening_type(id, big.id).unwrap();
+        let o = *e.opening(id).unwrap();
+        close(o.width, 2.4);
+        close(o.height, 2.2);
+        close(o.along + o.width / 2.0, 3.0);
+        assert_eq!(e.model.opening_type(id).unwrap(), Some(big.id));
+        close(south(&e).volume, vs - 2.4 * 2.2 * 0.2);
+        e.undo();
+        let o = *e.opening(id).unwrap();
+        close(o.width, 0.9);
+        close(o.height, 2.1);
+        assert_eq!(e.model.opening_type(id).unwrap(), Some(first));
+        close(south(&e).volume, vs - 0.9 * 2.1 * 0.2);
+        e.redo();
+        close(e.opening(id).unwrap().width, 2.4);
+        close(south(&e).volume, vs - 2.4 * 2.2 * 0.2);
+        // a window type is refused for a door; nothing changes
+        let win = e.model.opening_types("window").unwrap();
+        if let Some(w) = win.first() {
+            assert!(e.set_opening_type(id, w.id).is_err());
+        }
+        assert!(e.set_opening_type(id, first).is_ok());
+        close(e.opening(id).unwrap().width, 0.9);
+        // a size edit keeps the fill on the opening: its type follows the size in the same family
+        e.set_opening_dims(id, 1.0, 2.1, 0.0);
+        let t = e.model.opening_type(id).unwrap().unwrap();
+        let row = e.model.opening_types("door").unwrap().into_iter().find(|r| r.id == t).unwrap();
+        close(row.width, 1.0);
+        assert_eq!(row.family_name, "Door Single");
+        e.undo();
+        assert_eq!(e.model.opening_type(id).unwrap(), Some(first));
+    }
+
+    #[test]
+    fn one_window_type_cuts_walls_of_any_thickness() {
+        use ddc_geom::component::gen::{window, WindowKind};
+        let mut e = Editor::new_in_memory().unwrap();
+        let lv = e.level;
+        let mut walls = vec![];
+        for (i, t) in [0.2, 0.45].into_iter().enumerate() {
+            let wt = e
+                .model
+                .add_wall_type(&format!("T{i}"), &[ddc_model::LayerSpec { material: "Brick".into(), thickness: t }])
+                .unwrap();
+            let y = 5.0 * i as f64;
+            walls.push((
+                e.model
+                    .add_wall(&WallSpec {
+                        a: (0.0, y),
+                        b: (6.0, y),
+                        level: lv,
+                        base_offset: 0.0,
+                        height: 3.0,
+                        wall_type: wt,
+                        offset0: None,
+                    })
+                    .unwrap(),
+                t,
+                y,
+            ));
+        }
+        e.model.load_family(&window(WindowKind::Casement)).unwrap();
+        e.reload().unwrap();
+        let ww = opening_row(&e, "window", "Window Casement", "1200 x 1400");
+        for (wall, t, y) in walls {
+            let v0 = e.walls.iter().find(|w| w.id == wall).unwrap().volume;
+            e.start_opening(OpeningType::window());
+            e.pick_opening_type(&ww);
+            e.handle(Event::Click(v2(3.0, y + 0.01)));
+            let o = *e.openings.iter().find(|o| o.wall == wall).unwrap_or_else(|| panic!("{:?}", e.status));
+            assert_eq!(e.model.opening_type(o.id).unwrap(), Some(ww.id));
+            let comp = e.model.opening_component(o.id).unwrap().unwrap();
+            assert_eq!(e.model.component(comp).unwrap().host, ddc_model::CompHost::Wall(wall));
+            let v1 = e.walls.iter().find(|w| w.id == wall).unwrap().volume;
+            close(v0 - v1, 1.2 * 1.4 * t);
+        }
     }
 
     #[test]

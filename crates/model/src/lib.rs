@@ -146,6 +146,7 @@ mod names;
 mod op_revert;
 mod ops;
 mod opening_comp;
+pub use opening_comp::OpeningTypeRow;
 mod ops_apply;
 mod opt_metrics;
 mod options;

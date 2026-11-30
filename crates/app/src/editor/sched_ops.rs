@@ -221,7 +221,7 @@ impl CatBatch {
                 h.height = w.height;
                 h.run = ddc_geom::arc::axis_length(h.a, h.b, bulge);
             }
-            let t = OpeningType { kind: p.kind, width: p.width, height: p.height, sill: p.sill };
+            let t = OpeningType { kind: p.kind, width: p.width, height: p.height, sill: p.sill, like: None };
             validate(&h, &placed, Some(p.id), p.along, &t)
                 .map_err(|err| Reason::Place { id: p.id, err })?;
         }

@@ -775,6 +775,21 @@ impl EditorApp {
                     (c.t("props.area"), crate::unit_text::area_ui(o.width * o.height)),
                 ],
             );
+            if o.kind != Kind::Void {
+                let ru = c.lang == Lang::Ru;
+                let rows = ed.model.opening_types(o.kind.model_name()).unwrap_or_default();
+                let items = type_items::opening_items(&rows, u, ru);
+                let cur = ed.model.opening_type(o.id).ok().flatten();
+                let pick = TypePick::new(("fam_type.props", o.id), &items, cur)
+                    .texts(type_items::texts(ru))
+                    .hover(c.t("fam_type.props_tip"))
+                    .show(ui, th);
+                if let Some(Pick::Id(t)) = pick {
+                    if let Err(e) = ed.set_opening_type(o.id, t) {
+                        ed.status = Some(crate::tr("edst.not_changed", &[("e", &e)]));
+                    }
+                }
+            }
             ui_kit::group_title(ui, &c.t("props.instance"));
             ui_kit::props(ui, "sel", |ui| {
                 for (k, name) in ["props.width", "props.height", "props.sill"]

@@ -17,7 +17,7 @@ fn key(c: &Cmd) -> String {
         }
         Cmd::Items(..) => "hist.walls_delete",
         Cmd::AddOpening(..) => "hist.opening_add",
-        Cmd::UpdateOpening(..) => "hist.opening_edit",
+        Cmd::UpdateOpening(..) | Cmd::OpeningType(..) => "hist.opening_edit",
         Cmd::EditWall(..) => "hist.wall_edit",
         Cmd::Import(..) => "hist.import",
         Cmd::AddCurtains(..) => "hist.curtain_add",

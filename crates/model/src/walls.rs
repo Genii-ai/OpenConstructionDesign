@@ -693,6 +693,7 @@ impl Model {
             if n == 0 {
                 return invalid(&format!("no such opening {id}"));
             }
+            let inv = crate::opening_comp::sync_fill(db, id, o)?.then(inv);
             if let Some(s) = swing {
                 db.execute(
                     "UPDATE opening SET swing_side=?2,swing_hinge=?3 WHERE id=?1",
@@ -886,7 +887,7 @@ pub fn check_bulge(a: (f64, f64), b: (f64, f64), bulge: f64) -> Result<(), Error
         .map_err(|e| Error::Invalid(format!("arc wall: {e:?}")))
 }
 
-fn check_kind(o: &OpeningSpec) -> Result<(), Error> {
+pub(crate) fn check_kind(o: &OpeningSpec) -> Result<(), Error> {
     if ![o.along, o.width, o.sill, o.height]
         .iter()
         .all(|v| v.is_finite())
