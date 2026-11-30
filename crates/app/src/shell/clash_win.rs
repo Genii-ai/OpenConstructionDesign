@@ -1426,7 +1426,7 @@ pub fn demo(app: &mut EditorApp) -> Result<(), String> {
         })
         .map_err(e)?;
     }
-    let st = m.add_slab_type("\u{41f}\u{43b}\u{438}\u{442}\u{430} 200", &layer(0.2)).map_err(e)?;
+    let st = m.add_slab_type("Clash slab 200",&layer(0.2)).map_err(e)?;
     m.add_slab(&SlabSpec {
         level: l,
         slab_type: st,
