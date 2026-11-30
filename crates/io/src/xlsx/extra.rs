@@ -119,9 +119,9 @@ pub(crate) const SHEET_CATS: [SheetCat; 12] = [
 ];
 
 /// All format sheets: user columns on them, except on category sheets, are not carried over.
-const OWN: [&str; 23] = [
+const OWN: [&str; 24] = [
     LEVELS, TYPES, LAYERS, SLAB_LAYERS, MATERIALS, WALLS, OPENINGS, QUANTITIES, ROOMS, SLABS, CURTAINS,
-    SUMMARY, INFO, BASELINE, KEYS, LISTS, COLUMNS, BEAMS, ROOFS, SOLIDS, CEILINGS,
+    SUMMARY, INFO, BASELINE, KEYS, LISTS, COLUMNS, BEAMS, ROOFS, SOLIDS, MESHES, CEILINGS,
     SLAB_TYPES, MEMBER_TYPES,
 ];
 

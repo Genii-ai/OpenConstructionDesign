@@ -72,7 +72,7 @@ pub(crate) const SUMMARY_SQL: &str = "SELECT 'wall', t.name, lv.name, COUNT(*), 
          SELECT 'opening', o.kind, lv.name, COUNT(*), SUM(o.width*o.height), NULL \
            FROM opening o JOIN wall w ON w.id=o.wall JOIN level lv ON lv.id=w.level \
            GROUP BY o.kind, w.level \
-         ORDER BY 1,2,3";
+         UNION ALL          SELECT 'solid', s.material, COALESCE(lv.name,''), COUNT(*), SUM(q.area), SUM(q.net_volume)            FROM solid s LEFT JOIN level lv ON lv.id=s.level            LEFT JOIN solid_qty q ON q.solid=s.id AND q.error IS NULL WHERE s.void=0            GROUP BY s.material, s.level          UNION ALL          SELECT 'mesh', m.category, COALESCE(lv.name,''), COUNT(*),            SUM(mesh_area(m.positions,m.indices)), SUM(mesh_volume(m.positions,m.indices))            FROM mesh m LEFT JOIN level lv ON lv.id=m.level GROUP BY m.category, m.level          ORDER BY 1,2,3";
 
 fn err<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
@@ -94,8 +94,22 @@ fn put_logo(ws: &mut rust_xlsxwriter::Worksheet, col: u16, png: &[u8]) -> Result
     Ok(())
 }
 
+/// `mesh_area(positions, indices)` and `mesh_volume(...)` for the queries over `mesh` rows.
+fn mesh_fns(model: &Model) -> Result<(), String> {
+    use rusqlite::functions::FunctionFlags as F;
+    let flags = F::SQLITE_UTF8 | F::SQLITE_DETERMINISTIC;
+    let blobs = |ctx: &rusqlite::functions::Context| -> rusqlite::Result<(f64, f64)> {
+        let p = ctx.get_raw(0).as_blob().unwrap_or(&[]);
+        let i = ctx.get_raw(1).as_blob().unwrap_or(&[]);
+        Ok(ddc_model::mesh_area_volume(p, i))
+    };
+    model.sql().create_scalar_function("mesh_area", 2, flags, move |c| Ok(blobs(c)?.0)).map_err(err)?;
+    model.sql().create_scalar_function("mesh_volume", 2, flags, move |c| Ok(blobs(c)?.1)).map_err(err)
+}
+
 pub(crate) fn query(model: &Model, sql: &str, n: usize) -> Result<Rows, String> {
     use rusqlite::types::Value;
+    mesh_fns(model)?;
     let mut st = model.sql().prepare(sql).map_err(err)?;
     let rows = st
         .query_map([], |r| {

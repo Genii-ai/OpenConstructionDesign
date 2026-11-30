@@ -83,6 +83,12 @@ fn decode(pb: &[u8], ib: &[u8]) -> Mesh {
     }
 }
 
+/// Surface area and enclosed volume (both >= 0) of the blobs of a `mesh` row.
+pub fn mesh_area_volume(positions: &[u8], indices: &[u8]) -> (f64, f64) {
+    let m = decode(positions, indices);
+    (m.area(), m.volume().abs())
+}
+
 fn mesh_row(r: &rusqlite::Row) -> rusqlite::Result<ImportedMesh> {
     let pb: Vec<u8> = r.get(4)?;
     let ib: Vec<u8> = r.get(5)?;

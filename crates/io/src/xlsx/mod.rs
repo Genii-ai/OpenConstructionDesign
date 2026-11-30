@@ -137,6 +137,8 @@ pub(crate) const COLUMNS: &str = "Columns";
 pub(crate) const BEAMS: &str = "Beams";
 pub(crate) const ROOFS: &str = "Roofs";
 pub(crate) const SOLIDS: &str = "Solids";
+/// Imported mesh objects (IFC proxies and other bodies without a typed form).
+pub(crate) const MESHES: &str = "Meshes";
 pub(crate) const CEILINGS: &str = "Ceilings";
 pub(crate) const SLAB_TYPES: &str = "SlabTypes";
 pub(crate) const MEMBER_TYPES: &str = "MemberTypes";
@@ -325,6 +327,15 @@ pub(crate) const SOLIDS_COLS: &[Col] = &[
     c("volume", "volume [m3] (read-only)", false),
     c("net_volume", "net volume [m3] (read-only)", false),
 ];
+pub(crate) const MESHES_COLS: &[Col] = &[
+    c("id", "id", false),
+    c("level", "level", false),
+    c("category", "category (read-only)", false),
+    c("name", "name (read-only)", false),
+    c("triangles", "triangles (read-only)", false),
+    c("area", "area [m2] (read-only)", false),
+    c("volume", "volume [m3] (read-only)", false),
+];
 pub(crate) const CEILINGS_COLS: &[Col] = &[
     c("id", "id", false),
     c("level", "level", false),
@@ -348,7 +359,7 @@ pub(crate) struct ParamSheet {
     pub sql: &'static str,
 }
 
-pub(crate) const PARAM_SHEETS: [ParamSheet; 7] = [
+pub(crate) const PARAM_SHEETS: [ParamSheet; 8] = [
     ParamSheet {
         sheet: COLUMNS,
         cols: COLUMNS_COLS,
@@ -376,6 +387,11 @@ pub(crate) const PARAM_SHEETS: [ParamSheet; 7] = [
         sql: "SELECT s.id,COALESCE(lv.name,''),s.name,s.material,s.kind,q.area,q.volume,q.net_volume \
               FROM solid s LEFT JOIN level lv ON lv.id=s.level \
               LEFT JOIN solid_qty q ON q.solid=s.id AND q.error IS NULL ORDER BY s.id",
+    },
+    ParamSheet {
+        sheet: MESHES,
+        cols: MESHES_COLS,
+        sql: "SELECT m.id,COALESCE(lv.name,''),m.category,m.name,length(m.indices)/12,              mesh_area(m.positions,m.indices),mesh_volume(m.positions,m.indices)               FROM mesh m LEFT JOIN level lv ON lv.id=m.level ORDER BY m.id",
     },
     ParamSheet {
         sheet: CEILINGS,
@@ -952,6 +968,8 @@ mod tests_ri1_fuzz;
 mod tests_cell;
 #[cfg(test)]
 mod tests_locks;
+#[cfg(test)]
+mod tests_mesh_sheet;
 #[cfg(test)]
 mod tests_value_sources;
 #[cfg(test)]

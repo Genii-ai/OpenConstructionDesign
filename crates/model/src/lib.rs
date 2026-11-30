@@ -409,7 +409,7 @@ pub use history::JournalEntry;
 pub use journal::Provenance;
 pub use ddc_ops;
 pub use imported::{
-    mesh_blobs, put_beam, put_ceiling, put_column, put_roof, ImportedMesh, PropWrite,
+    mesh_area_volume, mesh_blobs, put_beam, put_ceiling, put_column, put_roof, ImportedMesh, PropWrite,
     WALL_COMPUTED_MARKER, WALL_IS_EXTERNAL_KEY,
 };
 pub use instance_set::{

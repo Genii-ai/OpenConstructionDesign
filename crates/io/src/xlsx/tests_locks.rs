@@ -172,6 +172,13 @@ const CLASSES: &[(&str, &str, Class)] = &[
     (SOLIDS, "area", Computed),
     (SOLIDS, "volume", Computed),
     (SOLIDS, "net_volume", Computed),
+    (MESHES, "id", Key),
+    (MESHES, "level", Computed),
+    (MESHES, "category", Computed),
+    (MESHES, "name", Computed),
+    (MESHES, "triangles", Computed),
+    (MESHES, "area", Computed),
+    (MESHES, "volume", Computed),
     (SLAB_TYPES, "id", Key),
     (SLAB_TYPES, "name", Edit),
     (SLAB_TYPES, "layers", Computed),
@@ -324,6 +331,18 @@ fn fixture() -> Model {
         ifc: None,
     })
     .unwrap();
+    let tri = ddc_geom::mesh::Mesh {
+        positions: vec![ddc_geom::v3(0.0, 0.0, 0.0), ddc_geom::v3(1.0, 0.0, 0.0), ddc_geom::v3(0.0, 1.0, 0.0)],
+        triangles: vec![[0, 1, 2]],
+        face_of: vec![0],
+    };
+    let (pb, ib) = ddc_model::mesh_blobs(&tri);
+    m.sql()
+        .execute(
+            "INSERT INTO mesh(level,category,name,positions,indices) VALUES(?1,'Proxy','tri',?2,?3)",
+            rusqlite::params![l1, pb, ib],
+        )
+        .unwrap();
     m
 }
 
