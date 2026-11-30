@@ -11867,7 +11867,7 @@
           }
         ]
       },
-      "summary": "Plan: pin or unpin a target. Elements already in that state are left out; all of them: no_effect.",
+      "summary": "Plan: pin or unpin a target; any element kind the model can pin, a level too (refs level:3, ids from list_levels: a pinned level keeps its elevation and cannot be deleted). Elements already in that state are left out; all of them: no_effect.",
       "surface": "all",
       "text": "api.cmd.pin_elements",
       "version": 1
