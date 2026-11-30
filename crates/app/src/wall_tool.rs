@@ -375,6 +375,18 @@ impl WallTool {
             let extra = crate::snap::underlay_candidates(&self.underlay_segs, p, self.radius);
             crate::snap::merge(&mut self.snaps, extra, p);
         }
+        let datum: Vec<(V2, V2, crate::snap::SnapKind)> = self
+            .layer
+            .grids
+            .iter()
+            .map(|g| (g.1, g.2, crate::snap::SnapKind::GridAxis))
+            .chain(self.layer.refs.iter().map(|r| (r.0, r.1, crate::snap::SnapKind::RefPlane)))
+            .filter(|l| (crate::snap::closest_on_segment(p, l.0, l.1).0 - p).len() <= self.radius)
+            .collect();
+        if !datum.is_empty() {
+            let extra = crate::snap::datum_candidates(&datum, p, self.radius);
+            crate::snap::merge(&mut self.snaps, extra, p);
+        }
         if self.guides {
             let near: Vec<(V2, V2)> = all
                 .iter()
