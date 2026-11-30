@@ -515,6 +515,42 @@ mod tests {
     }
 
     #[test]
+    fn show_frames_the_added_elements_not_the_whole_model() {
+        let mut a = app();
+        let wall = |a: &mut EditorApp, x: f64, y: f64| {
+            let spec = ddc_model::WallSpec {
+                a: (x, y),
+                b: (x + 4.0, y),
+                level: a.ed.level,
+                base_offset: 0.0,
+                height: 3.0,
+                wall_type: a.ed.types[0].id,
+                offset0: None,
+            };
+            a.ed.model.add_wall(&spec).unwrap()
+        };
+        for i in 0..40 {
+            wall(&mut a, (i % 8) as f64 * 30.0, (i / 8) as f64 * 30.0);
+        }
+        let added: Vec<ElKey> = [(300.0, 300.0), (306.0, 300.0), (312.0, 300.0)]
+            .iter()
+            .map(|(x, y)| ("wall".to_string(), wall(&mut a, *x, *y)))
+            .collect();
+        a.ed.reload().unwrap();
+        a.scene = a.ed.scene();
+        a.view3d = true;
+        a.view.nav.aspect = 1.8;
+        let whole = a.scene.bounds.expect("scene bounds");
+        assert!(show(&mut a, &added));
+        let to = a.view.nav.anim.as_ref().expect("a zoom animation").to;
+        let mid = (whole.min + whole.max) * 0.5;
+        assert!((to.target.x - 310.0).abs() < 8.0 && (to.target.y - 300.0).abs() < 8.0, "{:?}", to.target);
+        assert!((to.target - mid).length() > 100.0, "camera is not on the whole model: {:?}", to.target);
+        let whole_d = a.view.camera.fit_pose(&whole, 1.8, to.yaw, to.pitch).distance;
+        assert!(to.distance < whole_d * 0.3, "{} vs {}", to.distance, whole_d);
+    }
+
+    #[test]
     fn undo_takes_back_exactly_the_apply() {
         let mut a = app();
         let earlier = edit(&mut a, "before");

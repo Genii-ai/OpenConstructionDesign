@@ -765,9 +765,13 @@ fn h_home(a: &mut EditorApp) {
     a.view3d = true;
 }
 fn selection_box(a: &EditorApp) -> Option<Aabb> {
-    a.ed.highlight()
-        .and_then(|r| a.scene.bounds_of(r))
-        .or_else(|| a.view.e3.sel_aabb())
+    let mut all = Aabb::EMPTY;
+    for r in a.ed.highlight_all() {
+        if let Some(b) = a.scene.bounds_of(r) {
+            all.union(&b);
+        }
+    }
+    (!all.is_empty()).then_some(all).or_else(|| a.view.e3.sel_aabb())
 }
 fn h_zoom_sel(a: &mut EditorApp) {
     let Some(b) = selection_box(a) else {
