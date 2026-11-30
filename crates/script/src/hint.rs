@@ -62,6 +62,13 @@ fn clean(m: &str) -> String {
     m.replace("Lua ", "").replace("runtime error: ", "")
 }
 
+/// Name of the first native function in a traceback: `[C]: in function 'extrude'`.
+fn function_in(tb: &str) -> Option<&str> {
+    let i = tb.find("[C]: in function '")? + "[C]: in function '".len();
+    let n = tb[i..].find('\'')?;
+    Some(&tb[i..i + n]).filter(|f| !f.is_empty())
+}
+
 fn quoted(m: &str) -> Option<&str> {
     let a = m.find('\'')?;
     let b = m[a + 1..].find('\'')?;
@@ -175,7 +182,12 @@ pub(crate) fn map_error(e: &mlua::Error, src: &str, last_line: u32) -> ScriptErr
         .or_else(|| line_in(&tb))
         .unwrap_or(last_line)
         .max(1);
-    let message = clean(&raw);
+    let mut message = clean(&raw);
+    if message.contains("to ''") {
+        if let Some(f) = function_in(&tb).or_else(|| function_in(&raw)) {
+            message = message.replacen("to ''", &format!("to '{f}'"), 1);
+        }
+    }
     let kind = if matches!(e, mlua::Error::SyntaxError { .. }) {
         ErrorKind::Syntax
     } else if message.starts_with("assert:") {
@@ -188,6 +200,7 @@ pub(crate) fn map_error(e: &mlua::Error, src: &str, last_line: u32) -> ScriptErr
     let col = column(src, line, &message);
     let hint = hint_for(kind, &message);
     ScriptError {
+        log: vec![],
         kind,
         line,
         col,

@@ -12,6 +12,54 @@ pub(crate) fn err<T>(msg: impl Into<String>) -> LResult<T> {
     Err(mlua::Error::RuntimeError(msg.into()))
 }
 
+/// Largest coordinate or size a script may use, in metres. A typo like 1e12 is refused
+/// instead of building a body no program can draw.
+pub(crate) const MAX_EXTENT: f64 = 100_000.0;
+
+/// A length argument: a number in metres or text with a unit such as `"300 mm"`.
+#[derive(Clone, Copy)]
+pub(crate) struct MLen(pub f64);
+
+/// An angle argument: a number in radians or text with a unit such as `"30 deg"`.
+#[derive(Clone, Copy)]
+pub(crate) struct MAng(pub f64);
+
+fn quantity(v: &Value, to: &str, parse: fn(&str) -> Result<f64, String>) -> LResult<f64> {
+    let fail = |msg: String| mlua::Error::FromLuaConversionError {
+        from: v.type_name(),
+        to: to.into(),
+        message: Some(msg),
+    };
+    let x = match v {
+        Value::Integer(i) => *i as f64,
+        Value::Number(n) => *n,
+        Value::String(s) => parse(&s.to_str()?).map_err(&fail)?,
+        other => {
+            return Err(fail(format!(
+                "expected a number or text with a unit, got {}",
+                other.type_name()
+            )))
+        }
+    };
+    if x.is_finite() {
+        Ok(x)
+    } else {
+        Err(fail("the value must be a finite number".into()))
+    }
+}
+
+impl FromLua for MLen {
+    fn from_lua(v: Value, _: &Lua) -> LResult<Self> {
+        quantity(&v, "length", crate::units::parse_len).map(MLen)
+    }
+}
+
+impl FromLua for MAng {
+    fn from_lua(v: Value, _: &Lua) -> LResult<Self> {
+        quantity(&v, "angle", crate::units::parse_angle).map(MAng)
+    }
+}
+
 macro_rules! from_ud {
     ($t:ty, $name:expr) => {
         impl FromLua for $t {
@@ -79,7 +127,7 @@ impl V3 {
 
 impl FromLua for V3 {
     /// A point as `vec3(1, 2, 3)`, `{1, 2, 3}`, `{1, 2}` (z = 0) or `{x = 1, y = 2, z = 3}`.
-    fn from_lua(v: Value, _: &Lua) -> LResult<Self> {
+    fn from_lua(v: Value, lua: &Lua) -> LResult<Self> {
         let fail = |from: &'static str, why: &str| mlua::Error::FromLuaConversionError {
             from,
             to: "vec3".into(),
@@ -92,19 +140,24 @@ impl FromLua for V3 {
             Value::Table(t) => {
                 let get = |k: &str, i: i64| -> LResult<Option<f64>> {
                     let a: Value = t.get(k)?;
-                    if let Some(n) = num(&a) {
-                        return Ok(Some(n));
-                    }
                     let b: Value = t.get(i)?;
-                    Ok(num(&b))
+                    let a = if matches!(a, Value::Nil) { b } else { a };
+                    match a {
+                        Value::Nil => Ok(None),
+                        Value::String(_) => Ok(Some(MLen::from_lua(a, lua)?.0)),
+                        other => Ok(num(&other)),
+                    }
                 };
                 match (get("x", 1)?, get("y", 2)?, get("z", 3)?) {
                     (Some(x), Some(y), z) => {
                         let p = V3::new(x, y, z.unwrap_or(0.0));
-                        if p.finite() {
+                        if p.finite() && p.x.abs().max(p.y.abs()).max(p.z.abs()) <= MAX_EXTENT {
                             Ok(p)
                         } else {
-                            Err(fail("table", "coordinates must be finite numbers"))
+                            Err(fail(
+                                "table",
+                                "coordinates must be finite numbers within 100 km",
+                            ))
                         }
                     }
                     _ => Err(fail("table", "the table needs at least x and y as numbers")),

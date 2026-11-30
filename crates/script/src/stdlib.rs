@@ -15,7 +15,8 @@ use serde_json::Value as J;
 use crate::emit::Builder;
 use crate::units::{dim_of, param_si, parse_angle, parse_len};
 use crate::values::{
-    err, num, Comp, FormV, GroupH, LResult, Mat, PartH, PathV, Prof, Shape, UP, V3,
+    err, num, Comp, FormV, GroupH, LResult, MAng, MLen, Mat, PartH, PathV, Prof, Shape, MAX_EXTENT,
+    UP, V3,
 };
 use crate::Measure;
 
@@ -50,8 +51,12 @@ fn text_q(f: &str, v: &Value, parse: fn(&str) -> Result<f64, String>) -> LResult
 }
 
 fn pos(f: &str, what: &str, v: f64) -> LResult<Len> {
-    if v.is_finite() && v > 0.0 {
+    if v.is_finite() && v > 0.0 && v <= MAX_EXTENT {
         Ok(Len::m(v))
+    } else if v > MAX_EXTENT {
+        err(format!(
+            "{f}: {what} is {v} m; at most {MAX_EXTENT} m (check the unit)"
+        ))
     } else {
         err(format!(
             "{f}: {what} must be a positive length in metres, got {v}"
@@ -65,11 +70,13 @@ pub(crate) fn install(lua: &Lua) -> LResult<()> {
 
     f(
         "vec3",
-        lua.create_function(|_, (x, y, z): (Option<f64>, Option<f64>, Option<f64>)| {
-            let v = V3::new(x.unwrap_or(0.0), y.unwrap_or(0.0), z.unwrap_or(0.0));
+        lua.create_function(|_, (x, y, z): (Option<MLen>, Option<MLen>, Option<MLen>)| {
+            let q = |v: Option<MLen>| v.map_or(0.0, |m| m.0);
+            let v = V3::new(q(x), q(y), q(z));
             if !v.finite() {
                 return err("vec3: components must be finite numbers");
             }
+            check_extent("vec3", v)?;
             Ok(v)
         })?,
     )?;
@@ -80,19 +87,19 @@ pub(crate) fn install(lua: &Lua) -> LResult<()> {
     )?;
     f(
         "rot_x",
-        lua.create_function(|_, a: f64| Ok(Mat::rot(V3::new(1.0, 0.0, 0.0), a)))?,
+        lua.create_function(|_, MAng(a): MAng| Ok(Mat::rot(V3::new(1.0, 0.0, 0.0), a)))?,
     )?;
     f(
         "rot_y",
-        lua.create_function(|_, a: f64| Ok(Mat::rot(V3::new(0.0, 1.0, 0.0), a)))?,
+        lua.create_function(|_, MAng(a): MAng| Ok(Mat::rot(V3::new(0.0, 1.0, 0.0), a)))?,
     )?;
     f(
         "rot_z",
-        lua.create_function(|_, a: f64| Ok(Mat::rot(UP, a)))?,
+        lua.create_function(|_, MAng(a): MAng| Ok(Mat::rot(UP, a)))?,
     )?;
     f(
         "rot",
-        lua.create_function(|_, (k, a): (V3, f64)| match k.unit() {
+        lua.create_function(|_, (k, MAng(a)): (V3, MAng)| match k.unit() {
             Some(u) => Ok(Mat::rot(u, a)),
             None => err("rot: axis is a zero vector"),
         })?,
@@ -418,7 +425,7 @@ fn profiles(lua: &Lua) -> LResult<Table> {
     let t = lua.create_table()?;
     t.set(
         "rect",
-        lua.create_function(|_, (w, h): (f64, f64)| {
+        lua.create_function(|_, (MLen(w), MLen(h)): (MLen, MLen)| {
             Ok(Prof(Profile::Rect {
                 w: pos("profile.rect", "w", w)?,
                 h: pos("profile.rect", "h", h)?,
@@ -427,7 +434,7 @@ fn profiles(lua: &Lua) -> LResult<Table> {
     )?;
     t.set(
         "circle",
-        lua.create_function(|_, r: f64| {
+        lua.create_function(|_, MLen(r): MLen| {
             Ok(Prof(Profile::Circle {
                 r: pos("profile.circle", "r", r)?,
             }))
@@ -435,7 +442,7 @@ fn profiles(lua: &Lua) -> LResult<Table> {
     )?;
     t.set(
         "ring",
-        lua.create_function(|_, (ro, ri): (f64, f64)| {
+        lua.create_function(|_, (MLen(ro), MLen(ri)): (MLen, MLen)| {
             if !(ri > 0.0 && ri < ro) {
                 return err("profile.ring: need 0 < r_in < r_out");
             }
@@ -447,7 +454,7 @@ fn profiles(lua: &Lua) -> LResult<Table> {
     )?;
     t.set(
         "chs",
-        lua.create_function(|_, (d, th): (f64, f64)| {
+        lua.create_function(|_, (MLen(d), MLen(th)): (MLen, MLen)| {
             if !(th > 0.0 && 2.0 * th < d) {
                 return err("profile.chs: need 0 < t < d/2");
             }
@@ -458,7 +465,7 @@ fn profiles(lua: &Lua) -> LResult<Table> {
         })?,
     )?;
     let tube = |f: &'static str| {
-        move |_: &Lua, (h, b, th): (f64, f64, f64)| {
+        move |_: &Lua, (MLen(h), MLen(b), MLen(th)): (MLen, MLen, MLen)| {
             if !(th > 0.0 && 2.0 * th < h.min(b)) {
                 return err(format!("{f}: need 0 < t < half the smaller side"));
             }
@@ -473,36 +480,40 @@ fn profiles(lua: &Lua) -> LResult<Table> {
     let shs = tube("profile.shs");
     t.set(
         "shs",
-        lua.create_function(move |l, (b, th): (f64, f64)| shs(l, (b, b, th)))?,
+        lua.create_function(move |l, (MLen(b), MLen(th)): (MLen, MLen)| {
+            shs(l, (MLen(b), MLen(b), MLen(th)))
+        })?,
     )?;
     for (k, mk) in [("i", 0u8), ("h", 1), ("c", 2), ("t", 3)] {
         let f = format!("profile.{k}");
         t.set(
             k,
-            lua.create_function(move |_, (h, b, tw, tf): (f64, f64, f64, f64)| {
-                let (h, b, tw, tf) = (
-                    pos(&f, "h", h)?,
-                    pos(&f, "b", b)?,
-                    pos(&f, "tw", tw)?,
-                    pos(&f, "tf", tf)?,
-                );
-                if tw.v >= b.v || 2.0 * tf.v >= h.v {
-                    return err(format!(
-                        "{f}: web must be thinner than b and flanges thinner than h/2"
-                    ));
-                }
-                Ok(Prof(match mk {
-                    0 => Profile::I { h, b, tw, tf },
-                    1 => Profile::H { h, b, tw, tf },
-                    2 => Profile::C { h, b, tw, tf },
-                    _ => Profile::T { h, b, tw, tf },
-                }))
-            })?,
+            lua.create_function(
+                move |_, (MLen(h), MLen(b), MLen(tw), MLen(tf)): (MLen, MLen, MLen, MLen)| {
+                    let (h, b, tw, tf) = (
+                        pos(&f, "h", h)?,
+                        pos(&f, "b", b)?,
+                        pos(&f, "tw", tw)?,
+                        pos(&f, "tf", tf)?,
+                    );
+                    if tw.v >= b.v || 2.0 * tf.v >= h.v {
+                        return err(format!(
+                            "{f}: web must be thinner than b and flanges thinner than h/2"
+                        ));
+                    }
+                    Ok(Prof(match mk {
+                        0 => Profile::I { h, b, tw, tf },
+                        1 => Profile::H { h, b, tw, tf },
+                        2 => Profile::C { h, b, tw, tf },
+                        _ => Profile::T { h, b, tw, tf },
+                    }))
+                },
+            )?,
         )?;
     }
     t.set(
         "l",
-        lua.create_function(|_, (h, b, th): (f64, f64, f64)| {
+        lua.create_function(|_, (MLen(h), MLen(b), MLen(th)): (MLen, MLen, MLen)| {
             let f = "profile.l";
             Ok(Prof(Profile::L {
                 h: pos(f, "h", h)?,
@@ -567,14 +578,17 @@ fn profiles(lua: &Lua) -> LResult<Table> {
 // ---- forms ----
 
 /// Member from `a` to `b`; profile y points up unless the member is vertical, then +x is x.
-fn extrude(_: &Lua, (prof, a, b, roll): (Prof, V3, V3, Option<f64>)) -> LResult<FormV> {
+/// The optional fourth argument is a roll angle: a number in radians or text like "30 deg".
+fn extrude(_: &Lua, (prof, a, b, roll): (Prof, V3, V3, Option<MAng>)) -> LResult<FormV> {
+    check_extent("extrude", a)?;
+    check_extent("extrude", b)?;
     let d = b.sub(a);
     let Some(z) = d.unit() else {
         return err("extrude: start and end are the same point");
     };
     let side = UP.cross(z);
     let mut x = side.unit().unwrap_or(V3::new(1.0, 0.0, 0.0));
-    if let Some(r) = roll {
+    if let Some(MAng(r)) = roll {
         let (s, c) = r.sin_cos();
         x = x.scale(c).add(z.cross(x).scale(s));
     }
@@ -585,6 +599,15 @@ fn extrude(_: &Lua, (prof, a, b, roll): (Prof, V3, V3, Option<f64>)) -> LResult<
         z,
         len: d.len(),
     }))
+}
+
+fn check_extent(f: &str, p: V3) -> LResult<()> {
+    if p.x.abs().max(p.y.abs()).max(p.z.abs()) > MAX_EXTENT {
+        return err(format!(
+            "{f}: a coordinate is beyond {MAX_EXTENT} m (check the unit)"
+        ));
+    }
+    Ok(())
 }
 
 fn path_of(f: &str, pts: Vec<V3>, bulges: Option<Vec<f64>>, closed: bool) -> LResult<PathV> {

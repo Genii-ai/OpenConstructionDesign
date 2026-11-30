@@ -363,3 +363,39 @@ fn rerun_replaces_role_parts_whose_role_moves() {
     assert!(p.replaced.iter().any(|k| k.starts_with("rotor/")), "{:?}", p.replaced);
     assert!(p.reshaped.iter().all(|k| k.starts_with("tower") || k == "nacelle"), "{:?}", p.reshaped);
 }
+
+#[test]
+fn units_work_in_profiles_points_and_angles() {
+    let r = run("local p = profile.rect(\"300 mm\", \"0.5 m\")\n\
+         part('a', extrude(p, vec3(\"1 m\", 0, 0), vec3(\"1000 mm\", 0, \"3 m\")))\n\
+         local m = rot_z(\"90 deg\")\n");
+    assert!(r.is_ok(), "{:?}", r.err());
+}
+
+#[test]
+fn absurd_sizes_are_refused() {
+    let e = fail("part('a', extrude(profile.rect(0.3, 0.3), vec3(0, 0, 0), vec3(0, 0, 1e12)))");
+    assert!(e.message.contains("beyond"), "{}", e.message);
+    let e = fail("part('a', extrude(profile.rect(1e12, 0.3), vec3(0, 0, 0), vec3(0, 0, 3)))");
+    assert!(e.message.contains("at most"), "{}", e.message);
+    let e = fail("local p = vec3(1, 0, 0) * 1e12\npart('a', extrude(profile.rect(0.3, 0.3), vec3(0, 0, 0), p))");
+    assert!(e.message.contains("beyond"), "{}", e.message);
+}
+
+#[test]
+fn print_before_an_error_is_kept() {
+    let e = fail("print('before')\nerror('boom')");
+    assert_eq!(e.log, vec!["before".to_string()]);
+}
+
+#[test]
+fn a_bad_argument_names_its_function() {
+    let e = fail(
+        "local p = profile.rect(0.3, 0.3)
+part('a', extrude(p, 1, vec3(0, 0, 3)))",
+    );
+    assert!(e.message.contains("to 'extrude'"), "{}", e.message);
+    assert!(e.col > 1, "{e:?}");
+    let e = fail("local x = rot_z(\"x\")");
+    assert!(e.message.contains("is not an angle"), "{}", e.message);
+}

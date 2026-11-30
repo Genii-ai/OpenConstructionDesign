@@ -185,6 +185,8 @@ pub struct ScriptError {
     pub col: u32,
     pub message: String,
     pub hint: String,
+    /// What `print` wrote before the failure.
+    pub log: Vec<String>,
 }
 
 impl fmt::Display for ScriptError {
@@ -218,6 +220,7 @@ impl GeoScript for Sandbox {
     #[cfg(not(feature = "lua"))]
     fn run(&self, _script: &str, _opts: &RunOpts) -> Result<ScriptRun, ScriptError> {
         Err(ScriptError {
+            log: vec![],
             kind: ErrorKind::Runtime,
             line: 0,
             col: 0,

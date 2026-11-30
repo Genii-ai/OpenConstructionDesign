@@ -149,7 +149,18 @@ fn execute(a: &RunArgs, quiet: bool) -> Outcome {
     };
     let Some(level) = level else {
         let why = match &a.level {
-            Some(n) => format!("no level named '{n}'"),
+            Some(n) => {
+                let names: Vec<String> = loaded
+                    .model
+                    .level_list()
+                    .map(|v| v.into_iter().map(|l| l.1).collect())
+                    .unwrap_or_default();
+                if names.is_empty() {
+                    format!("no level named '{n}'")
+                } else {
+                    format!("no level named '{n}'; the model has: {}", names.join(", "))
+                }
+            }
             None => "the model has no level: add one before running a script".into(),
         };
         o.steps.push(Step::fail("script", t, why));
@@ -167,6 +178,7 @@ fn execute(a: &RunArgs, quiet: bool) -> Outcome {
         Ok(Err(e)) => {
             let (text, e) = limit_text(e);
             o.steps.push(Step::fail("script", t, text));
+            o.log = e.log.clone();
             o.script_error = Some(e);
             return o;
         }

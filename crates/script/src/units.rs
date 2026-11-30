@@ -38,7 +38,12 @@ fn split(s: &str) -> Option<(f64, &str)> {
 }
 
 fn parse(s: &str, table: &[(&str, f64)], what: &str) -> Result<f64, String> {
-    let (v, unit) = split(s).ok_or_else(|| format!("\"{s}\" is not a {what} with a unit"))?;
+    let (v, unit) = split(s).ok_or_else(|| {
+        format!(
+            "\"{s}\" is not {} {what} with a unit",
+            if what == "angle" { "an" } else { "a" }
+        )
+    })?;
     if unit.is_empty() {
         let names: Vec<&str> = table.iter().map(|u| u.0).collect();
         return Err(format!(
