@@ -4,6 +4,7 @@
 import math
 
 from core import *  # noqa: F401,F403
+from glyphs_edit import local_badged  # noqa: E402
 from core import V, arrow, badge, badged, chevron, cube, cursor, fmt, g_poly, icon, magnifier, \
     model, page, ring
 
@@ -235,6 +236,10 @@ def fam_cube(g):
 
 icon("family-new", "Family new")(badged(fam_cube, "plus"))
 icon("family-editor", "Family editor")(badged(fam_cube, "pencil"))
+icon("family-make", "Family from selection")(badged(fam_cube, "in"))
+icon("family-inplace", "Family edit in place")(badged(fam_cube, "cursor"))
+icon("family-finish", "Family finish")(badged(fam_cube, "tick"))
+icon("family-cancel", "Family cancel")(local_badged(fam_cube, "cancel"))
 
 
 @icon("family-flex", "Family flex")

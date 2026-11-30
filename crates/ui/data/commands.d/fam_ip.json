@@ -1,7 +1,7 @@
 [
  {
   "id": "mod.family_edit",
-  "icon": "family-editor",
+  "icon": "family-inplace",
   "mnemonic": "FE",
   "shortcuts": [],
   "tab": "modify",
@@ -17,7 +17,7 @@
  },
  {
   "id": "mod.family_finish",
-  "icon": "group-finish",
+  "icon": "family-finish",
   "mnemonic": "FF",
   "shortcuts": [],
   "tab": "modify",
@@ -30,7 +30,7 @@
  },
  {
   "id": "mod.family_cancel",
-  "icon": "group-cancel",
+  "icon": "family-cancel",
   "mnemonic": "FQ",
   "shortcuts": [],
   "tab": "modify",

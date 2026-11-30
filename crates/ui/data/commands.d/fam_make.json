@@ -1,7 +1,7 @@
 [
  {
   "id": "mod.family_make",
-  "icon": "family-new",
+  "icon": "family-make",
   "mnemonic": "FM",
   "shortcuts": [],
   "tab": "modify",
