@@ -40,13 +40,14 @@ impl Model {
     }
 
     /// What a thumbnail draws: (material, thickness) bands of a layered type, one band
-    /// of the section material for a member; empty for a component type.
+    /// of the section material for a member; empty for component, stair, railing and curtain wall types.
     pub fn type_swatch(&self, kind: TypeKind, id: i64) -> Result<Vec<(String, f64)>, Error> {
         let sql = match kind {
             TypeKind::Wall => "SELECT material, thickness FROM wall_type_layer WHERE wtype=?1 ORDER BY pos",
             TypeKind::Slab => "SELECT material, thickness FROM slab_type_layer WHERE stype=?1 ORDER BY pos",
             TypeKind::Member => "SELECT material, 1.0 FROM member_type WHERE id=?1",
-            TypeKind::Comp => return Ok(vec![]),
+            // stair, railing and curtain wall types carry no material of their own yet
+            TypeKind::Comp | TypeKind::Stair | TypeKind::Railing | TypeKind::Curtain => return Ok(vec![]),
         };
         let mut st = self.db.prepare(sql)?;
         let rows = st
