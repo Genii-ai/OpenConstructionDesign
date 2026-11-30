@@ -642,7 +642,8 @@ pub(crate) fn assert_contract(tag: &str, p: &Probe, strict: bool) {
 }
 
 pub(crate) fn app_in(lang: Lang) -> EditorApp {
-    let ed = Editor::new_in_memory().unwrap();
+    // the project's default names in the language under test, not the one this thread had
+    let ed = Editor::new_in_memory_in(lang).unwrap();
     let mut app = EditorApp::new(ed, None, "test".into());
     app.sh.cat = Catalog::new(lang);
     app
@@ -7399,3 +7400,15 @@ fn sb_overflow(
 }
 
 en_ru!(status_bar_clicks, status_bar_clicks_en, status_bar_clicks_ru);
+
+/// An English test app on a thread an earlier Russian frame left in Russian still names its
+/// wall types in English: a mixed-language panel measures other widths than either language.
+#[test]
+fn app_in_seeds_names_in_its_own_language() {
+    crate::set_ui_lang(Lang::Ru);
+    let app = app_in(Lang::En);
+    let mut st = app.ed.model.sql().prepare("SELECT name FROM wall_type").unwrap();
+    let names: Vec<String> = st.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    assert!(names.iter().any(|n| n == "Masonry 200"), "{names:?}");
+    crate::set_ui_lang(Lang::En);
+}

@@ -369,6 +369,11 @@ impl Editor {
         Self::seeded(Model::open(":memory:")?)
     }
 
+    /// As [`Self::new_in_memory`], with the default names in `lang` whatever the UI language.
+    pub fn new_in_memory_in(lang: ddc_ui::i18n::Lang) -> Result<Self, ddc_model::Error> {
+        Self::seeded_lang(Model::open(":memory:")?, lang)
+    }
+
     /// The editor as the app starts it: in Select (`EditorApp::new` does the same). The bare
     /// `new_in_memory` keeps the wall tool armed; tests of app behaviour start from this.
     #[cfg(test)]
@@ -387,7 +392,12 @@ impl Editor {
 
     /// Seed with names in the given UI language; names are stored data, so existing files keep theirs.
     pub(crate) fn seed_model_in(m: &mut Model, ru: bool) -> Result<i64, ddc_model::Error> {
-        let n = |k: &str| crate::tr_lang(ru, k, &[]);
+        Self::seed_model_lang(m, crate::flag_lang(ru))
+    }
+
+    /// Seed with names in `lang`.
+    pub(crate) fn seed_model_lang(m: &mut Model, lang: ddc_ui::i18n::Lang) -> Result<i64, ddc_model::Error> {
+        let n = |k: &str| crate::tr_in(lang, k, &[]);
         let level = m.add_level(&n("project_seed.seed_level"), 0.0)?;
         let defs: [(String, &[(&str, f64)]); 3] = [
             (n("project_seed.seed_wall_partition"), &[("gypsum", 0.1)]),
@@ -425,18 +435,12 @@ impl Editor {
 
     /// Editor on an empty model `m`: level 0 and the wall types.
     pub(crate) fn seeded(m: Model) -> Result<Self, ddc_model::Error> {
-        Self::seeded_in(m, crate::ui_lang_now())
+        Self::seeded_lang(m, crate::flag_lang(crate::ui_lang_now()))
     }
 
-    /// In-memory editor whose default names are in the given UI language, as a new project
-    /// started in that language gets them.
-    #[cfg(test)]
-    pub(crate) fn new_in_memory_in(ru: bool) -> Result<Self, ddc_model::Error> {
-        Self::seeded_in(Model::open(":memory:")?, ru)
-    }
-
-    fn seeded_in(mut m: Model, ru: bool) -> Result<Self, ddc_model::Error> {
-        let level = Self::seed_model_in(&mut m, ru)?;
+    /// Editor on an empty model `m`, its default names in `lang`.
+    pub(crate) fn seeded_lang(mut m: Model, lang: ddc_ui::i18n::Lang) -> Result<Self, ddc_model::Error> {
+        let level = Self::seed_model_lang(&mut m, lang)?;
         let mut e = Self {
             model: m,
             level,
@@ -2628,6 +2632,24 @@ mod tests {
         Editor::seed_model_in(&mut m, matches!(lang, ddc_ui::i18n::Lang::Ru)).unwrap();
         let names = m.level_list().unwrap().into_iter().map(|l| l.1).collect();
         (m, names)
+    }
+
+    /// Two editors of different languages in one thread: each takes the names of its own
+    /// language, not the language another editor or test left behind.
+    #[test]
+    fn new_in_memory_in_names_follow_the_given_language() {
+        use ddc_ui::i18n::Lang;
+        let wall_types = |e: &Editor| -> Vec<String> {
+            let mut st = e.model.sql().prepare("SELECT name FROM wall_type ORDER BY id").unwrap();
+            st.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect()
+        };
+        let ru = Editor::new_in_memory_in(Lang::Ru).unwrap();
+        let en = Editor::new_in_memory_in(Lang::En).unwrap();
+        let ru_again = Editor::new_in_memory_in(Lang::Ru).unwrap();
+        for (e, l) in [(&en, Lang::En), (&ru, Lang::Ru), (&ru_again, Lang::Ru)] {
+            assert!(wall_types(e).contains(&crate::tr_in(l, "project_seed.seed_wall_masonry", &[])), "{l:?}: {:?}", wall_types(e));
+            assert_eq!(e.model.level_list().unwrap()[0].1, crate::tr_in(l, "project_seed.seed_level", &[]));
+        }
     }
 
     #[test]
