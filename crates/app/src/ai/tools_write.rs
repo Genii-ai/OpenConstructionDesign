@@ -1206,7 +1206,7 @@ fn define_rule(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
         }),
     );
     if !saved {
-        o.put("note", &json!(crate::ai::session::AWAITING_APPLY));
+        o.put("note", &json!(crate::ai::session::AWAITING_CARD_SAVE));
     }
     Ok(o.finish().into())
 }
@@ -1267,7 +1267,7 @@ fn create_issue(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     let mut o = Out::new(c.max_chars);
     o.put("elements", &json!(n));
     o.put("status", &json!("awaiting_confirmation"));
-    o.put("note", &json!(crate::ai::session::AWAITING_APPLY));
+    o.put("note", &json!(crate::ai::session::AWAITING_CARD_SAVE));
     Ok(o.finish().into())
 }
 
@@ -1585,7 +1585,7 @@ fn load_requirements(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, Strin
     let cats: Vec<J> = per.iter().map(|x| json!({"cat": x.0, "n": x.1})).collect();
     o.put("categories", &json!(cats));
     o.put("status", &json!("awaiting_confirmation"));
-    o.put("note", &json!(crate::ai::session::AWAITING_APPLY));
+    o.put("note", &json!(crate::ai::session::AWAITING_CARD_SAVE));
     Ok(o.finish().into())
 }
 
@@ -1853,5 +1853,20 @@ mod tests {
         let o = run.call("define_rule", &rule("error", json!(["window"]), range));
         assert!(!o.is_error, "{}", o.text);
         assert!(o.text.contains("awaiting_confirmation"), "{}", o.text);
+    }
+
+    /// A rule, issue or requirements draft is a chat card saved with its own button; telling the
+    /// agent to wait for a plan Apply sent the person to an Apply with no plan (`EmptyPlan`).
+    #[test]
+    fn card_drafts_do_not_point_to_a_plan_apply() {
+        let ed = crate::editor::Editor::new_in_memory().unwrap();
+        let mut run = crate::ai::session::pure_exec::PureRun::of_editor(&ed, "create_issue");
+        let o = run.call("create_issue", &json!({"title": "Check the stair"}));
+        assert!(!o.is_error, "{}", o.text);
+        let v: J = serde_json::from_str(&o.text).unwrap();
+        assert_eq!(v["status"], "awaiting_confirmation", "{}", o.text);
+        let note = v["note"].as_str().unwrap_or_default();
+        assert!(note.contains("Save") && !note.contains("Apply to"), "{note}");
+        assert_ne!(v["note"], json!(crate::ai::session::AWAITING_APPLY));
     }
 }

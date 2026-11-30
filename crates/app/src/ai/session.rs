@@ -77,7 +77,7 @@ pub fn apply_note(proposers: &[String]) -> Option<String> {
 }
 
 pub use agent_draft::{ops_of, queued_note, AgentDraftView, AgentOp};
-pub use mcp_core::{ACTOR_PREFIX, AWAITING_APPLY, POLICY_KEY};
+pub use mcp_core::{ACTOR_PREFIX, AWAITING_APPLY, AWAITING_CARD_SAVE, POLICY_KEY};
 pub use mcp_ops::{
     join_runner, DryRun, EnvelopeRunner, Proposal, ProposalCard, ProposalState, Proposals, Rejection,
 };

@@ -14,6 +14,11 @@ pub const POLICY_KEY: &str = "mcp.policy";
 /// Said to the agent beside every `pending_user`: nothing reached the model yet.
 pub const AWAITING_APPLY: &str = "draft created, awaiting user Apply";
 
+/// Said beside a rule, issue or requirements draft: it is a chat card with its own Save, and no
+/// plan exists, so an Apply would refuse with an empty plan.
+pub const AWAITING_CARD_SAVE: &str =
+    "draft card shown in the chat, nothing saved yet; the user saves it with the card's Save button (no plan Apply exists for it)";
+
 const ITEM_WAITING: &str = "waiting";
 const ITEM_APPLIED: &str = "applied";
 const ITEM_REJECTED: &str = "rejected";
