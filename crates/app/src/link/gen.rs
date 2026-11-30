@@ -310,6 +310,11 @@ pub fn map_brief(brief: &Value) -> Result<Mapped, GenError> {
             spec.insert("ground_rooms".into(), Value::Array(ground));
         }
     }
+    country_norms(&mut cx, &mut spec);
+    // the budget is checked after the build against the rates the model holds, not by the generator
+    for p in ["/budget/amount", "/budget/currency", "/budget/includes_vat", "/budget/cost_groups"] {
+        cx.take(p);
+    }
     let mut spec = Value::Object(spec);
     if let Some(o) = cx.take("/generator/spec_overrides") {
         merge_patch(&mut spec, &o);
@@ -343,10 +348,64 @@ pub fn map_brief(brief: &Value) -> Result<Mapped, GenError> {
     Ok(cx.out)
 }
 
+/// `/norm_pack`, else the pack nearest to `/country`: the rules the pack sets go in as the
+/// spec's `norms`, the lowest layer a brief or the project may still override.
+fn country_norms(cx: &mut Cx, spec: &mut Map<String, Value>) {
+    use ddc_model::checks::norm_pack::{nearest_pack, PackSet};
+    let pack = cx.take("/norm_pack").and_then(|v| v.as_str().map(str::to_string));
+    let country = cx.take("/country").and_then(|v| v.as_str().map(str::to_string));
+    let (ptr, wanted) = match (&pack, &country) {
+        (Some(p), _) => ("/norm_pack", p.to_lowercase()),
+        (None, Some(c)) => ("/country", c.to_lowercase()),
+        (None, None) => return,
+    };
+    let set = PackSet::embedded();
+    let id = nearest_pack(&set, &wanted);
+    if id != wanted {
+        cx.derive(ptr, format!("no norm pack '{wanted}': the nearest, '{id}', is used"));
+    }
+    match set.resolve(&id) {
+        Ok(p) => {
+            spec.insert("norms".into(), crate::ai::norm_tools::rule_norms(&p));
+            cx.derive(ptr, format!("rules of norm pack '{id}' set as the norms layer of the spec"));
+        }
+        Err(e) => {
+            cx.out.unsupported.push(json!({"pointer": ptr, "reason": format!("norm pack '{id}' cannot be read: {e}")}));
+        }
+    }
+}
+
+/// What the build costs against the brief's budget, from the material rates the model holds.
+/// `within` is false when the priced part alone is over, true when everything is priced and
+/// under, and null when rates are missing: the generator invents no prices.
+fn budget_verdict(brief: &Value, m: &mut ddc_model::Model) -> Option<Value> {
+    let b = brief.get("budget")?;
+    let amount = b["amount"].as_f64()?;
+    let layers = ddc_io::takeoff::collect_layers(m).ok()?;
+    let rows: Vec<_> = layers.into_iter().map(|(_, l)| l).collect();
+    let est = ddc_io::takeoff::estimate(m, &rows).ok()?;
+    let within = if est.total > amount {
+        Some(false)
+    } else if est.unpriced.is_empty() && !est.lines.is_empty() {
+        Some(true)
+    } else {
+        None
+    };
+    Some(json!({
+        "amount": amount,
+        "currency": b["currency"],
+        "estimated": est.total,
+        "priced_lines": est.lines.len(),
+        "unpriced_materials": est.unpriced,
+        "within": within,
+    }))
+}
+
 fn reason(p: &str) -> &'static str {
     match p.split('/').nth(1).unwrap_or_default() {
         "site" => "the generator has no site model: the plot, setbacks and limits are not used",
-        "budget" | "quality_level" => "cost is not an input of the generator",
+        "quality_level" => "the generator has no rule that a quality level changes",
+        "budget" => "the budget is not an input of the generator",
         "structure" => "the generator builds one structural system",
         "country" | "norm_pack" | "depth_level" => "norms and depth are applied in the editor, not by the generator",
         "generator" => "the generator has no such setting",
@@ -399,6 +458,8 @@ pub struct Report {
     pub foundation: Option<Value>,
     /// Routing metrics of the services, per system.
     pub mep: Value,
+    /// The cost of what was built against the brief's budget, when the brief has one.
+    pub budget: Option<Value>,
 }
 
 /// Checks the brief, maps it, builds the project and saves it to `out` (a `.ddc`).
@@ -469,6 +530,7 @@ pub fn build(brief: &Value) -> Result<(Editor, Report), GenError> {
     for (k, n) in crate::headless_file::counts(&ed.model) {
         counts.insert(k.to_string(), n);
     }
+    let budget = budget_verdict(brief, &mut ed.model);
     let report = Report {
         spec: m.spec,
         mapped: m.mapped,
@@ -478,6 +540,7 @@ pub fn build(brief: &Value) -> Result<(Editor, Report), GenError> {
         counts,
         foundation,
         mep,
+        budget,
     };
     Ok((ed, report))
 }
@@ -485,6 +548,54 @@ pub fn build(brief: &Value) -> Result<(Editor, Report), GenError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn brief() -> Value {
+        json!({
+            "schema": "ddc-brief/1", "use": {"category": "residential_single"},
+            "country": "DE", "budget": {"amount": 1000.0, "currency": "EUR"}, "quality_level": "high"
+        })
+    }
+
+    #[test]
+    fn country_sets_the_norms_layer_and_no_longer_counts_as_dropped() {
+        let m = map_brief(&brief()).unwrap();
+        let norms = m.spec["norms"].as_object().expect("norms from the pack of the country");
+        assert!(!norms.is_empty());
+        let un: Vec<&str> = m.unsupported.iter().filter_map(|u| u["pointer"].as_str()).collect();
+        assert!(!un.contains(&"/country") && !un.contains(&"/budget/amount"), "{un:?}");
+        // the quality level has no rule to change and is still named
+        assert!(un.contains(&"/quality_level"), "{un:?}");
+        assert!(m.mapped.contains(&"/country".to_string()));
+    }
+
+    #[test]
+    fn a_pack_named_in_the_brief_wins_and_an_unknown_one_falls_back_with_a_note() {
+        let mut b = brief();
+        b["norm_pack"] = json!("zz-nowhere");
+        let m = map_brief(&b).unwrap();
+        assert!(m.derived.iter().any(|d| d["pointer"] == "/norm_pack" && d["what"].as_str().unwrap().contains("nearest")), "{:?}", m.derived);
+        assert!(m.spec["norms"].is_object());
+    }
+
+    #[test]
+    fn the_budget_is_judged_by_the_rates_the_model_holds() {
+        use ddc_model::{LayerSpec, MaterialRate, Model, WallSpec};
+        let mut m = Model::open(":memory:").unwrap();
+        let lv = m.add_level("EG", 0.0).unwrap();
+        let t = m.add_wall_type("w", &[LayerSpec { material: "brick".into(), thickness: 0.2 }]).unwrap();
+        let w = WallSpec { a: (0.0, 0.0), b: (5.0, 0.0), level: lv, base_offset: 0.0, height: 3.0, wall_type: t, offset0: None };
+        m.add_wall(&w).unwrap();
+        // no rates: nothing is priced and the verdict says it does not know
+        let v = budget_verdict(&brief(), &mut m).unwrap();
+        assert_eq!(v["within"], Value::Null);
+        assert_eq!(v["unpriced_materials"], json!(["brick"]));
+        m.set_material_rate("brick", Some(&MaterialRate { value: 100.0, unit: "m3".into() })).unwrap();
+        let v = budget_verdict(&brief(), &mut m).unwrap();
+        assert_eq!(v["within"], json!(true), "3 m3 at 100 against 1000: {v}");
+        m.set_material_rate("brick", Some(&MaterialRate { value: 1000.0, unit: "m3".into() })).unwrap();
+        assert_eq!(budget_verdict(&brief(), &mut m).unwrap()["within"], json!(false));
+        assert!(budget_verdict(&json!({"schema": "ddc-brief/1"}), &mut m).is_none());
+    }
 
     // the browser build has no `link` feature: the schema gate must hold without it
     #[test]

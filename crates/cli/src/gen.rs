@@ -101,6 +101,6 @@ fn load_ext(p: &Path) -> String {
 fn report_json(r: &ddc_app::link::gen::Report) -> Value {
     json!({
         "spec": r.spec, "mapped": r.mapped, "unsupported": r.unsupported, "derived": r.derived,
-        "project": r.summary, "counts": r.counts, "foundation": r.foundation, "mep": r.mep,
+        "project": r.summary, "counts": r.counts, "foundation": r.foundation, "mep": r.mep, "budget": r.budget,
     })
 }
