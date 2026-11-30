@@ -960,6 +960,12 @@ fn enter(ed: &mut Editor, a: &mut Active) {
     }
 }
 
+/// Space has its own meaning in this tool's chain (flip a beam or stair, mark a roof edge), so
+/// it must reach the tool instead of finishing the chain.
+pub fn space_is_own(a: &Active) -> bool {
+    matches!(a.kind, Kind::Beam | Kind::Stair | Kind::Roof)
+}
+
 fn space(a: &mut Active) {
     match a.kind {
         Kind::Beam | Kind::Stair => a.flip = !a.flip,

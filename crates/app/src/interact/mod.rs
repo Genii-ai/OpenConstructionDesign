@@ -246,8 +246,13 @@ impl Interaction {
         // view's context menu and never reaches the tools
         let i = match i {
             Input::Click(_, Btn::Right) if !ed.chain().is_empty() => Input::Key(Key::Enter, Mods::NONE),
-            // Space with nothing typed ends the chain too; typed lengths keep their spaces
-            Input::Char(' ') if !ed.chain().is_empty() && ed.wall_draft().input.is_empty() => {
+            // Space with nothing typed ends the chain too; typed lengths keep their spaces, and a
+            // tool that flips or marks edges with Space keeps it
+            Input::Char(' ')
+                if !ed.chain().is_empty()
+                    && ed.wall_draft().input.is_empty()
+                    && !ed.model_tool().is_some_and(crate::tools::space_is_own) =>
+            {
                 Input::Key(Key::Enter, Mods::NONE)
             }
             i => i,
