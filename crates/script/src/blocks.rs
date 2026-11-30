@@ -815,6 +815,7 @@ pub(crate) fn ngon(c: V3, r: f64, n: usize, a0: f64) -> Vec<V3> {
 pub(crate) fn install(lua: &Lua) -> LResult<()> {
     let g = lua.globals();
     crate::bim::install(lua, &g)?;
+    crate::steel_nodes::install(lua, &g)?;
     crate::blocks_build::install(lua, &g)?;
     crate::blocks_surf::install(lua, &g)?;
     crate::geo_curve::install(lua, &g)?;

@@ -39,6 +39,8 @@ mod span_blocks;
 mod span_check;
 #[cfg(feature = "lua")]
 mod stdlib;
+#[cfg(feature = "lua")]
+mod steel_nodes;
 mod units;
 #[cfg(feature = "lua")]
 mod values;
