@@ -274,6 +274,7 @@
  "ai.tool.quantities": "Считаю объёмы",
  "ai.tool.query_elements": "Ищу элементы",
  "ai.tool.render_3d": "Рисую 3D-изображение",
+ "ai.tool.render_sheet": "Рисую изображение листа",
  "ai.tool.render_plan": "Рисую изображение плана",
  "ai.tool.replace_type": "Готовлю замену типа",
  "ai.tool.run_checks": "Запускаю проверки",

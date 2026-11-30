@@ -500,6 +500,17 @@ fn dup_op(ed: &mut Editor, ru: bool, src: i64, with_views: bool) -> Result<i64, 
     Ok(out.load(std::sync::atomic::Ordering::SeqCst))
 }
 
+/// Paper of sheet `id` in mm, for an offscreen picture of it.
+pub(crate) fn paper_mm(ed: &Editor, id: i64) -> (f64, f64) {
+    paper_of(ed, id)
+}
+
+/// Closes the sheet canvas and forgets its camera, after an offscreen picture.
+pub(crate) fn release() {
+    with(|s| s.cam = None);
+    deactivate();
+}
+
 fn paper_of(ed: &Editor, id: i64) -> (f64, f64) {
     ed.model
         .sheet(id)

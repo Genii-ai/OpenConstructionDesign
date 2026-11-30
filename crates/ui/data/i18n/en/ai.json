@@ -274,6 +274,7 @@
  "ai.tool.quantities": "Computing quantities",
  "ai.tool.query_elements": "Finding elements",
  "ai.tool.render_3d": "Rendering a 3D image",
+ "ai.tool.render_sheet": "Rendering a drawing sheet",
  "ai.tool.render_plan": "Rendering a plan image",
  "ai.tool.replace_type": "Preparing a type replacement",
  "ai.tool.run_checks": "Running checks",

@@ -997,6 +997,94 @@
     },
     {
       "destructive": false,
+      "id": "render_sheet",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "max_px": {
+            "description": "Longest side in pixels, 16 to 1280; default 1100",
+            "maximum": 1280,
+            "minimum": 16,
+            "type": "integer"
+          },
+          "sheet": {
+            "description": "Sheet id, number such as A-101, or name; default the only sheet",
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "kind": "query",
+      "read_only": true,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Offscreen image of one drawing sheet as it prints (not the screen): paper, title block, views and schedules. Look at every sheet of a drawing set with it and fix what is cut, overlapping, empty or unreadable.",
+      "surface": "all",
+      "text": "api.cmd.render_sheet",
+      "version": 1
+    },
+    {
+      "destructive": false,
       "id": "get_element",
       "input": {
         "additionalProperties": false,
@@ -14234,7 +14322,7 @@
           }
         ]
       },
-      "summary": "Plan: a printable drawing set of the whole model on numbered sheets: floor plans with axes, dimension chains and room, door and window tags (alike floors share one typical floor plan); two sections; four elevations; room, door and window schedules split over sheets; title blocks filled from the project information; the sheet list on the first sheet. Running it again updates the same sheets.",
+      "summary": "Plan: a printable drawing set of the whole model on numbered sheets: floor plans with axes, dimension chains and room, door and window tags (alike floors share one typical floor plan); two sections; four elevations; room, door and window schedules split over sheets; title blocks filled from the project information; the sheet list on the first sheet. Running it again updates the same sheets. After Apply, open each sheet with render_sheet and fix what is cut, overlapping or empty.",
       "surface": "all",
       "text": "api.cmd.create_drawing_set",
       "version": 2

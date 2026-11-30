@@ -54,6 +54,7 @@ pub const HANDLERS: &[(&str, Handler)] = &[
     (catalog::VIEW_SNAPSHOT, view_snapshot),
     (catalog::RENDER_PLAN, render_plan),
     (catalog::RENDER_3D, render_3d),
+    (catalog::RENDER_SHEET, render_sheet),
     ("get_element", get_element),
     ("quantities", quantities),
     ("schedule", schedule),
@@ -556,6 +557,33 @@ fn render_plan(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, String> {
     o.put("region_m", &json!(r.region.map(|x| (x * 100.0).round() / 100.0)));
     o.put("legend_scope", &json!("walls crossing the region"));
     o.put("legend", &rq::legend_json(&r.out.legend, r.out.cut));
+    Ok(Done {
+        reply: o.finish(),
+        images,
+    })
+}
+
+fn render_sheet(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, String> {
+    use super::{render_off, render_req as rq, verify_view as vv};
+    let acc = vv::access(c)?;
+    let sheets: Vec<(i64, String, String)> = c
+        .ed
+        .model
+        .sheets()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|(id, d)| (id, d.number, d.name))
+        .collect();
+    let req = rq::parse_sheet(a, &sheets)?;
+    let img = render_off::sheet(&c.ed, c.view.units, &req)?;
+    let (images, facts) = vv::deliver(acc, img.clone())?;
+    audit_render(c, "render_sheet", images.first().unwrap_or(&img), images.is_empty());
+    let named = sheets.iter().find(|s| s.0 == req.sheet);
+    let mut o = out(c);
+    o.put("view", &facts);
+    o.put("sheet", &json!(named.map(|s| format!("{} {}", s.1, s.2))));
+    o.put("width", &json!(img.width));
+    o.put("height", &json!(img.height));
     Ok(Done {
         reply: o.finish(),
         images,

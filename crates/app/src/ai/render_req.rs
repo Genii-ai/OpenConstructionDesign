@@ -224,6 +224,56 @@ fn preset(name: &str) -> Option<(f64, f64, bool)> {
     })
 }
 
+/// A `render_sheet` request.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SheetReq {
+    pub sheet: i64,
+    pub max_px: u32,
+}
+
+/// The sheet named by id, number or name (case and edge spaces do not matter); with no
+/// argument the only sheet. `sheets` is (id, number, name).
+pub fn parse_sheet(a: &J, sheets: &[(i64, String, String)]) -> Result<SheetReq, String> {
+    let known = || {
+        sheets.iter().map(|s| format!("{}:{} {}", s.0, s.1, s.2)).collect::<Vec<_>>().join(", ")
+    };
+    let sheet = match &a["sheet"] {
+        J::Null => match sheets {
+            [one] => one.0,
+            [] => return Err("the project has no sheets: create a drawing set first".into()),
+            _ => return Err(format!("name the sheet; sheets: {}", known())),
+        },
+        v => {
+            let want = v.as_str().map(|s| s.trim().to_lowercase());
+            sheets
+                .iter()
+                .find(|s| {
+                    v.as_i64() == Some(s.0)
+                        || want.as_deref().is_some_and(|w| s.1.trim().to_lowercase() == w || s.2.trim().to_lowercase() == w)
+                })
+                .map(|s| s.0)
+                .ok_or_else(|| format!("unknown sheet {v}; sheets: {}", known()))?
+        }
+    };
+    let max_px = match &a["max_px"] {
+        J::Null => 1100,
+        v => match v.as_u64() {
+            Some(n) if (16..=MAX_SIDE as u64).contains(&n) => n as u32,
+            _ => return Err(format!("max_px must be an integer from 16 to {MAX_SIDE}")),
+        },
+    };
+    Ok(SheetReq { sheet, max_px })
+}
+
+/// Frame of a sheet of `paper` (w, h) mm whose long side is `max_px`.
+pub fn sheet_size(paper: (f64, f64), max_px: u32) -> (u32, u32) {
+    let long = max_px.clamp(16, MAX_SIDE) as f64;
+    let k = long / paper.0.max(paper.1).max(1.0);
+    let (w, h) = ((paper.0 * k).round().max(16.0), (paper.1 * k).round().max(16.0));
+    let over = ((w * h) / MAX_PIXELS as f64).sqrt().max(1.0);
+    ((w / over) as u32, (h / over) as u32)
+}
+
 /// 4:3 frame whose long side is `max_px`.
 pub fn size_3d(max_px: u32) -> (u32, u32) {
     let w = max_px.clamp(16, MAX_SIDE);
@@ -343,6 +393,26 @@ mod tests {
         let s = plan_size(20.0, 20.0, 100.0);
         assert!(s.w as u64 * s.h as u64 <= MAX_PIXELS);
         assert!(s.capped);
+    }
+
+    #[test]
+    fn a_sheet_is_found_by_id_number_or_name_and_sized_by_its_paper() {
+        let sheets = vec![
+            (3, "A-101".to_string(), "Ground floor".to_string()),
+            (5, "A-102".to_string(), "Sections".to_string()),
+        ];
+        let id = |v: J| parse_sheet(&json!({"sheet": v}), &sheets).map(|r| r.sheet);
+        assert_eq!((id(json!("a-101")), id(json!(" Sections ")), id(json!(3))), (Ok(3), Ok(5), Ok(3)));
+        let e = id(json!("B-1")).unwrap_err();
+        assert!(e.contains("A-101") && e.contains("A-102"), "{e}");
+        assert!(parse_sheet(&json!({}), &sheets).is_err());
+        assert_eq!(parse_sheet(&json!({}), &sheets[..1]).map(|r| r.sheet), Ok(3));
+        assert!(parse_sheet(&json!({"max_px": 5000}), &sheets[..1]).is_err());
+        let (w, h) = sheet_size((420.0, 297.0), 1100);
+        assert_eq!(w, 1100);
+        assert!((h as f64 - 778.0).abs() <= 1.0, "{h}");
+        let (w, h) = sheet_size((841.0, 1189.0), 1280);
+        assert!(h <= MAX_SIDE && w as u64 * h as u64 <= MAX_PIXELS);
     }
 
     #[test]

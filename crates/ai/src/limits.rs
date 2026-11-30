@@ -364,9 +364,9 @@ limits! {
     REFERENCE_BYTES = "reference_bytes", 20 * 1024 * 1024, Bytes, G, "a reference file is read into memory",
         tools: ["get_reference"], doc: "reads files up to {n} bytes", src: ["app/src/ai/reference.rs::MAX_BYTES"];
     RENDER_SIDE = "render_side", 1280, Pixels, G, "a picture costs tokens by its size",
-        tools: ["render_plan", "render_3d"], doc: "at most {n} px a side", src: ["app/src/ai/render_req.rs::MAX_SIDE"];
+        tools: ["render_plan", "render_3d", "render_sheet"], doc: "at most {n} px a side", src: ["app/src/ai/render_req.rs::MAX_SIDE"];
     RENDER_PIXELS = "render_pixels", 1_000_000, Pixels, G, "a picture costs tokens by its size",
-        tools: ["render_plan", "render_3d"], doc: "at most {n} pixels", src: ["app/src/ai/render_req.rs::MAX_PIXELS"];
+        tools: ["render_plan", "render_3d", "render_sheet"], doc: "at most {n} pixels", src: ["app/src/ai/render_req.rs::MAX_PIXELS"];
     RENDER_SCALE = "render_scale", 2000, Count, G, "a drawing scale beyond 1:{n} shows nothing",
         tools: ["render_plan"], doc: "scale at most 1:{n}", src: ["app/src/ai/render_req.rs::MAX_SCALE"];
     RENDER_LEGEND = "render_legend", 60, Count, G, "a legend stays readable",

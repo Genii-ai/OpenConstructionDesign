@@ -419,6 +419,20 @@ pub fn plan(src: &Editor, units: Units, req: &PlanReq) -> Result<PlanOut, String
     })
 }
 
+/// One drawing sheet as the sheet canvas paints it, fitted to its paper's shape.
+pub fn sheet(src: &Editor, units: Units, req: &rq::SheetReq) -> Result<ImageData, String> {
+    let rs = gpu()?;
+    let ed = copy_of(src, units)?;
+    let size = rq::sheet_size(crate::sheet_view::paper_mm(&ed, req.sheet), req.max_px);
+    let mut app = app_for(ed, &rs);
+    app.view3d = false;
+    crate::sheet_view::open(req.sheet);
+    let shot = capture(&rs, &mut app, size, |_, _, _, _| {});
+    crate::sheet_view::release();
+    let (rgba, dim) = shot?;
+    image(&rgba, dim)
+}
+
 pub fn view3d(src: &Editor, units: Units, req: &Render3d) -> Result<View3dOut, String> {
     let rs = gpu()?;
     let ed = copy_of(src, units)?;

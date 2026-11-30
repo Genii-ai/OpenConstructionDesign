@@ -82,6 +82,7 @@ pub struct ToolSpec {
 pub const VIEW_SNAPSHOT: &str = "view_snapshot";
 pub const RENDER_PLAN: &str = "render_plan";
 pub const RENDER_3D: &str = "render_3d";
+pub const RENDER_SHEET: &str = "render_sheet";
 pub const MAX_CREATE_ITEMS: usize = crate::limits::CREATE_ITEMS.us();
 /// Category words `create_elements` takes; the app answers every one of them.
 pub const CREATE_CATS: [&str; 20] = [
@@ -194,6 +195,13 @@ fn render_3d() -> Schema {
         ])))),
         ("camera", opt(camera)),
         ("max_px", opt(int_range(16, 1280))),
+    ])
+}
+
+fn render_sheet() -> Schema {
+    obj(vec![
+        ("sheet", opt(desc("Sheet id, number such as A-101, or name; default the only sheet", one_of(vec![int(), str_()])))),
+        ("max_px", opt(desc("Longest side in pixels, 16 to 1280; default 1100", int_range(16, 1280)))),
     ])
 }
 
@@ -1947,6 +1955,7 @@ static CATALOG: &[ToolSpec] = &[
     read(VIEW_SNAPSHOT, "Image of the screen as shown, or of a named pose (level plan, section, compass side, isometric, room interior, exploded levels) taken offscreen, with its world-to-pixel matrix, optional highlighted elements and labelled pixel places.", view_snapshot).at_version(2),
     read(RENDER_PLAN, "Offscreen image of one level's plan (not the screen), with a legend mapping numbered labels to element references and the scale in pixels per metre. Capped in pixels; the reply states the scale actually used.", render_plan),
     read(RENDER_3D, "Offscreen 3D image of a target or the whole model from a chosen camera (not the screen), with a legend mapping numbered labels to element references.", render_3d),
+    read(RENDER_SHEET, "Offscreen image of one drawing sheet as it prints (not the screen): paper, title block, views and schedules. Look at every sheet of a drawing set with it and fix what is cut, overlapping, empty or unreadable.", render_sheet),
     read("get_element", "All fields and parameters of one element.", get_element),
     read("get_card", "One line about one element, at most 400 characters: type, size with units, level, host, room, changes by the AI.", get_element),
     read("model_summary", "The model in a size you choose: levels, categories with counts, rooms, types, bounds. Says what it cut. Same model, same text.", model_summary),
@@ -2060,7 +2069,7 @@ static CATALOG: &[ToolSpec] = &[
          axes, dimension chains and room, door and window tags (alike floors share one typical \
          floor plan); two sections; four elevations; room, door and window schedules split \
          over sheets; title blocks filled from the project information; the sheet list on the \
-         first sheet. Running it again updates the same sheets.",
+         first sheet. Running it again updates the same sheets. After Apply, open each sheet with render_sheet and fix what is cut, overlapping or empty.",
         create_drawing_set,
     )
     .at_version(2),
@@ -2225,7 +2234,7 @@ fn mode_ceiling(mode: Mode) -> Tier {
 
 /// The one permission rule: used for both hiding a tool and rejecting a call to it.
 pub fn allowed_at(s: &ToolSpec, ceiling: Tier, images: bool) -> bool {
-    let seen = [VIEW_SNAPSHOT, RENDER_PLAN, RENDER_3D, GET_REFERENCE];
+    let seen = [VIEW_SNAPSHOT, RENDER_PLAN, RENDER_3D, RENDER_SHEET, GET_REFERENCE];
     if seen.contains(&s.name) && !images {
         return false;
     }
@@ -2431,6 +2440,7 @@ mod tests {
     #[test]
     fn contract_tools_are_all_present_with_their_access() {
         let reads = [
+            "render_sheet",
             "mark_checkpoint",
             "panel_schedule",
             "get_context",
@@ -2592,7 +2602,7 @@ mod tests {
 
     #[test]
     fn render_refuses_without_images_profile() {
-        for n in [RENDER_PLAN, RENDER_3D] {
+        for n in [RENDER_PLAN, RENDER_3D, RENDER_SHEET] {
             for mode in [Mode::ReadOnly, Mode::Propose] {
                 assert!(!names(mode, false).contains(n), "{n}");
                 assert!(!allowed(spec(n), mode, false), "{n}");
@@ -2940,8 +2950,8 @@ mod tests {
         let reads = catalog().iter().filter(|s| s.access == Access::Read).count();
         let names: HashSet<_> = catalog().iter().map(|s| s.name).collect();
         assert_eq!(names.len(), catalog().len(), "duplicate tool name");
-        assert_eq!((reads, catalog().len() - reads), (56, 64));
-        assert_eq!(catalog().len(), 120);
+        assert_eq!((reads, catalog().len() - reads), (57, 64));
+        assert_eq!(catalog().len(), 121);
     }
 
     #[test]

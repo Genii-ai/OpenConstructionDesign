@@ -10,6 +10,7 @@
   "api.cmd.view_snapshot": "Image of the current view",
   "api.cmd.render_plan": "Offscreen plan image of one level",
   "api.cmd.render_3d": "Offscreen 3D image of a target",
+  "api.cmd.render_sheet": "Offscreen image of a drawing sheet",
   "api.cmd.get_element": "All fields and parameters of one element",
   "api.cmd.get_card": "One-line card of one element",
   "api.cmd.model_summary": "Model summary of a chosen size",
