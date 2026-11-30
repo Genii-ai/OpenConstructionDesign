@@ -406,9 +406,11 @@ pub fn compile(
     let mut targets = Vec::with_capacity(keys.len());
     let mut rows = vec![];
     let make = matches!(a, ModifyAct::MakeFamily { .. });
+    let pin = matches!(a, ModifyAct::Pin(_));
     for k in &keys {
-        if make {
-            // masses and solids have no modify target; the capture reads the rows
+        // masses and solids have no modify target (the capture reads the rows); a pin needs no
+        // move target either: every kind the model can pin is lockable, levels included
+        if make || (pin && target_of(k).is_none() && cx.ed.model.can_pin(k.table())) {
             rows.push((k.table(), k.id));
             cx.declared.insert((k.table().to_string(), k.id));
             continue;
