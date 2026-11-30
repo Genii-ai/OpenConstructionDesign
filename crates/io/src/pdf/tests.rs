@@ -159,6 +159,33 @@ fn unicode_text_roundtrips_via_tounicode() {
 }
 
 #[test]
+fn mixed_scripts_survive_pdf_text_extraction() {
+    // Latin with diacritics, Cyrillic, Greek, a decomposed accent, symbols; one string and several items
+    let texts = [
+        "\u{141}\u{f3}d\u{17a} caf\u{e9} \u{c7}atalh\u{f6}y\u{fc}k \u{15e}i\u{15f}li",
+        "\u{41f}\u{440}\u{438}\u{432}\u{435}\u{442} \u{41f}\u{43b}\u{430}\u{43d} \u{2116}7 A-101",
+        "\u{395}\u{3bb}\u{3bb}\u{3ac}\u{3b4}\u{3b1} \u{3a9} \u{b1}0.000 \u{2300}12 e\u{301}",
+    ];
+    for text in texts {
+        let pdf = export_pdf(&[text_sheet(text)]).unwrap();
+        let st = streams(&pdf);
+        let utf = |d: &Vec<u8>| String::from_utf8_lossy(d).into_owned();
+        let cmap = st.iter().map(utf).find(|s| s.contains("beginbfchar")).unwrap();
+        let content = st.iter().map(utf).find(|s| s.contains(" Tj")).unwrap();
+        let mut map = std::collections::HashMap::new();
+        for l in cmap.lines() {
+            if let Some((a, b)) = l.strip_prefix('<').and_then(|l| l.split_once("> <")) {
+                map.insert(hex16(a)[0], String::from_utf16(&hex16(b.trim_end_matches('>'))).unwrap());
+            }
+        }
+        let hexs = content.split_once("Tm <").unwrap().1.split_once("> Tj").unwrap().0;
+        let got: String = hex16(hexs).iter().map(|c| map.get(c).map_or("\u{fffd}", |s| s.as_str())).collect();
+        assert_eq!(got, text);
+        assert!(!hex16(hexs).contains(&0), "a character without a glyph: {text}");
+    }
+}
+
+#[test]
 fn compression_shrinks_10k_sheet_3x() {
     let sh = a1(10_000);
     let packed = export_pdf(&[sh.clone()]).unwrap().len();

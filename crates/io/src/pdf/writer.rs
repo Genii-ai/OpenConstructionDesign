@@ -413,7 +413,7 @@ pub fn export_pdf(sheets: &[Sheet]) -> Result<Vec<u8>, super::PdfError> {
         .is_some_and(|face| {
             used_chars(sheets)
                 .iter()
-                .any(|&c| face.glyph_index(c).is_none() && !c.is_whitespace() && !c.is_control())
+                .any(|&c| super::font::glyph_or_alike(&face, c).is_none() && !c.is_whitespace() && !c.is_control())
         });
     let fb = if need {
         cjk_fallback_fonts()
@@ -450,7 +450,7 @@ pub fn export_pdf_with_fonts(
             let face = ttf_parser::Face::parse(f, 0).ok()?;
             used.iter()
                 .copied()
-                .filter(|&c| face.glyph_index(c).is_none())
+                .filter(|&c| super::font::glyph_or_alike(&face, c).is_none())
                 .collect()
         };
         let mut fallbacks = Vec::new();
@@ -460,7 +460,7 @@ pub fn export_pdf_with_fonts(
             };
             let (mine, rest): (Vec<char>, Vec<char>) = remaining
                 .iter()
-                .partition(|&&c| face.glyph_index(c).is_some());
+                .partition(|&&c| super::font::glyph_or_alike(&face, c).is_some());
             remaining = rest;
             if !mine.is_empty() {
                 fallbacks.extend(FontSubset::build(fb, mine));

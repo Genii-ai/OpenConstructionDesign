@@ -11,17 +11,17 @@ use serde_json::Value;
 
 use super::{arc_pts, fmt_num, format_length, num, paper_mm, LengthUnits, Pen, Weights, DIMS};
 
-/// (units per em, code point widths 0..=0xFFFF; 0 — no glyph).
-fn metrics() -> &'static (f64, Vec<u16>) {
-    static M: OnceLock<(f64, Vec<u16>)> = OnceLock::new();
+/// (units per em, code point advances 0..=0xFFFF; `None` — no glyph, `Some(0)` — a zero-width glyph such as a combining mark).
+fn metrics() -> &'static (f64, Vec<Option<u16>>) {
+    static M: OnceLock<(f64, Vec<Option<u16>>)> = OnceLock::new();
     M.get_or_init(|| {
         let Ok(face) = ttf_parser::Face::parse(crate::pdf::EMBEDDED_FONT, 0) else {
             return (1000.0, vec![]);
         };
-        let mut w = vec![0u16; 0x10000];
+        let mut w = vec![None; 0x10000];
         for (c, slot) in w.iter_mut().enumerate() {
-            if let Some(g) = char::from_u32(c as u32).and_then(|ch| face.glyph_index(ch)) {
-                *slot = face.glyph_hor_advance(g).unwrap_or(0);
+            if let Some(g) = char::from_u32(c as u32).and_then(|ch| crate::pdf::glyph_or_alike(&face, ch)) {
+                *slot = Some(face.glyph_hor_advance(g).unwrap_or(0));
             }
         }
         (face.units_per_em().max(1) as f64, w)
@@ -34,10 +34,10 @@ pub fn text_width(s: &str, h: f64) -> f64 {
     let (upem, w) = metrics();
     let em: f64 = s
         .chars()
-        .map(|c| match w.get(c as usize).copied().unwrap_or(0) {
-            0 if c as u32 >= 0x2E80 => 1.0,
-            0 => 0.55,
-            a => a as f64 / upem,
+        .map(|c| match w.get(c as usize).copied().flatten() {
+            None if c as u32 >= 0x2E80 => 1.0,
+            None => 0.55,
+            Some(a) => a as f64 / upem,
         })
         .sum();
     em * h
@@ -533,6 +533,18 @@ mod tests {
         // CJK without a glyph in the primary font: 1 em
         assert!(near(text_width("\u{4E2D}", 2.0), 2.0));
         assert_eq!(text_width("", 3.0), 0.0);
+    }
+
+    #[test]
+    fn combining_marks_add_no_width() {
+        // a base letter plus a combining accent is as wide as the base letter alone
+        for (base, composed) in [("e", "e\u{301}"), ("l", "l\u{328}"), ("c", "c\u{327}")] {
+            assert_eq!(text_width(composed, 4.0), text_width(base, 4.0), "{composed:?}");
+        }
+        // the diameter sign is measured as the glyph it is drawn with
+        assert_eq!(text_width("\u{2300}", 4.0), text_width("\u{D8}", 4.0));
+        // zero-width spaces take no room either
+        assert_eq!(text_width("a\u{200B}b", 4.0), text_width("ab", 4.0));
     }
 
     #[test]

@@ -6,6 +6,15 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use subsetter::GlyphRemapper;
 
+/// The glyph for `c`; a drawing symbol the font lacks borrows its closest look-alike
+/// (diameter and empty-set signs are drawn as the slashed O) instead of showing a missing-glyph box.
+pub(crate) fn glyph_or_alike(face: &ttf_parser::Face, c: char) -> Option<ttf_parser::GlyphId> {
+    face.glyph_index(c).or_else(|| match c {
+        '\u{2300}' | '\u{2205}' => face.glyph_index('\u{D8}'),
+        _ => None,
+    })
+}
+
 pub struct FontSubset {
     /// TrueType with only the used glyphs; CID = new GID.
     pub data: Vec<u8>,
@@ -63,7 +72,7 @@ impl FontSubset {
             if self.char_cid.contains_key(&c) {
                 continue;
             }
-            let g = face.glyph_index(c).map_or(0, |g| g.0);
+            let g = glyph_or_alike(&face, c).map_or(0, |g| g.0);
             let cid = remap.remap(g);
             self.char_cid.insert(c, cid);
             if let Err(i) = self.widths.binary_search_by_key(&cid, |w| w.0) {

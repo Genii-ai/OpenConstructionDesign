@@ -204,6 +204,8 @@ const RESERVED: [&str; 22] = [
 ];
 
 const MAX_NAME: usize = 120;
+/// Most filesystems cap a name at 255 bytes, not characters: CJK takes 3 bytes a character.
+const MAX_NAME_BYTES: usize = 180;
 
 /// File name from a template: `{number}`, `{name}`; characters forbidden in names → "_",
 /// a Windows device name (CON, NUL, COM1…) gets a "_" prefix; a long name is shortened.
@@ -220,7 +222,16 @@ pub fn file_name(pattern: &str, number: &str, name: &str, ext: &str) -> String {
         })
         .collect();
     // leaves room for the extension and the temporary name used when writing: the filesystem limit is 255 characters
-    let clean: String = clean.trim().chars().take(MAX_NAME).collect();
+    let mut bytes = 0;
+    let clean: String = clean
+        .trim()
+        .chars()
+        .take(MAX_NAME)
+        .take_while(|c| {
+            bytes += c.len_utf8();
+            bytes <= MAX_NAME_BYTES
+        })
+        .collect();
     let clean = clean.trim().trim_end_matches('.').trim();
     let base = if clean.is_empty() { "sheet" } else { clean };
     let stem = base.split('.').next().unwrap_or("").trim_end();
@@ -1336,6 +1347,10 @@ mod tests {
         let long = file_name("{name}", "", &ru("zhe_lc").repeat(1000), "pdf");
         assert!(long.chars().count() <= MAX_NAME + 4, "{long}");
         assert!(long.ends_with(".pdf"));
+        // a name of 3-byte characters stays under the 255-byte limit together with its temporary name
+        let cjk = file_name("{name}", "", &"\u{5E73}\u{9762}\u{56FE}".repeat(100), "pdf");
+        assert!(cjk.len() + ".4294967295.tmp".len() + 1 <= 255, "{}", cjk.len());
+        assert!(cjk.starts_with("\u{5E73}\u{9762}\u{56FE}") && cjk.ends_with(".pdf"));
         let mut used = std::collections::HashSet::new();
         let a = file_name("{number}", "A/1", "", "pdf");
         let b = file_name("{number}", "A_1", "", "pdf");

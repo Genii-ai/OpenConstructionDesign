@@ -684,6 +684,22 @@ mod tests {
     }
 
     #[test]
+    fn non_ascii_folder_and_file_names_are_written_and_replaced() {
+        // Cyrillic, CJK and a diacritic in both the folder and the file name
+        let dir = temp("\u{43f}\u{43b}\u{430}\u{43d}_\u{5E73}\u{9762}\u{56FE}_caf\u{e9}");
+        let f = dir.join("\u{41f}\u{43b}\u{430}\u{43d} \u{65E5}\u{672C}\u{8A9E} \u{141}\u{f3}d\u{17a}.pdf");
+        write_atomic(&f, b"one").unwrap();
+        write_atomic(&f, b"two").unwrap();
+        assert_eq!(std::fs::read(&f).unwrap(), b"two");
+        let kept = write_or_beside(&f, b"three").unwrap();
+        assert!(kept.is_none(), "{kept:?}");
+        assert_eq!(std::fs::read(&f).unwrap(), b"three");
+        assert!(f.exists() && std::fs::read_dir(&dir).unwrap().count() == 1);
+        only_temp_free(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn atomic_write_keeps_the_old_file_on_failure() {
         let dir = temp("atomic");
         let f = dir.join("x.pdf");

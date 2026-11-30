@@ -845,6 +845,25 @@ mod tests {
     }
 
     #[test]
+    fn wrap_never_leaves_an_accent_or_a_cjk_character_behind() {
+        // accents (combining marks) stay with their letter: no line starts with one
+        let word = "e\u{301}".repeat(60);
+        for k in 0..40 {
+            let w = 10.0 + 0.37 * k as f64;
+            let lines = wrap(&word, 2.5, w);
+            assert!(lines.len() > 1);
+            assert!(lines.iter().all(|l| !l.starts_with('\u{301}')), "{w}: {lines:?}");
+            assert_eq!(lines.concat(), word);
+        }
+        // CJK without spaces breaks between characters and every line fits
+        let cjk = "\u{5E73}\u{9762}\u{56FE}\u{65E5}\u{672C}\u{8A9E}".repeat(30);
+        let lines = wrap(&cjk, 2.5, 20.0);
+        assert!(lines.len() > 1);
+        assert!(lines.iter().all(|l| text_w(l, 2.5) <= 20.0), "{lines:?}");
+        assert_eq!(lines.concat(), cjk);
+    }
+
+    #[test]
     fn table_is_narrowed_to_the_width_left_on_the_sheet() {
         let t = Table {
             title: String::new(),
