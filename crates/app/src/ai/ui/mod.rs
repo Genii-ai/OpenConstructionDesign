@@ -2462,7 +2462,7 @@ mod tests {
             st.log.push(Entry::User(format!("q{i}")));
             st.log.push(Entry::Assistant(format!("a{i}")));
         }
-        st.log.push(Entry::Note("ai.plan.applied"));
+        st.log.push(Entry::Note("ai.plan.rejected"));
         let mut step = steps::Step::start("t", 10);
         step.finish(true, None, 20);
         st.log.push(Entry::Tool(step));
