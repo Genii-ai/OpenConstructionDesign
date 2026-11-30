@@ -1,0 +1,8 @@
+# Timing measurements that are noisy on CI runners: they run and are reported, but do not make the
+# build red. An entry that passes is fine. Only a test that measures time may be listed, and each
+# block of entries has a comment with the reason and the date of the decision.
+# One test per line: <crate> <full test name as the test run prints it>. See tools/known_tests.py.
+
+# 2026-11-30: software rendering on CI runners measures 1.75 to 2.55 against a budget of 2.5 with
+# unchanged code.
+ddc-render headless::tests::frame_with_timeline_costs_at_most_a_tenth_more

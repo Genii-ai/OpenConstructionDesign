@@ -1,0 +1,6 @@
+# Tests of unfinished features: they run and are reported, but do not make the build red.
+# Rule: a test may be listed here only when it has never passed in any release, proved by running
+# old tags. The list only shrinks: an entry that passes makes the build red until it is removed,
+# and it is removed in the same commit that makes the test pass.
+# One test per line: <crate> <full test name as the test run prints it>. Each block of entries has
+# a comment with the reason and the date of the decision. See tools/known_tests.py.
