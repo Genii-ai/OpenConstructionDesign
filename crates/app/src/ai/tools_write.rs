@@ -1005,7 +1005,7 @@ fn run_generator(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
         if cx.cancel.is_cancelled() || c.stop.is_cancelled() {
             return Err(CmdError::wire(ErrorCode::Cancelled, "cancelled"));
         }
-        let started = std::time::Instant::now();
+        let started = web_time::Instant::now();
         let built_now = g.build(&params, seed);
         let build_ms = started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
         match built_now {

@@ -348,7 +348,7 @@ mod tests {
         let (release, gate) = mpsc::channel::<()>();
         let (got, seen) = mpsc::channel::<(std::thread::ThreadId, Option<PathBuf>)>();
         let ui = std::thread::current().id();
-        let t0 = std::time::Instant::now();
+        let t0 = web_time::Instant::now();
         later(
             &mut app,
             false,
@@ -369,7 +369,7 @@ mod tests {
         // a second request is dropped while one dialog is up
         later(&mut app, false, None, || Some(PathBuf::new()), |_, _| panic!("second dialog"));
         release.send(()).unwrap();
-        let t = std::time::Instant::now();
+        let t = web_time::Instant::now();
         let (on, answer) = loop {
             frame(&mut app, &ctx);
             if let Ok(v) = seen.try_recv() {
@@ -417,7 +417,7 @@ mod tests {
             assert!(dialog_open(), "{cmd}: no dialog is up");
             frame(&mut app, &ctx);
             release.send(()).unwrap();
-            let t = std::time::Instant::now();
+            let t = web_time::Instant::now();
             while dialog_open() {
                 frame(&mut app, &ctx);
                 assert!(t.elapsed() < std::time::Duration::from_secs(5), "{cmd}: the answer never came");
