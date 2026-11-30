@@ -59,7 +59,7 @@ fn flag(v: &Value) -> Option<bool> {
 }
 
 /// Explicit model value of the flag, if any (a value equal to the computed marker is not).
-pub(super) fn explicit(model: &Model, wall: i64) -> Option<bool> {
+pub fn explicit(model: &Model, wall: i64) -> Option<bool> {
     let p = model.props("wall", wall).ok()?;
     let get = |k: &str| p.iter().find(|x| x.0 == k).and_then(|x| flag(&x.1));
     let v = get(KEY)?;
@@ -79,6 +79,50 @@ pub(super) fn resolve(model: &Model, regions: &[Region], walls: &[WallGeom]) -> 
             (*id, v)
         })
         .collect()
+}
+
+/// The flag of every wall of the model, as the IFC export writes it: an explicit
+/// `Pset_WallCommon.IsExternal` property, else the computed value. Walls without a wall type
+/// are left out.
+pub fn wall_flags(model: &Model) -> Result<BTreeMap<i64, bool>, String> {
+    let e = |x: rusqlite::Error| x.to_string();
+    let sql = model.sql();
+    let levels: Vec<i64> = {
+        let mut st = sql.prepare("SELECT id FROM level ORDER BY id").map_err(e)?;
+        let rows = st.query_map([], |r| r.get(0)).map_err(e)?;
+        rows.collect::<Result<_, _>>().map_err(e)?
+    };
+    let mut out = BTreeMap::new();
+    for lid in levels {
+        let geoms: Vec<WallGeom> = {
+            let mut st = sql
+                .prepare(
+                    "SELECT w.id,w.ax,w.ay,w.bx,w.by,w.bulge,w.offset0,                     (SELECT COALESCE(SUM(thickness),0) FROM wall_type_layer WHERE wtype=w.wtype)                      FROM wall w WHERE w.level=?1 AND w.wtype IN (SELECT id FROM wall_type) ORDER BY w.id",
+                )
+                .map_err(e)?;
+            let rows = st
+                .query_map([lid], |r| {
+                    let total: f64 = r.get(7)?;
+                    let o0: Option<f64> = r.get(6)?;
+                    Ok((
+                        r.get(0)?,
+                        v2(r.get(1)?, r.get(2)?),
+                        v2(r.get(3)?, r.get(4)?),
+                        r.get(5)?,
+                        o0.unwrap_or(-total / 2.0),
+                        total,
+                    ))
+                })
+                .map_err(e)?;
+            rows.collect::<Result<_, _>>().map_err(e)?
+        };
+        if geoms.is_empty() {
+            continue;
+        }
+        let regions = model.wall_regions(lid).unwrap_or_default();
+        out.extend(resolve(model, &regions, &geoms));
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

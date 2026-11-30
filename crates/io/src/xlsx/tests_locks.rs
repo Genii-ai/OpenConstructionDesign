@@ -75,6 +75,7 @@ const CLASSES: &[(&str, &str, Class)] = &[
     (WALLS, "offset0", Edit),
     (WALLS, "bulge", Edit),
     (WALLS, "length", Computed),
+    (WALLS, "is_external", Computed),
     (WALLS, "delete", Edit),
     (OPENINGS, "id", Key),
     (OPENINGS, "wall", Edit),

@@ -2827,6 +2827,7 @@ pub fn import_xlsx_keyed(
     let mut lens: HashMap<i64, f64> = walls.iter().map(|(i, w)| (*i, w.length())).collect();
     seen.clear();
     if let Some(tab) = &tab_walls {
+        let ext_flags = crate::ifc::wall_flags(model).unwrap_or_default();
         let dups = dup::Dups::plan(tab, dec);
         super::import_gate::sheet()?;
         for (gi, (r, cells)) in tab.rows.iter().enumerate() {
@@ -2915,6 +2916,8 @@ pub fn import_xlsx_keyed(
                 .num_opt(rep, "bulge", cur.map(|w| w.bulge), ex)
                 .unwrap_or(0.0);
             row.read_only(rep, "length", cur.map(|w| w.length()));
+            let ext = id.and_then(|i| ext_flags.get(&i)).map(|f| f64::from(u8::from(*f)));
+            row.read_only(rep, "is_external", ext);
             if !row.ok {
                 continue;
             }

@@ -609,11 +609,17 @@ pub fn export_xlsx_hooked(
         11,
     )?;
     let mut walls = scope::keep(walls, &allowed.walls);
+    let external = crate::ifc::wall_flags(model).unwrap_or_default();
     for r in &mut walls {
+        let ext = match r[0] {
+            V::N(id) => external.get(&(id as i64)).map(|f| V::N(f64::from(u8::from(*f)))),
+            _ => None,
+        };
         let g = |k: usize| if let V::N(x) = r[k] { x } else { 0.0 };
         let len =
             ddc_geom::arc::axis_length(ddc_geom::v2(g(3), g(4)), ddc_geom::v2(g(5), g(6)), g(10));
         r.push(V::N(len));
+        r.push(ext.unwrap_or(V::Blank));
         r.push(V::Blank);
     }
     let wx = x(WALLS, &walls)?;

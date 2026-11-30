@@ -223,6 +223,7 @@ pub(crate) const WALLS_COLS: &[Col] = &[
     c("offset0", "offset0 [m]", true),
     c("bulge", "bulge (tan(angle/4), 0 = straight)", true),
     c("length", "length [m] (read-only)", false),
+    c("is_external", "is_external (read-only)", false),
     c("delete", "delete", true),
 ];
 pub(crate) const OPENINGS_COLS: &[Col] = &[

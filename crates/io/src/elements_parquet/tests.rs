@@ -469,8 +469,8 @@ fn properties_go_to_props_with_their_units_and_skip_the_key() {
     let j: serde_json::Value = serde_json::from_str(w.props.as_ref().unwrap()).unwrap();
     assert_eq!(j["Pset_WallCommon.FireRating"], "REI 90");
     assert_eq!(j["U-Value [W/m2K]"], 0.21);
-    // the two properties plus the layer rows of the wall
-    assert!(j.as_object().unwrap().len() == 3 && j.get(LAYERS_PROP).is_some(), "{j}");
+    // the two properties, the exterior flag and the layer rows of the wall
+    assert!(j.as_object().unwrap().len() == 4 && j.get(LAYERS_PROP).is_some() && j.get("Pset_WallCommon.IsExternal").is_some(), "{j}");
 }
 
 #[test]
@@ -531,4 +531,56 @@ fn assistant_values_travel_in_props_as_ddc_provenance() {
     assert_eq!(with.len(), 1, "only the wall with an assistant value: {with:?}");
     assert_eq!(with[0]["DDC_Provenance.AiValuesUnverified"], 1, "{}", with[0]);
     assert_eq!(c.rows.iter().filter(|r| r.element_type == "Wall").count(), 2);
+}
+
+#[test]
+fn walls_carry_the_exterior_flag_computed_or_set_in_the_model() {
+    use rusqlite::types::Value;
+    let mut m = model();
+    let flag = |c: &Collected, i: usize| -> serde_json::Value {
+        let w: Vec<&ElementRow> = c.rows.iter().filter(|r| r.ifc_class == "IfcWall").collect();
+        let j: serde_json::Value = serde_json::from_str(w[i].props.as_ref().unwrap()).unwrap();
+        j["Pset_WallCommon.IsExternal"].clone()
+    };
+    let c = collect(&mut m, &GeoMap::new()).unwrap();
+    // ground level: four outer walls, then the partition
+    for i in 0..4 {
+        assert_eq!(flag(&c, i), true, "wall {i}");
+    }
+    assert_eq!(flag(&c, 4), false);
+    // a value set in the model wins over the computed one
+    let id: i64 = m.sql().query_row("SELECT MIN(id) FROM wall", [], |r| r.get(0)).unwrap();
+    m.set_prop("wall", id, "Pset_WallCommon.IsExternal", Some((Value::Integer(0), ""))).unwrap();
+    let c = collect(&mut m, &GeoMap::new()).unwrap();
+    assert_eq!(flag(&c, 0), false);
+    assert_eq!(flag(&c, 1), true);
+}
+
+#[test]
+fn classification_code_of_a_type_reaches_every_element_of_it() {
+    use ddc_model::{PVal, ParamSet, ParamSpec, ParamType};
+    let mut m = model();
+    let spec = ParamSpec {
+        name: "Classification.DIN276".into(),
+        ptype: ParamType::Text,
+        per_type: true,
+        unit: String::new(),
+        group: "Classification".into(),
+        guid: None,
+        categories: vec!["wall".into()],
+    };
+    let p = m.add_param(&spec).unwrap();
+    let ext: i64 = m.sql().query_row("SELECT id FROM wall_type WHERE name='ext-masonry-365'", [], |r| r.get(0)).unwrap();
+    m.set_param_values(&[ParamSet { param: p, kind: "wall_type".into(), id: ext, value: Some(PVal::Text("331".into())) }]).unwrap();
+    let c = collect(&mut m, &GeoMap::new()).unwrap();
+    let code = |r: &ElementRow| -> Option<String> {
+        let j: serde_json::Value = serde_json::from_str(r.props.as_ref()?).ok()?;
+        j["Classification.DIN276"].as_str().map(str::to_string)
+    };
+    let walls: Vec<&ElementRow> = c.rows.iter().filter(|r| r.ifc_class == "IfcWall").collect();
+    for w in &walls[..4] {
+        assert_eq!(code(w).as_deref(), Some("331"));
+    }
+    assert_eq!(code(walls[4]), None, "partition type has no code");
+    assert!(c.rows.iter().filter(|r| r.ifc_class != "IfcWall").all(|r| code(r).is_none()));
 }

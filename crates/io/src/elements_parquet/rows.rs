@@ -695,5 +695,55 @@ pub fn collect(m: &mut Model, geo: &GeoMap) -> Result<Collected, String> {
             );
         }
     }
+    add_derived_props(m, &seen, &mut out.rows)?;
     Ok(out)
+}
+
+/// Values the model derives rather than stores as properties: the exterior flag of a wall
+/// (its own value, else computed from the wall outline of its level) and the classification
+/// codes of project parameters `Classification.<system>` (own value, or the type's for a type parameter).
+fn add_derived_props(m: &Model, seen: &HashMap<String, (String, i64)>, rows: &mut [ElementRow]) -> Result<(), String> {
+    let flags = crate::ifc::wall_flags(m)?;
+    let defs: Vec<_> = m
+        .params()
+        .map_err(err)?
+        .into_iter()
+        .filter(|d| d.spec.name.starts_with(ddc_model::CLASSIFICATION_PREFIX))
+        .collect();
+    for r in rows.iter_mut() {
+        let Some((table, id)) = seen.get(&r.key) else { continue };
+        let mut add: Vec<(String, serde_json::Value)> = vec![];
+        if table == "wall" {
+            if let Some(f) = flags.get(id) {
+                add.push(("Pset_WallCommon.IsExternal".into(), serde_json::json!(*f)));
+            }
+        }
+        // components carry their codes from the component record already
+        if table != "comp" && !defs.is_empty() {
+            for d in &defs {
+                // a type parameter gives the value of the element's type
+                let code = m
+                    .param_value_of(d, table, *id)
+                    .map_err(err)?
+                    .map(|v| v.text())
+                    .filter(|t| !t.trim().is_empty());
+                if let Some(c) = code {
+                    add.push((d.spec.name.clone(), serde_json::json!(c)));
+                }
+            }
+        }
+        if add.is_empty() {
+            continue;
+        }
+        let mut o = r
+            .props
+            .as_deref()
+            .and_then(|p| serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(p).ok())
+            .unwrap_or_default();
+        for (k, v) in add {
+            o.insert(k, v);
+        }
+        r.props = Some(serde_json::Value::Object(o).to_string());
+    }
+    Ok(())
 }

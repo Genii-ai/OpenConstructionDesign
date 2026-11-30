@@ -192,5 +192,10 @@
  "unit.size_kb": "{n} КБ",
  "unit.size_mb": "{n} МБ",
  "settings.mesh_mem_val": "{used} / {cap} МБ · {n}",
- "props.type_head": "Тип"
+ "props.type_head": "Тип",
+ "wall_ext.label": "Сторона стены",
+ "wall_ext.exterior": "Наружная",
+ "wall_ext.interior": "Внутренняя",
+ "wall_ext.auto": "Автоматически",
+ "wall_ext.auto_is": "Автоматически ({side})"
 }

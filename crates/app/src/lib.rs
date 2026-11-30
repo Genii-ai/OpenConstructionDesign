@@ -76,6 +76,7 @@ pub mod wp_views;
 pub mod fit_check;
 pub mod fitting_insert;
 pub mod classify_ui;
+pub mod wall_ext_ui;
 pub mod explain_ui;
 pub mod gen_rules_ui;
 pub mod pdf_underlay;
