@@ -1353,7 +1353,7 @@ impl EditorApp {
         }
     }
 
-    fn prepare_3d(&mut self, rs: Option<&RenderState>, t: &Tokens) {
+    pub(crate) fn prepare_3d(&mut self, rs: Option<&RenderState>, t: &Tokens) {
         // 3D has its own view stage; temporary hide and "hidden in view" are shared with the plan
         let mut vis = self.plan.b.vis.clone();
         vis.phase = crate::phase_ui::layer_3d(&self.ed);

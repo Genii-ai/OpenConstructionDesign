@@ -37,6 +37,8 @@ mod zone_shaft3d;
 mod tests;
 #[cfg(test)]
 mod tests_roof_host;
+#[cfg(test)]
+mod tests_ai_edit;
 pub mod xform;
 #[cfg(test)]
 mod xform_fuzz;
