@@ -372,9 +372,9 @@ limits! {
     REPLAN_TRIES = "replan_tries", 2, Count, G, "a refused plan is redrafted only so often",
         tools: [], doc: "", src: ["app/src/ai/replan.rs::MAX_TRIES"];
     SCHED_COLS = "sched_cols", 24, Count, G, "a schedule stays readable",
-        tools: ["create_schedule"], doc: "at most {n} columns", src: ["app/src/ai/sched_tool.rs::MAX_COLS", "app/src/ai/tools_read.rs::MAX_COLS"];
+        tools: ["create_schedule", "export_schedule"], doc: "at most {n} columns", src: ["app/src/ai/sched_tool.rs::MAX_COLS", "app/src/ai/tools_read.rs::MAX_COLS"];
     SCHED_GROUPS = "sched_groups", 3, Count, G, "grouping deeper than this is unreadable",
-        tools: ["create_schedule"], doc: "at most {n} grouping levels", src: ["app/src/ai/sched_tool.rs::MAX_GROUPS"];
+        tools: ["create_schedule", "export_schedule"], doc: "at most {n} grouping levels", src: ["app/src/ai/sched_tool.rs::MAX_GROUPS"];
     SCHED_HEADS = "sched_heads", 40, Chars, G, "a column head is a label",
         tools: [], doc: "", src: ["app/src/ai/sched_tool.rs::MAX_HEADS"];
     SETS = "sets", 64, Count, G, "element sets kept per chat; the oldest go first",

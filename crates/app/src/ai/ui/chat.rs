@@ -867,6 +867,7 @@ fn log(
                 cat: what,
                 columns,
                 group,
+                opts,
                 saved,
                 ..
             } => {
@@ -881,6 +882,14 @@ fn log(
                     }
                     if let Some(g) = group {
                         kit::caption(ui, th, &cat.tf("ai.export.group", &[("col", g)]));
+                    }
+                    if let Some(p) = &opts.preset {
+                        if !p.group.is_empty() {
+                            kit::caption(ui, th, &cat.tf("ai.export.group", &[("col", &p.group.join(", "))]));
+                        }
+                    }
+                    if let Some(p) = &opts.path {
+                        kit::caption(ui, th, &cat.tf("ai.export.path", &[("path", p)]));
                     }
                     let label = cat.t(if *saved {
                         "ai.export.saved"

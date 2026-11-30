@@ -162,6 +162,7 @@ pub enum Entry {
         filter: Option<String>,
         columns: Vec<String>,
         group: Option<String>,
+        opts: Box<crate::ai::sched_tool::ExportOpts>,
         saved: bool,
     },
     Rule {
@@ -849,11 +850,13 @@ impl PanelUi {
                     filter,
                     columns,
                     group,
+                    opts,
                 } => self.log.push(Entry::Export {
                     cat,
                     filter,
                     columns,
                     group,
+                    opts,
                     saved: false,
                 }),
                 UiEvent::View(cmd) => self.view_q.push(cmd),
@@ -1537,6 +1540,7 @@ impl PanelUi {
                     filter,
                     columns,
                     group,
+                    opts,
                     saved,
                 }) = self.log.get_mut(i)
                 {
@@ -1546,6 +1550,7 @@ impl PanelUi {
                         filter.as_deref(),
                         columns,
                         group.as_deref(),
+                        opts,
                     ) {
                         Ok(true) => *saved = true,
                         Ok(false) => {}
@@ -1561,7 +1566,7 @@ impl PanelUi {
             }
             Action::ExportSchedule(i) => {
                 if let Some(Entry::Schedule { made, saved }) = self.log.get_mut(i) {
-                    match consent::export_preset(app, &made.preset, &made.title) {
+                    match consent::export_preset(app, &made.preset, &made.title, None) {
                         Ok(true) => *saved = true,
                         Ok(false) => {}
                         Err(e) => self.error = Some(AiError::Internal(e)),

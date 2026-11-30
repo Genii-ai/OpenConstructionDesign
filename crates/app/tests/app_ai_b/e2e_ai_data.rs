@@ -205,3 +205,43 @@ fn quantities_schema_and_handler_agree_on_optional_target_and_group() {
     assert_eq!(r["total"], json!(2), "{r}");
     assert_eq!(r["groups"][0]["key"], json!("wall"), "{r}");
 }
+
+fn one_call_raw(ed: &mut Editor, name: &str, args: serde_json::Value) -> (String, bool, Vec<UiEvent>) {
+    let provider = ScriptedProvider::new(script(vec![tool(name, args)]));
+    let mut s = start(ed, cfg(provider.clone()));
+    turn(&mut s, ed, "export", Mode::ReadOnly);
+    let events = s.drain_events();
+    let r = tool_results(&provider).remove(0);
+    (r.0, r.1, events)
+}
+
+#[test]
+fn export_schedule_takes_the_create_schedule_layout_and_a_project_path() {
+    let (mut ed, _) = model();
+    let args = json!({"cat": "wall", "columns": ["id", "Length"], "group_by": ["type"],
+        "sort": {"col": "len", "desc": true}, "filters": {"len": ">=1"}, "path": "out/walls.xlsx"});
+    let (text, err, events) = one_call_raw(&mut ed, "export_schedule", args);
+    assert!(!err, "{text}");
+    let opts = events
+        .iter()
+        .find_map(|e| match e {
+            UiEvent::ExportOffer { opts, .. } => Some(opts.clone()),
+            _ => None,
+        })
+        .expect("an offer");
+    assert_eq!(opts.path.as_deref(), Some("out/walls.xlsx"));
+    let p = opts.preset.expect("laid out");
+    assert_eq!(p.group, vec!["type"]);
+    assert_eq!(p.sort, Some(("len".to_string(), false)));
+    assert_eq!(p.filters, vec![("len".to_string(), ">=1".to_string())]);
+}
+
+#[test]
+fn export_schedule_refuses_a_path_outside_the_project_and_unknown_columns_with_a_hint() {
+    let (mut ed, _) = model();
+    let (text, err, events) = one_call_raw(&mut ed, "export_schedule", json!({"cat": "wall", "path": "../x.xlsx"}));
+    assert!(err && text.contains("inside the project"), "{text}");
+    assert!(!events.iter().any(|e| matches!(e, UiEvent::ExportOffer { .. })));
+    let (text, err, _) = one_call_raw(&mut ed, "export_schedule", json!({"cat": "wall", "columns": ["lenght"]}));
+    assert!(err && text.contains("did you mean lenght -> len") && text.contains("valid keys"), "{text}");
+}

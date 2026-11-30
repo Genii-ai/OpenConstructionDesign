@@ -278,6 +278,7 @@ pub enum FromWorker {
         filter: Option<String>,
         columns: Vec<String>,
         group: Option<String>,
+        opts: Box<crate::ai::sched_tool::ExportOpts>,
     },
     /// A checked family definition for the family editor; the project is not touched.
     FamilyDraft {
@@ -379,6 +380,7 @@ pub enum UiEvent {
         filter: Option<String>,
         columns: Vec<String>,
         group: Option<String>,
+        opts: Box<crate::ai::sched_tool::ExportOpts>,
     },
     ScheduleMade(Box<crate::ai::sched_tool::Made>),
     FamilyDraft {
@@ -3124,11 +3126,13 @@ impl UiSession {
                 filter,
                 columns,
                 group,
+                opts,
             } => self.events.push_back(UiEvent::ExportOffer {
                 cat,
                 filter,
                 columns,
                 group,
+                opts,
             }),
             FromWorker::View(cmd) => self.events.push_back(UiEvent::View(cmd)),
             FromWorker::Found(f) => self.events.push_back(UiEvent::Found(f)),

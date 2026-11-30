@@ -102,6 +102,7 @@
  "ai.explain.no_selection": "Сначала выберите элемент",
  "ai.export.group": "Группировка: {col}",
  "ai.export.offer": "ИИ-помощник предлагает выгрузить ведомость: {cat}",
+ "ai.export.path": "Файл: {path}",
  "ai.export.save": "Сохранить в таблицу XLSX",
  "ai.export.saved": "Сохранено",
  "ai.export.unknown": "Нет ведомости такой категории: {cat}",

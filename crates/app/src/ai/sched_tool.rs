@@ -27,6 +27,38 @@ pub struct Made {
     pub rows: usize,
 }
 
+/// What an export offer carries beyond the plain columns: a laid-out schedule and a file name.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct ExportOpts {
+    /// Groups, sort and column filters of the schedule the file shows.
+    pub preset: Option<Preset>,
+    /// Relative to the project's folder; written when the person confirms the card.
+    pub path: Option<String>,
+    pub title: String,
+}
+
+/// The `path` argument: a relative .xlsx name inside the project's folder.
+pub fn export_path(a: &J) -> Result<Option<String>, String> {
+    let Some(p) = a["path"].as_str() else { return Ok(None) };
+    let p = p.trim().replace('\\', "/");
+    let rel = p.strip_prefix("./").unwrap_or(&p);
+    if rel.is_empty() || rel.starts_with('/') || rel.contains(':') || rel.split('/').any(|s| s.is_empty() || s == "..") {
+        return Err("path must be a relative file name inside the project's folder, no .. and no drive".to_string());
+    }
+    if !rel.to_lowercase().ends_with(".xlsx") {
+        return Err("path must end with .xlsx".to_string());
+    }
+    Ok(Some(rel.to_string()))
+}
+
+/// Where a relative export path lands: next to the project file.
+pub fn project_file(project: Option<&str>, rel: &str) -> Result<std::path::PathBuf, String> {
+    let dir = project
+        .and_then(|p| std::path::Path::new(p).parent())
+        .ok_or("save the project first: the file goes into the project's folder")?;
+    Ok(dir.join(rel))
+}
+
 fn unknown(what: &str, name: &str, tb: &Table) -> String {
     super::ui::consent::unknown_names(what, &[name], tb)
 }
@@ -146,6 +178,20 @@ mod tests {
             schedule::build_in(&ed, schedule::Cat::Walls, false),
             schedule::build_in(&ed, schedule::Cat::Walls, true),
         )
+    }
+
+    #[test]
+    fn export_path_stays_inside_the_project_folder() {
+        let p = |t: &str| export_path(&json!({"path": t}));
+        assert_eq!(p("out/walls.xlsx").unwrap().as_deref(), Some("out/walls.xlsx"));
+        assert_eq!(p(".\\walls.XLSX").unwrap().as_deref(), Some("walls.XLSX"));
+        for bad in ["../x.xlsx", "/etc/x.xlsx", "C:/x.xlsx", "a/../../x.xlsx", "x.csv", ""] {
+            assert!(p(bad).is_err(), "{bad}");
+        }
+        assert_eq!(export_path(&json!({})).unwrap(), None);
+        assert!(project_file(None, "a.xlsx").is_err());
+        let f = project_file(Some("/proj/m.ddc"), "out/a.xlsx").unwrap();
+        assert!(f.ends_with("out/a.xlsx") && f.starts_with("/proj"), "{f:?}");
     }
 
     #[test]

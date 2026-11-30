@@ -299,7 +299,11 @@ pub fn export_offer(
     filter: Option<&str>,
     columns: &[String],
     group: Option<&str>,
+    opts: &crate::ai::sched_tool::ExportOpts,
 ) -> Result<bool, String> {
+    if let Some(p) = &opts.preset {
+        return export_preset(app, p, &opts.title, opts.path.as_deref());
+    }
     let which =
         schedule_cat(cat).ok_or_else(|| app.sh.cat.tf("ai.export.unknown", &[("cat", cat)]))?;
     let units = app.ed.tool.units;
@@ -315,11 +319,7 @@ pub fn export_offer(
     let (tb, (rows, cols)) = with_tables(&app.ed, which, ru, |tbs| {
         plan_export(tbs, keep.as_ref(), columns, group, units)
     })?;
-    let Some(path) = crate::file_pick::Dlg::new()
-        .add_filter("XLSX", &["xlsx"])
-        .set_file_name(format!("{cat}.xlsx"))
-        .save_file()
-    else {
+    let Some(path) = destination(app, opts.path.as_deref(), cat)? else {
         return Ok(false);
     };
     schedule::export_xlsx(&tb, &rows, &cols, units, &path)?;
@@ -332,20 +332,33 @@ pub fn export_preset(
     app: &EditorApp,
     p: &crate::schedule::ui::preset::Preset,
     title: &str,
+    rel: Option<&str>,
 ) -> Result<bool, String> {
     let units = app.ed.tool.units;
     let ru = app.sh.cat.lang == ddc_ui::Lang::Ru;
     let tb = schedule::build_in(&app.ed, p.cat, ru);
     let laid = p.lay(&tb, units);
-    let Some(path) = crate::file_pick::Dlg::new()
-        .add_filter("XLSX", &["xlsx"])
-        .set_file_name(format!("{title}.xlsx"))
-        .save_file()
-    else {
+    let Some(path) = destination(app, rel, title)? else {
         return Ok(false);
     };
     schedule::export_xlsx_grouped(&tb, &laid.ord, &laid.cols, units, &path, &laid.lines)?;
     Ok(true)
+}
+
+/// The file the card writes: the path the request named (inside the project's folder, made
+/// when missing), else the one the person picks. `Ok(None)`: the dialog was closed.
+fn destination(app: &EditorApp, rel: Option<&str>, title: &str) -> Result<Option<std::path::PathBuf>, String> {
+    if let Some(r) = rel {
+        let f = crate::ai::sched_tool::project_file(app.ed.model.db_path().as_deref(), r)?;
+        if let Some(d) = f.parent() {
+            std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+        }
+        return Ok(Some(f));
+    }
+    Ok(crate::file_pick::Dlg::new()
+        .add_filter("XLSX", &["xlsx"])
+        .set_file_name(format!("{title}.xlsx"))
+        .save_file())
 }
 
 /// The last request's task journal as a JSON file the person names. `Ok(false)`: the dialog

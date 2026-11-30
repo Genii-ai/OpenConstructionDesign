@@ -1103,19 +1103,43 @@ fn schedule(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     Ok(fmt::page(c.max_chars, set, total, None, &cols, rows_iter, 0, PAGE).into())
 }
 
-/// The person picks the file in a dialog: no path comes from the model, no file is written here.
+/// The person confirms the file on the card (and picks it, unless `path` names one inside the
+/// project's folder): nothing is written here.
 fn export_schedule(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
-    let all = rows::rows(&c.ed);
-    let total = schedule_rows(c, &all, a, cx)?.len();
     let columns = str_list(&a["columns"]);
-    let group = a["group"].as_str().map(str::to_string);
     let cat = a["cat"].as_str().unwrap_or_default().to_string();
-    super::ui::consent::check_export(&c.ed, &cat, &columns, group.as_deref())?;
+    let path = super::sched_tool::export_path(a)?;
+    let laid_out = ["group_by", "sort", "filters", "subtotals"].iter().any(|k| !a[*k].is_null());
+    let mut group = a["group"].as_str().map(str::to_string);
+    let mut opts = super::sched_tool::ExportOpts {
+        preset: None,
+        path,
+        title: fmt::text(a["title"].as_str().unwrap_or(&cat)),
+    };
+    let total;
+    if laid_out {
+        if !a["filter"].is_null() || group.is_some() {
+            return Err("with group_by, sort, filters or subtotals use `filters` per column and `group_by`, not `filter` or `group`".to_string());
+        }
+        let which = super::ui::consent::schedule_cat(&cat)
+            .ok_or_else(|| format!("no schedule for category: {}", fmt::text(&cat)))?;
+        let en = crate::schedule::build_in(&c.ed, which, false);
+        let ru = crate::schedule::build_in(&c.ed, which, true);
+        let preset = super::sched_tool::preset_of(&en, &ru, a)?;
+        total = preset.lay(&en, c.ed.tool.units).ord.len();
+        group = None;
+        opts.preset = Some(preset);
+    } else {
+        let all = rows::rows(&c.ed);
+        total = schedule_rows(c, &all, a, cx)?.len();
+        super::ui::consent::check_export(&c.ed, &cat, &columns, group.as_deref())?;
+    }
     c.send(FromWorker::ExportOffer {
         cat,
         filter: a["filter"].as_str().map(str::to_string),
         columns,
         group,
+        opts: Box::new(opts),
     });
     let mut o = out(c);
     o.put("status", &json!("offered"));
