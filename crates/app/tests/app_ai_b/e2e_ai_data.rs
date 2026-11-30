@@ -193,3 +193,15 @@ fn an_arc_wall_counts_the_arc_in_quantities_and_doors_have_area_and_volume() {
     assert!((g["volume"].as_f64().unwrap() - 0.9 * 2.1 * th).abs() < 0.01, "{r}");
     assert_eq!(r["not_measured"], json!(0), "{r}");
 }
+
+#[test]
+fn quantities_schema_and_handler_agree_on_optional_target_and_group() {
+    let (mut ed, _) = model();
+    let r = one_call(&mut ed, "quantities", json!({}));
+    assert_eq!(r["group_by"], json!("cat"), "{r}");
+    let keys: Vec<&str> = r["groups"].as_array().unwrap().iter().map(|g| g["key"].as_str().unwrap()).collect();
+    assert!(keys.contains(&"wall") && keys.contains(&"floor"), "whole model: {r}");
+    let r = one_call(&mut ed, "quantities", json!({"target": "wall", "group_by": "category"}));
+    assert_eq!(r["total"], json!(2), "{r}");
+    assert_eq!(r["groups"][0]["key"], json!("wall"), "{r}");
+}

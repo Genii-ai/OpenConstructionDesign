@@ -216,8 +216,23 @@ fn model_summary() -> Schema {
 
 fn quantities() -> Schema {
     obj(vec![
-        ("target", target()),
-        ("group_by", enum_(&["material", "level", "type", "cat"])),
+        (
+            "target",
+            opt(desc(
+                "Default: every element. A filter text (wall, level=2), or an object as in update_elements",
+                one_of(vec![
+                    str_(),
+                    obj(vec![("filter", str_())]),
+                    obj(vec![("set", str_())]),
+                    obj(vec![("refs", arr_max(str_(), 200))]),
+                    obj(vec![("selection", bool_())]),
+                ]),
+            )),
+        ),
+        (
+            "group_by",
+            opt(desc("Default cat", enum_(&["material", "level", "type", "cat", "category"]))),
+        ),
     ])
 }
 

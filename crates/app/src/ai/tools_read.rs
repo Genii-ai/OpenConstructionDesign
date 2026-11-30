@@ -915,9 +915,23 @@ struct Sum {
 }
 
 fn quantities(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, String> {
-    let target = target_of(c, &a["target"])?;
-    let keys = c.resolve_target(&target).map_err(|e| e.0)?;
-    let group_by = str_arg(a, "group_by")?;
+    // Both arguments are optional in the schema: no target is the whole model, a bare text is a
+    // filter, and no `group_by` groups by category.
+    let keys: Vec<Key> = match &a["target"] {
+        J::Null => rows::rows(&c.ed).iter().map(rows::key_of).collect(),
+        J::String(f) => c
+            .resolve_target(&super::plan::Targets::Filter(f.clone()))
+            .map_err(|e| e.0)?,
+        t => {
+            let target = target_of(c, t)?;
+            c.resolve_target(&target).map_err(|e| e.0)?
+        }
+    };
+    let group_by = match a["group_by"].as_str() {
+        None => "cat",
+        Some("category") => "cat",
+        Some(g) => g,
+    };
     let wanted: std::collections::HashSet<(&'static str, i64)> =
         keys.iter().map(|k| (k.table(), k.id)).collect();
     let mats: Vec<rows::ElemMaterial> = element_materials(&c.ed.model)
