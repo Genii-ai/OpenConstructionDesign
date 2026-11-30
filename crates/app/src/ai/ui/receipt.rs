@@ -324,7 +324,8 @@ pub fn card(
             });
         }
         ui.add_space(space::XS);
-        ui.horizontal(|ui| {
+        // three actions do not fit a narrow panel side by side: the last ones wrap under
+        ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::SM;
             // undone: the created elements are gone, selecting them would pick nothing
             let can_show = !r.undone && !selection_of(&r.ids).is_empty();
