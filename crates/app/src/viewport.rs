@@ -280,14 +280,17 @@ impl Viewport {
         });
         self.nav.hover_hit = hover_hit;
         if let Some(pos) = resp.hover_pos() {
-            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
-            if scroll != 0.0 {
+            let nav = ui.input(crate::nav_cursor::read_wheel_nav);
+            if nav.pan != egui::Vec2::ZERO {
+                self.camera.pan(nav.pan.x, nav.pan.y, rect.height());
+            }
+            if nav.zoom != 1.0 {
                 let (x, y) = ndc(pos);
                 let ray = self.camera.ray(x, y, aspect);
                 let p = pick(&ray)
                     .map(|h| h.point)
                     .unwrap_or_else(|| self.camera.focus_point(&ray));
-                self.camera.zoom_about(p, (-scroll * 0.0025).exp());
+                self.camera.zoom_about(p, 1.0 / nav.zoom);
             }
         }
         let mut clicked = None;

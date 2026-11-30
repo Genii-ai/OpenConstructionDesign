@@ -66,6 +66,38 @@ pub fn canvas_cursor(panning: bool, plane: Option<bool>) -> Option<CursorIcon> {
     }
 }
 
+/// Wheel input of a viewport frame: `pan` in points (touchpad two-finger scroll, content follows
+/// the fingers) and `zoom` as a magnification factor, >1 zooms in (mouse wheel notches or pinch).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WheelNav {
+    pub pan: egui::Vec2,
+    pub zoom: f32,
+}
+
+/// Splits scroll and pinch: a real wheel (line/page units) or ctrl+scroll zooms, a pixel-unit
+/// scroll (touchpad) pans, and `pinch` always zooms.
+pub fn wheel_nav(touchpad: bool, scroll: egui::Vec2, pinch: f32) -> WheelNav {
+    if touchpad {
+        WheelNav { pan: scroll, zoom: pinch }
+    } else {
+        WheelNav { pan: egui::Vec2::ZERO, zoom: (scroll.y * 0.0025).exp() * pinch }
+    }
+}
+
+/// This frame's scroll came from a touchpad: point-unit wheel events without ctrl (ctrl+scroll
+/// is egui's pinch emulation).
+pub fn touchpad_scroll(i: &egui::InputState) -> bool {
+    !i.modifiers.command
+        && i.events.iter().any(|e| {
+            matches!(e, egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, .. })
+        })
+}
+
+/// Reads this frame's navigation wheel input from egui.
+pub fn read_wheel_nav(i: &egui::InputState) -> WheelNav {
+    wheel_nav(touchpad_scroll(i), i.smooth_scroll_delta, i.zoom_delta())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +133,42 @@ mod tests {
         assert_eq!(canvas_cursor(false, Some(false)), Some(C::ResizeVertical));
         assert_eq!(canvas_cursor(true, Some(true)), Some(C::Grabbing));
         assert_eq!(canvas_cursor(false, None), None);
+    }
+
+    fn nav_of(unit: egui::MouseWheelUnit, ctrl: bool, pinch: Option<f32>) -> WheelNav {
+        let ctx = egui::Context::default();
+        let mods = if ctrl { egui::Modifiers::COMMAND } else { egui::Modifiers::NONE };
+        let mut events = vec![egui::Event::MouseWheel {
+            unit,
+            delta: egui::vec2(0.0, 40.0),
+            modifiers: mods,
+        }];
+        if let Some(z) = pinch {
+            events.push(egui::Event::Zoom(z));
+        }
+        let raw = egui::RawInput { events, modifiers: mods, ..Default::default() };
+        let mut out = None;
+        let _ = ctx.run(raw, |ctx| out = Some(ctx.input(read_wheel_nav)));
+        out.unwrap()
+    }
+
+    #[test]
+    fn touchpad_scroll_pans_and_pinch_zooms() {
+        let n = nav_of(egui::MouseWheelUnit::Point, false, None);
+        assert!(n.pan.y != 0.0 && n.zoom == 1.0, "{n:?}");
+        let n = nav_of(egui::MouseWheelUnit::Point, false, Some(1.5));
+        assert!(n.zoom > 1.4 && n.pan.y != 0.0, "{n:?}");
+    }
+
+    #[test]
+    fn mouse_wheel_still_zooms() {
+        let n = nav_of(egui::MouseWheelUnit::Line, false, None);
+        assert!(n.pan == egui::Vec2::ZERO && n.zoom > 1.0, "{n:?}");
+    }
+
+    #[test]
+    fn ctrl_scroll_zooms_not_pans() {
+        let n = nav_of(egui::MouseWheelUnit::Point, true, None);
+        assert!(n.pan == egui::Vec2::ZERO && n.zoom > 1.0, "{n:?}");
     }
 }

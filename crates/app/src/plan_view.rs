@@ -483,8 +483,9 @@ impl PlanView {
         let hover = resp.hover_pos();
         self.cursor = hover.map(to_w);
         if let Some(h) = hover {
-            let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta()));
-            let factor = (scroll as f64 * 0.0025).exp() * pinch as f64;
+            let nav = ui.input(crate::nav_cursor::read_wheel_nav);
+            self.center = self.center - v2(nav.pan.x as f64 / s, -nav.pan.y as f64 / s);
+            let factor = nav.zoom as f64;
             if factor != 1.0 {
                 let (c, sc) = zoom_about(self.center, self.scale, factor, to_w(h));
                 self.center = c;
