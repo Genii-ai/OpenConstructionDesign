@@ -32,6 +32,8 @@ pub enum Cmd {
     AiProfile(crate::ai_profile::Args),
     #[cfg(feature = "ai")]
     Ai(crate::ai::AiArgs),
+    #[cfg(feature = "ai")]
+    Tool(crate::tool::ToolArgs),
 }
 
 #[derive(Debug)]
@@ -53,6 +55,13 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             let (a, json, quiet) = crate::ai::parse(&argv[1..])?;
             return Ok(Parsed { cmd: Cmd::Ai(a), json, quiet });
         }
+        #[cfg(feature = "ai")]
+        Some("tool") => {
+            let (a, json, quiet, _) = crate::tool::parse(&argv[1..])?;
+            return Ok(Parsed { cmd: Cmd::Tool(a), json, quiet });
+        }
+        #[cfg(not(feature = "ai"))]
+        Some("tool") => return Err("tool: this build has no assistant tools (build with --features ai)".into()),
         #[cfg(not(feature = "ai"))]
         Some("ai") => return Err("ai: this build has no assistant (build with --features ai)".into()),
         _ => {}

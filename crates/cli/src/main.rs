@@ -33,6 +33,8 @@ fn main() {
         Cmd::AiProfile(a) => ddc_cli::ai_profile::run(&a, p.json, p.quiet),
         #[cfg(feature = "ai")]
         Cmd::Ai(a) => ddc_cli::ai::run(&a, p.json, p.quiet),
+        #[cfg(feature = "ai")]
+        Cmd::Tool(a) => ddc_cli::tool::run(&a, p.json, p.quiet),
         #[cfg(feature = "link")]
         Cmd::Gen(a) => ddc_cli::gen::run(&a, p.json, p.quiet),
         #[cfg(feature = "link")]

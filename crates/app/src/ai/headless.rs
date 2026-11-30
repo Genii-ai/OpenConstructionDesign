@@ -332,6 +332,70 @@ pub fn run(ed: &mut Editor, req: &Request) -> Report {
     r
 }
 
+/// What one catalog tool call did.
+#[derive(Debug, Default)]
+pub struct ToolReport {
+    pub text: String,
+    pub is_error: bool,
+    /// Plan items the call queued.
+    pub items: usize,
+    /// The queued items were applied and the project saved to `out`.
+    pub saved: bool,
+}
+
+/// One catalog tool, no model and no window: a read answers, a write queues plan items. With
+/// `out` the items are applied to a copy of `project` as one undo step and saved there.
+pub fn call_tool(project: Option<&Path>, out: Option<&Path>, name: &str, args: &serde_json::Value) -> ToolReport {
+    use crate::ai::session::pure_exec::PureRun;
+    let fail = |e: String| ToolReport { text: e, is_error: true, ..ToolReport::default() };
+    let mut ed = match open(project) {
+        Ok(e) => e,
+        Err(e) => return fail(e),
+    };
+    let base = std::env::temp_dir().join(format!("ddc_tool_{}.ddc", std::process::id()));
+    let _ = std::fs::remove_file(&base);
+    if let Err(e) = ed.model.snapshot_to(&base) {
+        return fail(format!("snapshot: {e}"));
+    }
+    let cfg = SessionCfg {
+        provider: ddc_ai::fake::ScriptedProvider::new(vec![]),
+        profile: ddc_ai::fake::profile(),
+        limits: Limits::default(),
+        session: format!("tool-{}", std::process::id()),
+        allow_snapshots: Arc::new(AtomicBool::new(false)),
+        extra_generators: vec![],
+        extra_rules: vec![],
+        keep_text: false,
+        confirm_ttl: CONFIRM_TTL,
+        target: ddc_ai::catalog::Target::Main,
+        auto_replan: false,
+    };
+    let view = plain_view(&ed);
+    let mut run = match PureRun::open(cfg, &base, ed.model.change_head(), view) {
+        Ok(r) => r,
+        Err(e) => {
+            let _ = std::fs::remove_file(&base);
+            return fail(format!("session: {e}"));
+        }
+    };
+    let o = run.call(name, args);
+    let mut r = ToolReport { text: o.text, is_error: o.is_error, items: run.items(), saved: false };
+    if let (Some(out), false, true) = (out, r.is_error, r.items > 0) {
+        match crate::ai::exec::apply(&mut ed, &run.compiled()).map_err(|e| format!("apply: {e:?}")).and_then(|_| {
+            ed.save_project_as(out).map_err(|e| format!("{}: {e:?}", out.display()))
+        }) {
+            Ok(()) => r.saved = true,
+            Err(e) => {
+                r.text = e;
+                r.is_error = true;
+            }
+        }
+    }
+    drop(run);
+    let _ = std::fs::remove_file(&base);
+    r
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -540,5 +604,20 @@ mod tests {
         assert_eq!(r.estimate.balance.and_then(|b| b.spendable()), Some(5.0));
         assert!(r.over_budget || r.failed.is_some(), "{r:?}");
         assert_eq!(ops(&ed), before, "a run over its budget applies nothing");
+    }
+
+    #[test]
+    fn a_tool_runs_without_a_model_and_a_write_saves_to_out() {
+        let args = json!({"title": "Wall", "cat": "wall", "items": [{"a": [0, 0], "b": [5, 0]}]});
+        let r = call_tool(None, None, "create_elements", &args);
+        assert!(!r.is_error, "{}", r.text);
+        assert_eq!((r.items, r.saved), (1, false), "queued, nothing written without --out");
+        let out = std::env::temp_dir().join(format!("ddc-tool-out-{}.ddc", std::process::id()));
+        let _ = std::fs::remove_file(&out);
+        let r = call_tool(None, Some(&out), "create_elements", &args);
+        assert!(r.saved && out.is_file(), "{}", r.text);
+        let _ = std::fs::remove_file(&out);
+        let r = call_tool(None, None, "no_such_tool", &json!({}));
+        assert!(r.is_error && r.text.contains("unknown tool"), "{}", r.text);
     }
 }

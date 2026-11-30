@@ -683,6 +683,24 @@ fn auto_sheets_makes_pdf_work_and_glb_needs_no_sheets() {
     assert_eq!(&std::fs::read(&glb).unwrap()[..4], b"glTF");
 }
 
+#[cfg(feature = "ai")]
+#[test]
+fn tool_runs_a_catalog_tool_without_a_window() {
+    let d = tmp("tool");
+    let (proj, _) = fixture(&d);
+    let o = ddc(&["tool", "no_such_tool", "{}", "--project", s(&proj)]);
+    assert_eq!(o.status.code(), Some(2));
+    let o = ddc(&["tool", "create_elements", "not json"]);
+    assert_eq!(o.status.code(), Some(2), "bad arguments are refused");
+    let out = d.join("tool_out.ddc");
+    let args = r#"{"title":"Wall","cat":"wall","items":[{"a":[0,0],"b":[5,0]}]}"#;
+    let o = ddc(&["tool", "create_elements", args, "--project", s(&proj), "--out", s(&out)]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stdout));
+    assert!(out.is_file(), "the applied project is saved");
+    let o = ddc(&["tool", "create_elements", args, "--project", s(&proj), "--out", s(&out)]);
+    assert_eq!(o.status.code(), Some(2), "an existing output is kept");
+}
+
 #[test]
 fn run_refuses_to_overwrite_the_input() {
     let d = tmp("run_same");

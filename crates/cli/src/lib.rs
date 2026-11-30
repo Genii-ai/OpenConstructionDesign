@@ -19,6 +19,8 @@ pub mod new;
 #[cfg(feature = "link")]
 pub mod publish;
 pub mod run;
+#[cfg(feature = "ai")]
+pub mod tool;
 
 use serde_json::{json, Value};
 
@@ -82,7 +84,12 @@ const HELP_LINK: &str = "\n  ddc gen --brief <brief.json> --out <model.ddc> [--m
       Exit 0 written, 2 nothing written.
 ";
 
-const HELP_TAIL: &str = "\n  ddc ai \"<request>\" --profile <file|id|name> [--project <in.ddc>] [--out <out.ddc>]
+const HELP_TAIL: &str = "\n  ddc tool <name> [<json>|@file.json] [--project <in.ddc>] [--out <out.ddc>] [--force]
+      (build with --features ai) One tool of the assistant's catalog, the ones an MCP agent
+      sees, on a copy of the project: no window, no model, no key. A read prints its answer.
+      A write is queued; with --out it is applied as one undo step and saved to --out.
+
+  ddc ai\"<request>\" --profile <file|id|name> [--project <in.ddc>] [--out <out.ddc>]
          [--budget-usd N] [--apply] [--allow-large] [--timeout-s N]
       (build with --features ai) The editor's assistant without the window, the same session
       as the panel. Prints the cost of one step at most and the balance (when the server reports
