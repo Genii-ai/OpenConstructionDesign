@@ -8,12 +8,14 @@ repository.workspace = true
 rust-version.workspace = true
 description = "Sandboxed geometry scripts that emit one ops envelope"
 
-# Geometry scripts in a sandbox: script text + params -> one ops envelope. No model, no UI.
+# Geometry scripts in a sandbox: script text + params -> one ops envelope. Reads a copy of the model, never writes it; no UI.
 [dependencies]
 web-time.workspace = true
 ddc-ops = { path = "../ops" }
 ddc-geom = { path = "../geom" }
 ddc-fem = { path = "../fem" }
+ddc-model = { path = "../model" }
+rusqlite.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
 # interpreter: MIT, C sources built in (no system library)

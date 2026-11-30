@@ -92,6 +92,7 @@ fn run_at(
 ) -> Result<ScriptRun, String> {
     let mut opts = RunOpts::new(level, params.clone());
     opts.limits.allow_many = allow_many;
+    opts.world = ddc_script::World::for_script(script, &ed.model)?;
     let r = Sandbox.run(script, &opts).map_err(script_err)?;
     if let Some(i) = r.env.check().first() {
         return Err(format!("script output failed the envelope check: {i:?}"));

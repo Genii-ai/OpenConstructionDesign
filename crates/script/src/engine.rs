@@ -322,6 +322,7 @@ pub(crate) fn run(src: &str, opts: &RunOpts) -> Result<ScriptRun, ScriptError> {
     });
     sandbox(&lua).map_err(internal)?;
     stdlib::install(&lua).map_err(internal)?;
+    crate::model_api::install(&lua, opts.world.clone()).map_err(internal)?;
     lua.set_memory_limit(opts.limits.memory).map_err(internal)?;
 
     let guard = Rc::new(RefCell::new(Guard::default()));

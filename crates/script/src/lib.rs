@@ -29,6 +29,8 @@ mod geo_build;
 mod geo_curve;
 #[cfg(feature = "lua")]
 mod hint;
+#[cfg(feature = "lua")]
+mod model_api;
 pub mod recipes;
 mod rerun;
 #[cfg(feature = "lua")]
@@ -40,6 +42,9 @@ mod stdlib;
 mod units;
 #[cfg(feature = "lua")]
 mod values;
+mod world;
+
+pub use world::{World, WorldEl};
 
 use std::fmt;
 use std::time::Duration;
@@ -95,6 +100,9 @@ pub struct RunOpts {
     pub limits: Limits,
     pub actor: Actor,
     pub title: String,
+    /// What the project already holds, for `model.levels()` and `model.elements{}`; `None` on an
+    /// empty start.
+    pub world: Option<std::sync::Arc<World>>,
 }
 
 impl RunOpts {
@@ -107,6 +115,7 @@ impl RunOpts {
                 name: "script".into(),
             },
             title: "script".into(),
+            world: None,
         }
     }
 }
@@ -263,6 +272,7 @@ pub const STD_NAMES: &[&str] = &[
     "m",
     "deg",
     "param",
+    "model",
     "profile",
     "extrude",
     "sweep",

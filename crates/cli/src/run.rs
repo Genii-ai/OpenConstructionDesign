@@ -168,6 +168,13 @@ fn execute(a: &RunArgs, quiet: bool) -> Outcome {
     };
     let mut opts = RunOpts::new(Ref::id(Cat::Level, level.0), params_json(&a.params));
     opts.limits.allow_many = a.allow_many;
+    match ddc_script::World::for_script(&text, &loaded.model) {
+        Ok(w) => opts.world = w,
+        Err(e) => {
+            o.steps.push(Step::fail("script", t, format!("cannot read the model for the script: {e}")));
+            return o;
+        }
+    }
     progress(quiet, "running script");
     let run = match guarded(|| Ok(Sandbox.run(&text, &opts))) {
         Err(e) => {

@@ -1280,8 +1280,10 @@ version = "1.4.1"
 dependencies = [
  "ddc-fem",
  "ddc-geom",
+ "ddc-model",
  "ddc-ops",
  "mlua",
+ "rusqlite",
  "serde_json",
  "sha2",
  "web-time",
