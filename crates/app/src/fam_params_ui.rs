@@ -70,7 +70,8 @@ fn value_src(kind: Kind, s: &str) -> Result<String, String> {
     if kind.is_text() {
         return Ok(format!("\"{}\"", s.trim_matches('"').replace('"', "'")));
     }
-    if kind == Kind::Length && s.parse::<f64>().is_ok() {
+    let bare = crate::units::parse_locale_number(s, crate::units::ui_decimal_mark()).is_ok();
+    if kind == Kind::Length && bare {
         let m = crate::units::parse_length(s, crate::units::active_units()).map_err(|e| format!("{e:?}"))?;
         return Ok(format!("{m}m"));
     }

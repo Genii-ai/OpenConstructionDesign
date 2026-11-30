@@ -137,7 +137,7 @@ fn ident(name: &str) -> bool {
 }
 
 fn plain_number(s: &str) -> bool {
-    !s.is_empty() && s.parse::<f64>().is_ok()
+    crate::parse_invariant(s).is_some()
 }
 
 /// Name and unit of a pasted header cell: `Width`, `Width (mm)`, `Width [mm]`, `Width, mm`.
