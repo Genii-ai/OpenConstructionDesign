@@ -210,20 +210,27 @@ fn later<T: Send + 'static>(
     if OPEN.swap(true, SeqCst) {
         return;
     }
-    std::thread::spawn(move || {
-        let r = ask();
-        if let Ok(mut q) = INBOX.lock() {
-            q.push(Box::new(move |app| {
-                OPEN.store(false, SeqCst);
-                then(app, r)
-            }));
-        }
-        if let Ok(w) = WAKE.lock() {
-            if let Some(c) = w.as_ref() {
-                c.request_repaint();
+    let spawned = crate::jobs::spawn_guarded(
+        "file-pick",
+        move || {
+            let r = ask();
+            if let Ok(mut q) = INBOX.lock() {
+                q.push(Box::new(move |app| {
+                    OPEN.store(false, SeqCst);
+                    then(app, r)
+                }));
             }
-        }
-    });
+            if let Ok(w) = WAKE.lock() {
+                if let Some(c) = w.as_ref() {
+                    c.request_repaint();
+                }
+            }
+        },
+        |_| OPEN.store(false, SeqCst),
+    );
+    if spawned.is_err() {
+        OPEN.store(false, SeqCst);
+    }
 }
 
 impl Dlg {
