@@ -143,8 +143,13 @@ fn ifc_round_trip_counts_units_and_names() {
 
 #[test]
 fn ifc_export_is_deterministic() {
-    let a = ifc_text();
-    let b = ifc_text();
+    // the project tag seeds GlobalIds, so both builds get the same tag
+    let tagged = || {
+        let m = model();
+        m.sql().execute("UPDATE meta SET value='p-1' WHERE key='project_uid'", []).unwrap();
+        ifc::export_ifc(&m).unwrap()
+    };
+    let (a, b) = (tagged(), tagged());
     // Documented: the FILE_NAME header line carries a time stamp; the data section is stable.
     let strip = |s: &str| {
         s.lines().filter(|l| !l.starts_with("FILE_NAME")).collect::<Vec<_>>().join("\n")

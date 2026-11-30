@@ -85,5 +85,11 @@ fn zone_groups_its_spaces() {
 
 #[test]
 fn export_is_deterministic() {
-    assert_eq!(export_ifc(&model()).unwrap(), export_ifc(&model()).unwrap());
+    // the project tag seeds GlobalIds, so both builds get the same tag
+    let tagged = || {
+        let m = model();
+        m.sql().execute("UPDATE meta SET value='p-1' WHERE key='project_uid'", []).unwrap();
+        m
+    };
+    assert_eq!(export_ifc(&tagged()).unwrap(), export_ifc(&tagged()).unwrap());
 }

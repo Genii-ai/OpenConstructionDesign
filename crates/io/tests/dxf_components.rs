@@ -96,7 +96,8 @@ fn blocks_per_type_inserts_per_instance_round_trip() {
     assert_eq!(attr(a, "CLASS_UNICLASS"), "Pr_40_50_12");
     let b = by(f.t2);
     assert_eq!(b.block, a.block, "same type, same block");
-    assert_eq!(attr(b, "CLASS_UNICLASS"), "");
+    // no own value: the library type's default code, not the other instance's override
+    assert_eq!(attr(b, "CLASS_UNICLASS"), "Pr_40");
     assert!((b.rotation - 90.0).abs() < 1e-9 && b.scale[0] == -1.0);
     let w = by(f.wc);
     assert_eq!(w.common.layer, category_layer("casework"));
