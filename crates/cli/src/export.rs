@@ -270,6 +270,27 @@ pub fn write_from(
     }
 }
 
+/// `--auto-sheets`: svg of a model without sheets first gets one plan sheet per level.
+pub static AUTO_SHEETS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Adds a plan sheet set (A3, 1:100, one sheet per level) to a private copy that has no sheets.
+pub fn add_auto_sheets(m: &mut Model) -> Result<(), String> {
+    if !m.sheets().map_err(|e| e.to_string())?.is_empty() {
+        return Ok(());
+    }
+    let levels: Vec<i64> = {
+        let mut st = m.sql().prepare("SELECT id FROM level ORDER BY elevation, id").map_err(|e| e.to_string())?;
+        let rows = st.query_map([], |r| r.get::<_, i64>(0)).map_err(|e| e.to_string())?;
+        rows.flatten().collect()
+    };
+    if levels.is_empty() {
+        return Err("--auto-sheets: the model has no level to make a plan sheet from".into());
+    }
+    let tpl = ddc_model::SheetDef::new("A-101", "Plan");
+    m.add_plan_sheet_set("Plans", &tpl, &levels, 100.0, (176.4, 172.3)).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Every sheet as SVG: the first to `first` (the temporary output), the others beside `out`
 /// as `<stem>-<number>.svg`.
 fn svg_sheets(m: &Model, out: &Path, first: &Path, force: bool) -> Result<Vec<String>, String> {

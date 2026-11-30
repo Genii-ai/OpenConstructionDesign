@@ -625,6 +625,32 @@ fn damaged_project_gets_a_plain_error() {
 }
 
 #[test]
+fn auto_sheets_makes_svg_work_without_sheets() {
+    let d = tmp("autosheets");
+    let (proj, _) = fixture(&d);
+    let sv = d.join("p.svg");
+    let o = ddc(&["open", s(&proj), "--export", "svg", s(&sv)]);
+    assert_eq!(o.status.code(), Some(2), "no sheet without the flag");
+    let o = ddc(&["open", s(&proj), "--export", "svg", s(&sv), "--auto-sheets"]);
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    let t = std::fs::read_to_string(&sv).unwrap();
+    assert_eq!(
+        roxmltree::Document::parse(&t)
+            .unwrap()
+            .root_element()
+            .tag_name()
+            .name(),
+        "svg"
+    );
+    assert!(d.join("p-A-102.svg").is_file(), "one sheet per level");
+}
+
+#[test]
 fn run_refuses_to_overwrite_the_input() {
     let d = tmp("run_same");
     let (proj, _) = fixture(&d);

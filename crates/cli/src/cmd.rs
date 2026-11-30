@@ -45,7 +45,7 @@ pub fn run_job(job: &Job, inputs: &[&Path], quiet: bool) -> JobResult {
     }
     let t = Instant::now();
     progress(quiet, &format!("opening {}", job.file.display()));
-    let loaded = match guarded(|| load::load(&job.file)) {
+    let mut loaded = match guarded(|| load::load(&job.file)) {
         Ok(l) => l,
         Err(e) => {
             steps.insert(0, Step::fail("open", t, e));
@@ -53,6 +53,14 @@ pub fn run_job(job: &Job, inputs: &[&Path], quiet: bool) -> JobResult {
         }
     };
     steps.insert(0, Step::pass("open", t, None, loaded.warnings.clone()));
+    if export::AUTO_SHEETS.load(std::sync::atomic::Ordering::Relaxed)
+        && allowed.iter().any(|(f, _)| *f == Format::Svg)
+    {
+        if let Err(e) = export::add_auto_sheets(&mut loaded.model) {
+            steps.push(Step::fail("export:svg", Instant::now(), e));
+            allowed.retain(|(f, _)| *f != Format::Svg);
+        }
+    }
     let mut doc = None;
     if job.info {
         doc = Some(info::document(&job.file.to_string_lossy(), &loaded));

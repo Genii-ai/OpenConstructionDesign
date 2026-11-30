@@ -43,7 +43,8 @@ ddc <command> [options]     batch work on model files, no window, no GPU
       step (AP214) and step242 write exact faces of the solids, the other bodies as planar
       faces; millimetres by default (step:m). 3mf checks every body is watertight and takes
       um, mm (default), cm, in, ft or m: 3mf:cm. svg writes every sheet, the first at <out>,
-      the others as <out stem>-<sheet number>.svg.
+      the others as <out stem>-<sheet number>.svg. --auto-sheets: a model without sheets gets
+      one plan sheet per level (A3, 1:100) in the private copy first, so svg works on any project.
   ddc info <file> [--json]
       Element counts by category, levels and import warnings.
   ddc batch <jobs.json>

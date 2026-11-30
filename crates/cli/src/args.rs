@@ -106,6 +106,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             "--force" | "--overwrite" => force = true,
             "--allow-unreviewed" => allow_unreviewed = true,
             "--sheets" => sheets = true,
+            "--auto-sheets" => crate::export::AUTO_SHEETS.store(true, std::sync::atomic::Ordering::Relaxed),
             "--ifc" => ifc = true,
             o @ ("--parent" | "--depth" | "--name" | "--author" | "--message" | "--project-id" | "--erp-url" | "--revision-id"
             | "--created-at" | "--imported-from") => {
