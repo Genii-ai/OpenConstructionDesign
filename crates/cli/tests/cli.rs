@@ -651,6 +651,39 @@ fn auto_sheets_makes_svg_work_without_sheets() {
 }
 
 #[test]
+fn view_plan_writes_one_sheet_of_the_named_level() {
+    let d = tmp("viewplan");
+    let (proj, _) = fixture(&d);
+    let sv = d.join("v.svg");
+    let o = ddc(&["open", s(&proj), "--export", "svg", s(&sv), "--view", "plan:L1"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(sv.is_file());
+    let extra = std::fs::read_dir(&d).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".svg")).count();
+    assert_eq!(extra, 1, "one level, one file");
+    let o = ddc(&["open", s(&proj), "--export", "svg", s(&d.join("w.svg")), "--view", "plan:Nowhere"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("L0, L1") || String::from_utf8_lossy(&o.stderr).contains("L0, L1"));
+    let o = ddc(&["open", s(&proj), "--export", "svg", s(&d.join("x.svg")), "--view", "section:A"]);
+    assert_ne!(o.status.code(), Some(0));
+}
+
+#[test]
+fn auto_sheets_makes_pdf_work_and_glb_needs_no_sheets() {
+    let d = tmp("autopdf");
+    let (proj, _) = fixture(&d);
+    let pdf = d.join("p.pdf");
+    let o = ddc(&["open", s(&proj), "--export", "pdf", s(&pdf)]);
+    assert_eq!(o.status.code(), Some(2), "no sheet without the flag");
+    let o = ddc(&["open", s(&proj), "--export", "pdf", s(&pdf), "--auto-sheets"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF"));
+    let glb = d.join("m.glb");
+    let o = ddc(&["open", s(&proj), "--export", "glb", s(&glb)]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(&std::fs::read(&glb).unwrap()[..4], b"glTF");
+}
+
+#[test]
 fn run_refuses_to_overwrite_the_input() {
     let d = tmp("run_same");
     let (proj, _) = fixture(&d);

@@ -107,6 +107,11 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             "--allow-unreviewed" => allow_unreviewed = true,
             "--sheets" => sheets = true,
             "--auto-sheets" => crate::export::AUTO_SHEETS.store(true, std::sync::atomic::Ordering::Relaxed),
+            "--view" => {
+                let v = it.next().ok_or("--view needs plan:<level name>")?.to_string_lossy().into_owned();
+                let l = crate::export::parse_view(&v)?;
+                *crate::export::VIEW_LEVEL.lock().map_err(|e| e.to_string())? = Some(l);
+            }
             "--ifc" => ifc = true,
             o @ ("--parent" | "--depth" | "--name" | "--author" | "--message" | "--project-id" | "--erp-url" | "--revision-id"
             | "--created-at" | "--imported-from") => {

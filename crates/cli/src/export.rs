@@ -33,6 +33,10 @@ pub enum Format {
     Estimate,
     /// One SVG per sheet: the first at the output path, the others beside it.
     Svg,
+    /// Every sheet as one page of a single PDF.
+    Pdf,
+    /// Binary glTF of the model-level bodies.
+    Glb,
 }
 
 impl Format {
@@ -73,8 +77,10 @@ impl Format {
             "csv" => Ok(Self::Csv),
             "estimate" => Ok(Self::Estimate),
             "svg" => Ok(Self::Svg),
+            "pdf" => Ok(Self::Pdf),
+            "glb" => Ok(Self::Glb),
             o => Err(format!(
-                "unknown export format '{o}': expected ifc, ifc2x3, ifc4, ifc4x3, xlsx, estimate, csv, stl, obj, step, step242, 3mf or svg{}",
+                "unknown export format '{o}': expected ifc, ifc2x3, ifc4, ifc4x3, xlsx, estimate, csv, stl, obj, step, step242, 3mf, svg, pdf or glb{}",
                 if cfg!(feature = "dxf-export") { " or dxf" } else { "" }
             )),
         }
@@ -93,6 +99,8 @@ impl Format {
             Self::Step(Schema::Ap242, _) => "step242",
             Self::ThreeMf(_) => "3mf",
             Self::Svg => "svg",
+            Self::Pdf => "pdf",
+            Self::Glb => "glb",
         }
     }
 }
@@ -253,6 +261,31 @@ pub fn write_from(
                 Ok(warns)
             }
             Format::Svg => svg_sheets(m, out, &tmp, force),
+            Format::Pdf => {
+                let (sheets, warns) = compose_sheets(m)?;
+                let pages: Vec<_> = sheets.into_iter().map(|(_, s)| s).collect();
+                let bytes = ddc_io::pdf::export_pdf(&pages).map_err(|e| e.to_string())?;
+                std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
+                Ok(warns)
+            }
+            Format::Glb => {
+                let (set, warns) = MeshSet::from_model(m)?;
+                let title = out.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let mut g = ddc_io::gltf::Scene::new(&title);
+                let mats: Vec<usize> = set.materials.iter().map(|x| g.material(&x.name, x.rgba, serde_json::Value::Null)).collect();
+                let fallback = g.material("default", [0.8, 0.8, 0.8, 1.0], serde_json::Value::Null);
+                for p in &set.parts {
+                    let pos: Vec<[f32; 3]> = p.positions.iter().map(|v| v.map(|c| c as f32)).collect();
+                    let mat = p.material.and_then(|i| mats.get(i).copied()).unwrap_or(fallback);
+                    let extras = serde_json::json!({"ddc": {"category": p.category, "key": p.key}});
+                    g.add_part(&p.name, mat, &pos, &p.triangles, extras);
+                }
+                if g.nodes.is_empty() {
+                    return Err("the model has no body to write as glb: only model-level bodies are written without the editor".into());
+                }
+                ddc_io::gltf::write_glb_file(&g, &tmp)?;
+                Ok(warns)
+            }
         }
     })();
     match res {
@@ -270,11 +303,42 @@ pub fn write_from(
     }
 }
 
-/// `--auto-sheets`: svg of a model without sheets first gets one plan sheet per level.
+/// `--auto-sheets`: svg and pdf of a model without sheets first get one plan sheet per level.
 pub static AUTO_SHEETS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Adds a plan sheet set (A3, 1:100, one sheet per level) to a private copy that has no sheets.
+/// `--view plan:<level>`: svg and pdf write one plan sheet of this level instead of the sheets.
+pub static VIEW_LEVEL: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Sheets made for `--view`: the only ones written.
+static VIEW_SHEETS: std::sync::Mutex<Option<Vec<i64>>> = std::sync::Mutex::new(None);
+
+/// Reads `plan:<level>` of `--view`.
+pub fn parse_view(v: &str) -> Result<String, String> {
+    match v.split_once(':') {
+        Some(("plan", l)) if !l.trim().is_empty() => Ok(l.trim().to_string()),
+        _ => Err(format!("--view {v}: expected plan:<level name>")),
+    }
+}
+
+pub fn is_sheet_format(f: Format) -> bool {
+    matches!(f, Format::Svg | Format::Pdf)
+}
+
+/// Adds the plan sheets a sheet export needs to a private copy: the `--view` level, or one
+/// per level for a model without sheets (`--auto-sheets`).
 pub fn add_auto_sheets(m: &mut Model) -> Result<(), String> {
+    let view = VIEW_LEVEL.lock().map_err(|e| e.to_string())?.clone();
+    let tpl = ddc_model::SheetDef::new("A-101", "Plan");
+    if let Some(name) = view {
+        let levels = m.level_list().map_err(|e| e.to_string())?;
+        let Some(l) = levels.iter().find(|l| l.1.trim().to_lowercase() == name.to_lowercase()) else {
+            let names: Vec<&str> = levels.iter().map(|l| l.1.as_str()).collect();
+            return Err(format!("--view plan:{name}: no such level; the model has {}", names.join(", ")));
+        };
+        let (_, ids) = m.add_plan_sheet_set("View", &tpl, &[l.0], 100.0, (176.4, 172.3)).map_err(|e| e.to_string())?;
+        *VIEW_SHEETS.lock().map_err(|e| e.to_string())? = Some(ids);
+        return Ok(());
+    }
     if !m.sheets().map_err(|e| e.to_string())?.is_empty() {
         return Ok(());
     }
@@ -286,18 +350,30 @@ pub fn add_auto_sheets(m: &mut Model) -> Result<(), String> {
     if levels.is_empty() {
         return Err("--auto-sheets: the model has no level to make a plan sheet from".into());
     }
-    let tpl = ddc_model::SheetDef::new("A-101", "Plan");
     m.add_plan_sheet_set("Plans", &tpl, &levels, 100.0, (176.4, 172.3)).map_err(|e| e.to_string())?;
     Ok(())
 }
 
-/// Every sheet as SVG: the first to `first` (the temporary output), the others beside `out`
-/// as `<stem>-<number>.svg`.
-fn svg_sheets(m: &Model, out: &Path, first: &Path, force: bool) -> Result<Vec<String>, String> {
-    use ddc_io::sheets::{file_name, print_composed, Ctx, LengthUnits, SheetRefs};
-    let sheets = m.sheets().map_err(|e| e.to_string())?;
+/// The sheets to write: the `--view` ones when given, else all.
+fn export_sheet_list(m: &Model) -> Result<Vec<(i64, ddc_model::SheetDef)>, String> {
+    let all = m.sheets().map_err(|e| e.to_string())?;
+    let only = VIEW_SHEETS.lock().map_err(|e| e.to_string())?.clone();
+    Ok(match only {
+        Some(ids) => all.into_iter().filter(|(id, _)| ids.contains(id)).collect(),
+        None => all,
+    })
+}
+
+const NO_SHEET: &str = "the model has no sheet to write: svg and pdf export sheets, not views. Pass --auto-sheets (one plan per level) or --view plan:<level>, or add a sheet in the editor, save, and run again";
+
+type Composed = (Vec<(ddc_model::SheetDef, ddc_io::pdf::Sheet)>, Vec<String>);
+
+/// Every sheet composed to a print sheet, with the compose warnings.
+fn compose_sheets(m: &Model) -> Result<Composed, String> {
+    use ddc_io::sheets::{Ctx, LengthUnits, SheetRefs};
+    let sheets = export_sheet_list(m)?;
     if sheets.is_empty() {
-        return Err("the model has no sheet to write as svg: svg exports sheets, not views. Add a sheet in the editor (Sheets, New sheet), save, and run again, or use ddc-app --file <in> --screenshot <png> for a view".into());
+        return Err(NO_SHEET.into());
     }
     let refs = SheetRefs::load(m).map_err(|e| e.to_string())?;
     let none = |_: &str| -> Option<ddc_io::sheets::Table> { None };
@@ -316,14 +392,8 @@ fn svg_sheets(m: &Model, out: &Path, first: &Path, force: bool) -> Result<Vec<St
             .unwrap_or(k)
             .to_string()
     };
-    let stem = out.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let beside = |number: &str, name: &str| {
-        out.with_file_name(file_name("{stem}-{number}", number, name, "svg").replace("{stem}", &stem))
-    };
-    let others: Vec<PathBuf> = sheets.iter().skip(1).map(|(_, d)| beside(&d.number, &d.name)).collect();
-    let others: Vec<&Path> = others.iter().map(|p| p.as_path()).collect();
-    check_new(out, &others, force)?;
     let mut warns = vec![];
+    let mut out = vec![];
     for (i, (id, def)) in sheets.iter().enumerate() {
         let ctx = Ctx {
             units: LengthUnits::Metric,
@@ -333,13 +403,31 @@ fn svg_sheets(m: &Model, out: &Path, first: &Path, force: bool) -> Result<Vec<St
             text: &text,
             refs: Some(&refs),
         };
-        let c = print_composed(m, *id, &ctx).map_err(|e| format!("{}: {e}", def.number))?;
+        let c = ddc_io::sheets::print_composed(m, *id, &ctx).map_err(|e| format!("{}: {e}", def.number))?;
         warns.extend(c.warnings.iter().map(|w| format!("{}: {w}", def.number)));
+        out.push((def.clone(), c.drawing.to_pdf_sheet()));
+    }
+    Ok((out, warns))
+}
+
+/// Every sheet as SVG: the first to `first` (the temporary output), the others beside `out`
+/// as `<stem>-<number>.svg`.
+fn svg_sheets(m: &Model, out: &Path, first: &Path, force: bool) -> Result<Vec<String>, String> {
+    use ddc_io::sheets::file_name;
+    let (sheets, warns) = compose_sheets(m)?;
+    let stem = out.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let beside = |number: &str, name: &str| {
+        out.with_file_name(file_name("{stem}-{number}", number, name, "svg").replace("{stem}", &stem))
+    };
+    let others: Vec<PathBuf> = sheets.iter().skip(1).map(|(d, _)| beside(&d.number, &d.name)).collect();
+    let others: Vec<&Path> = others.iter().map(|p| p.as_path()).collect();
+    check_new(out, &others, force)?;
+    for (i, (def, sheet)) in sheets.iter().enumerate() {
         let o = ddc_io::svg::Options {
             title: format!("{} {}", def.number, def.name).trim().to_string(),
             ..Default::default()
         };
-        let svg = ddc_io::svg::write(&c.drawing.to_pdf_sheet(), &o)?;
+        let svg = ddc_io::svg::write(sheet, &o)?;
         if i == 0 {
             std::fs::write(first, svg).map_err(|e| e.to_string())?;
         } else {

@@ -53,12 +53,14 @@ pub fn run_job(job: &Job, inputs: &[&Path], quiet: bool) -> JobResult {
         }
     };
     steps.insert(0, Step::pass("open", t, None, loaded.warnings.clone()));
-    if export::AUTO_SHEETS.load(std::sync::atomic::Ordering::Relaxed)
-        && allowed.iter().any(|(f, _)| *f == Format::Svg)
-    {
+    let want_sheets = export::AUTO_SHEETS.load(std::sync::atomic::Ordering::Relaxed)
+        || export::VIEW_LEVEL.lock().map(|v| v.is_some()).unwrap_or(false);
+    if want_sheets && allowed.iter().any(|(f, _)| export::is_sheet_format(*f)) {
         if let Err(e) = export::add_auto_sheets(&mut loaded.model) {
-            steps.push(Step::fail("export:svg", Instant::now(), e));
-            allowed.retain(|(f, _)| *f != Format::Svg);
+            for (f, _) in allowed.iter().filter(|(f, _)| export::is_sheet_format(*f)) {
+                steps.push(Step::fail(&format!("export:{}", f.name()), Instant::now(), e.clone()));
+            }
+            allowed.retain(|(f, _)| !export::is_sheet_format(*f));
         }
     }
     let mut doc = None;
