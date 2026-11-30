@@ -1221,6 +1221,27 @@ fn autosave_ru() {
     autosave(Lang::Ru);
 }
 
+/// The notes shown once after an update.
+fn update_news(lang: Lang) {
+    let mut app = app_neutral(lang);
+    let p = probe("ri12.news", |ctx| {
+        crate::update::news_layout_frame(&mut app, ctx)
+    });
+    let tag = format!("update news {lang:?}");
+    assert_contract(&tag, &p, false);
+    assert_language(&tag, &p, lang);
+}
+
+#[test]
+fn update_news_en() {
+    update_news(Lang::En);
+}
+
+#[test]
+fn update_news_ru() {
+    update_news(Lang::Ru);
+}
+
 #[test]
 fn history_revert_all_en() {
     history_revert_all(Lang::En);

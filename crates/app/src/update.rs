@@ -1177,17 +1177,28 @@ fn news_dialog(app: &mut EditorApp, ctx: &egui::Context, r: &Release) {
     }
 }
 
+/// The release the screenshot scenes and the layout probe show.
+fn demo_release() -> Release {
+    Release {
+        version: "9.0.0".into(),
+        date: "2026-11-20".into(),
+        summary: "- **AI** in 45 languages\n- Drawings in your language\n- Faster section views on large models\n- Fixes in IFC export".into(),
+        url: String::new(),
+    }
+}
+
+/// The once-after-update notes of the demo release, drawn alone (layout contract).
+#[cfg(test)]
+pub(crate) fn news_layout_frame(app: &mut EditorApp, ctx: &egui::Context) {
+    news_dialog(app, ctx, &demo_release());
+}
+
 /// Screenshot scene of a newer release: `toast`, `dialog` or `news` (ui-shot `update-demo`).
 pub fn demo(app: &mut EditorApp, scene: &str) -> Result<(), String> {
     if !["toast", "dialog", "news"].contains(&scene) {
         return Err("update-demo toast|dialog|news".into());
     }
-    let rel = Release {
-        version: "9.0.0".into(),
-        date: "2026-11-20".into(),
-        summary: "- **AI** in 45 languages\n- Drawings in your language\n- Faster section views on large models\n- Fixes in IFC export".into(),
-        url: String::new(),
-    };
+    let rel = demo_release();
     with(|st| {
         st.started = true;
         st.settings = Some(Settings { seen: "9.0.0".into(), ..Settings::default() });
