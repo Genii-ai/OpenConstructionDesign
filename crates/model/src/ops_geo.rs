@@ -149,13 +149,6 @@ fn elevation(m: &Model, level: i64) -> Result<f64, Fail> {
 /// One element from a form: a solid, or a mass for `geometry.mass` extrusions. Sweeps and lofts
 /// go through `geo_req`, which picks solid or mass by the form; the receipt carries the real cat.
 fn build(m: &mut Model, run: &Run, meta: &GeoMeta, form: &Form, mass: bool) -> Result<GeoBuilt, Fail> {
-    let placed;
-    let meta = if mass {
-        meta
-    } else {
-        placed = on_its_level(m, meta, form)?;
-        &placed
-    };
     match form {
         Form::Extrude { profile, frame, start, end } => {
             let level = need_level(meta.level, "an extrusion")?;
@@ -216,38 +209,6 @@ fn build(m: &mut Model, run: &Run, meta: &GeoMeta, form: &Form, mass: bool) -> R
             "revolve about a 3D axis is not lowered yet; use extrude, sweep or loft",
         )),
     }
-}
-
-/// A body belongs to the level whose elevation range holds its lowest point, whatever level the
-/// request named (a script gives every part one default level); below the lowest level or for
-/// a form that follows another element the named level stays.
-fn on_its_level(m: &Model, meta: &GeoMeta, form: &Form) -> Result<GeoMeta, Fail> {
-    let mut out = meta.clone();
-    if meta.level.is_none() {
-        return Ok(out);
-    }
-    if let Some(l) = base_z(form)?.map(|z| m.level_at(z)).transpose()?.flatten() {
-        out.level = Some(l);
-    }
-    Ok(out)
-}
-
-/// Lowest absolute z the form is known to reach along its axis, points or sections.
-fn base_z(form: &Form) -> Result<Option<f64>, Fail> {
-    let low = |it: &mut dyn Iterator<Item = f64>| it.fold(None, |a: Option<f64>, z| Some(a.map_or(z, |a| a.min(z))));
-    Ok(match form {
-        Form::Extrude { frame, start, end, .. } => {
-            let (o, ax) = (frame.origin.to_m()[2], unit3(&frame.z)?[2]);
-            low(&mut [start.to_m(), end.to_m()].into_iter().map(|t| o + t * ax))
-        }
-        Form::Loft { sections, path: None } => {
-            low(&mut sections.iter().map(|s| s.frame.origin.to_m()[2]))
-        }
-        Form::Sweep { path: Path::Polyline { pts, .. }, .. } => {
-            low(&mut pts.iter().map(|p| p.to_m()[2]))
-        }
-        _ => None,
-    })
 }
 
 /// New form of an extruded solid, in place: the id, level, name, material and void flag stay,
