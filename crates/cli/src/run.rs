@@ -25,6 +25,8 @@ pub struct RunArgs {
     pub level: Option<String>,
     pub allow_many: bool,
     pub levels: u32,
+    /// Replace `out` when it exists.
+    pub force: bool,
 }
 
 fn kind_name(k: ErrorKind) -> &'static str {
@@ -59,9 +61,10 @@ fn params_json(p: &[(String, String)]) -> Value {
     Value::Object(m)
 }
 
-pub(crate) fn save(model: &mut ddc_model::Model, out: &Path) -> Result<Vec<String>, String> {
+pub(crate) fn save(model: &mut ddc_model::Model, out: &Path, force: bool) -> Result<Vec<String>, String> {
     let ext = load::ext_of(out);
     if ext == "ddc" {
+        export::check_new(out, &[], force)?;
         let tmp = out.with_extension("ddc.part");
         model
             .save_project_to(&tmp, &mut |_, _| Ok(()))
@@ -74,7 +77,7 @@ pub(crate) fn save(model: &mut ddc_model::Model, out: &Path) -> Result<Vec<Strin
     } else {
         let f = Format::parse(&ext)
             .map_err(|_| format!("output must be .ddc, .ifc, .xlsx or .csv, got .{ext}"))?;
-        export::write(model, f, out)
+        export::write(model, f, out, force)
     }
 }
 
@@ -90,6 +93,10 @@ fn execute(a: &RunArgs, quiet: bool) -> Outcome {
     let mut inputs: Vec<&Path> = vec![&a.script];
     inputs.extend(a.project.as_deref());
     if let Err(e) = export::check_out(&a.out, &inputs) {
+        o.steps.push(Step::fail("check", t, e));
+        return o;
+    }
+    if let Err(e) = export::check_new(&a.out, &[], a.force) {
         o.steps.push(Step::fail("check", t, e));
         return o;
     }
@@ -183,7 +190,7 @@ fn execute(a: &RunArgs, quiet: bool) -> Outcome {
     let t = Instant::now();
     progress(quiet, &format!("writing {}", a.out.display()));
     let out = a.out.to_string_lossy().into_owned();
-    let r = guarded(|| save(&mut loaded.model, &a.out)).map(|w| (Some(out), w));
+    let r = guarded(|| save(&mut loaded.model, &a.out, a.force)).map(|w| (Some(out), w));
     o.steps.push(Step::of("save", t, r));
     o
 }

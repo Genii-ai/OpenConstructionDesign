@@ -14,12 +14,14 @@ pub enum Cmd {
     Open {
         file: PathBuf,
         exports: Vec<(Format, PathBuf)>,
+        force: bool,
     },
     Info {
         file: PathBuf,
     },
     Batch {
         jobs: PathBuf,
+        force: bool,
     },
     Run(crate::run::RunArgs),
     New(crate::new::NewArgs),
@@ -101,7 +103,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             }
             "--brief" => brief = Some(PathBuf::from(it.next().ok_or("--brief needs a file")?)),
             "--metrics" => metrics = Some(PathBuf::from(it.next().ok_or("--metrics needs a file")?)),
-            "--force" => force = true,
+            "--force" | "--overwrite" => force = true,
             "--allow-unreviewed" => allow_unreviewed = true,
             "--sheets" => sheets = true,
             "--ifc" => ifc = true,
@@ -146,7 +148,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             if exports.is_empty() {
                 return Err("open: at least one --export <fmt> <out> is required".into());
             }
-            Cmd::Open { file, exports }
+            Cmd::Open { file, exports, force }
         }
         "info" => {
             no_export()?;
@@ -156,6 +158,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             no_export()?;
             Cmd::Batch {
                 jobs: one("jobs file")?,
+                force,
             }
         }
         "new" => {
@@ -180,6 +183,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
                 level,
                 allow_many,
                 levels: levels.unwrap_or(1),
+                force,
             })
         }
         "gen" => {

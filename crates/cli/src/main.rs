@@ -15,17 +15,18 @@ fn main() {
     let (text, code) = match p.cmd {
         Cmd::Help => (HELP.to_string(), 0),
         Cmd::Version => (format!("ddc {}\n", env!("CARGO_PKG_VERSION")), 0),
-        Cmd::Open { file, exports } => {
+        Cmd::Open { file, exports, force } => {
             let job = cmd::Job {
                 id: None,
                 file,
                 info: false,
                 exports,
+                force,
             };
             cmd::open(&job, p.json, p.quiet)
         }
         Cmd::Info { file } => cmd::info(&file, p.json, p.quiet),
-        Cmd::Batch { jobs } => cmd::batch(&jobs, p.json, p.quiet),
+        Cmd::Batch { jobs, force } => cmd::batch(&jobs, force, p.json, p.quiet),
         Cmd::Run(a) => run::run(&a, p.json, p.quiet),
         Cmd::New(a) => ddc_cli::new::run(&a, p.json, p.quiet),
         Cmd::AiProfile(a) => ddc_cli::ai_profile::run(&a, p.json, p.quiet),

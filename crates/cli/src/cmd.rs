@@ -17,6 +17,8 @@ pub struct Job {
     pub file: PathBuf,
     pub info: bool,
     pub exports: Vec<(Format, PathBuf)>,
+    /// Replace outputs that already exist.
+    pub force: bool,
 }
 
 pub struct JobResult {
@@ -53,7 +55,7 @@ pub fn run_job(job: &Job, inputs: &[&Path], quiet: bool) -> JobResult {
         let t = Instant::now();
         progress(quiet, &format!("writing {}", out.display()));
         let name = format!("export:{}", fmt.name());
-        let r = guarded(|| export::write_from(&loaded.model, fmt, &out, Some(&job.file)))
+        let r = guarded(|| export::write_from(&loaded.model, fmt, &out, Some(&job.file), job.force))
             .map(|w| (Some(out.to_string_lossy().into_owned()), w));
         steps.push(Step::of(&name, t, r));
     }
@@ -125,6 +127,7 @@ pub fn info(file: &Path, json_out: bool, quiet: bool) -> (String, i32) {
         file: file.into(),
         info: true,
         exports: vec![],
+        force: false,
     };
     let r = run_job(&job, &[file], quiet);
     match r.info {
@@ -184,6 +187,7 @@ pub fn parse_jobs(text: &str, base: &Path) -> Result<Vec<Job>, String> {
             file: path(file),
             info: j["info"].as_bool().unwrap_or(false),
             exports,
+            force: false,
         });
     }
     if out.is_empty() {
@@ -207,12 +211,12 @@ fn duplicate_out(jobs: &[Job]) -> Option<String> {
 }
 
 /// `batch`: every job runs; a failure is recorded and the next job starts.
-pub fn batch(jobs_file: &Path, json_out: bool, quiet: bool) -> (String, i32) {
+pub fn batch(jobs_file: &Path, force: bool, json_out: bool, quiet: bool) -> (String, i32) {
     let parsed = std::fs::read_to_string(jobs_file)
         .map_err(|e| format!("{}: {e}", jobs_file.display()))
         .and_then(|t| parse_jobs(&t, jobs_file.parent().unwrap_or(Path::new(""))));
     let jobs = match parsed {
-        Ok(j) => j,
+        Ok(j) => j.into_iter().map(|j| Job { force, ..j }).collect::<Vec<_>>(),
         Err(e) => {
             let t = if json_out {
                 json!({"schema": LOG_SCHEMA, "command": "batch", "exit": EXIT_FAILED, "error": e})

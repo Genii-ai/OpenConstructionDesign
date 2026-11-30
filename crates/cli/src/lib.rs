@@ -33,7 +33,8 @@ pub const HELP: &str = "\
 ddc <command> [options]     batch work on model files, no window, no GPU
 
   ddc open <file> --export <ifc|xlsx|estimate|csv|stl|obj|step|3mf|svg> <out> [--export <fmt> <out> ...]
-      Open a file and write the exports. The input file is never overwritten.
+      Open a file and write the exports. The input file is never overwritten, and an existing
+      output is kept unless --force (alias --overwrite).
       ifc keeps the schema of an IFC input (IFC4X3_ADD2 otherwise); ifc2x3, ifc4 and ifc4x3
       choose it. csv: one row per element with its columns, GlobalId and properties.
       stl (binary) and obj (+ .mtl, a group per element key) take a unit: stl:mm, obj:m

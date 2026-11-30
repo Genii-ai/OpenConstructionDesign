@@ -127,14 +127,26 @@ pub fn check_out(out: &Path, inputs: &[&Path]) -> Result<(), String> {
     }
 }
 
+/// An existing output is kept unless `force`: a script or batch must not destroy a file the
+/// caller never named as replaceable.
+pub fn check_new(out: &Path, companions: &[&Path], force: bool) -> Result<(), String> {
+    if force {
+        return Ok(());
+    }
+    match std::iter::once(out).chain(companions.iter().copied()).find(|p| p.exists()) {
+        Some(p) => Err(format!("{} exists: pass --force (or --overwrite) to replace it", p.display())),
+        None => Ok(()),
+    }
+}
+
 /// One row per element: `category,id,level,global_id`, the element's columns and properties.
 pub fn csv_text(m: &Model) -> Result<String, String> {
     ddc_io::table_csv::csv_full(m)
 }
 
 /// Writes `fmt` of `m` to `out`; returns export warnings.
-pub fn write(m: &Model, fmt: Format, out: &Path) -> Result<Vec<String>, String> {
-    write_from(m, fmt, out, None)
+pub fn write(m: &Model, fmt: Format, out: &Path, force: bool) -> Result<Vec<String>, String> {
+    write_from(m, fmt, out, None, force)
 }
 
 /// [`write`] for a model read from `source`: an IFC output keeps the schema of an IFC source
@@ -144,7 +156,11 @@ pub fn write_from(
     fmt: Format,
     out: &Path,
     source: Option<&Path>,
+    force: bool,
 ) -> Result<Vec<String>, String> {
+    let mtl = out.with_extension("mtl");
+    let companions: &[&Path] = if matches!(fmt, Format::Obj(_)) { &[&mtl] } else { &[] };
+    check_new(out, companions, force)?;
     let name = out
         .file_name()
         .ok_or("output has no file name")?
@@ -236,7 +252,7 @@ pub fn write_from(
                 }
                 Ok(warns)
             }
-            Format::Svg => svg_sheets(m, out, &tmp),
+            Format::Svg => svg_sheets(m, out, &tmp, force),
         }
     })();
     match res {
@@ -256,7 +272,7 @@ pub fn write_from(
 
 /// Every sheet as SVG: the first to `first` (the temporary output), the others beside `out`
 /// as `<stem>-<number>.svg`.
-fn svg_sheets(m: &Model, out: &Path, first: &Path) -> Result<Vec<String>, String> {
+fn svg_sheets(m: &Model, out: &Path, first: &Path, force: bool) -> Result<Vec<String>, String> {
     use ddc_io::sheets::{file_name, print_composed, Ctx, LengthUnits, SheetRefs};
     let sheets = m.sheets().map_err(|e| e.to_string())?;
     if sheets.is_empty() {
@@ -280,6 +296,12 @@ fn svg_sheets(m: &Model, out: &Path, first: &Path) -> Result<Vec<String>, String
             .to_string()
     };
     let stem = out.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let beside = |number: &str, name: &str| {
+        out.with_file_name(file_name("{stem}-{number}", number, name, "svg").replace("{stem}", &stem))
+    };
+    let others: Vec<PathBuf> = sheets.iter().skip(1).map(|(_, d)| beside(&d.number, &d.name)).collect();
+    let others: Vec<&Path> = others.iter().map(|p| p.as_path()).collect();
+    check_new(out, &others, force)?;
     let mut warns = vec![];
     for (i, (id, def)) in sheets.iter().enumerate() {
         let ctx = Ctx {
@@ -300,7 +322,7 @@ fn svg_sheets(m: &Model, out: &Path, first: &Path) -> Result<Vec<String>, String
         if i == 0 {
             std::fs::write(first, svg).map_err(|e| e.to_string())?;
         } else {
-            let p = out.with_file_name(file_name("{stem}-{number}", &def.number, &def.name, "svg").replace("{stem}", &stem));
+            let p = beside(&def.number, &def.name);
             let tmp = p.with_file_name(format!(".{}.ddc-tmp", p.file_name().unwrap_or_default().to_string_lossy()));
             std::fs::write(&tmp, svg).map_err(|e| e.to_string())?;
             std::fs::rename(&tmp, &p).map_err(|e| {

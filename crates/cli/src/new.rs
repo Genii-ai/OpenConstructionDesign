@@ -58,7 +58,7 @@ fn write(a: &NewArgs) -> Result<(Option<String>, Vec<String>), String> {
         return Err(format!("{} exists; choose a new name or add --force", a.out.display()));
     }
     let mut m = fresh(a.levels)?;
-    let w = crate::run::save(&mut m, &a.out)?;
+    let w = crate::run::save(&mut m, &a.out, a.force)?;
     Ok((Some(a.out.to_string_lossy().into_owned()), w))
 }
 
