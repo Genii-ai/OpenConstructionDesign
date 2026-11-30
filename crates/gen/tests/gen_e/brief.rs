@@ -60,9 +60,10 @@ fn the_loop_repairs_what_the_spec_can_say_and_names_the_rest() {
     assert_eq!(rounds.len(), 2, "{:#?}", rounds.iter().map(|r| &r.check.report).collect::<Vec<_>>());
     let first = &rounds[0].check;
     assert!(!first.settled);
+    // the curtain wall needs no repair: parse_spec already turns the keyword into design.facade
     assert_eq!(
         first.repair,
-        Some(json!({"design": {"massing": "l", "facade": "curtain", "balconies": "balcony"}}))
+        Some(json!({"design": {"massing": "l", "balconies": "balcony"}}))
     );
     let last = &rounds[1].check;
     assert!(last.settled && last.repair.is_none());
@@ -186,8 +187,9 @@ fn a_sprinkler_keyword_builds_the_system_at_any_height() {
     let (s, p) = build(&v).unwrap();
     assert_eq!(s.sprinklers, Some(true));
     assert!(p.fire.heads > 0 && !p.fire.risers.is_empty(), "no heads or riser");
+    // a word in any language is reported by its feature keyword
     let met = check(&s, &p).report["features"]["met"].clone();
-    assert!(met.as_array().unwrap().iter().any(|f| *f == ru("sprinklers")), "{met}");
+    assert!(met.as_array().unwrap().iter().any(|f| *f == "sprinklers"), "{met}");
 }
 
 #[test]
