@@ -38,16 +38,22 @@ fn edit_distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
+/// The valid name nearest to a mistyped one, if any is near enough to be the same word.
+pub fn closest_name<'a>(key: &str, names: &[&'a str]) -> Option<&'a str> {
+    let key = key.trim().to_lowercase();
+    names
+        .iter()
+        .map(|n| (edit_distance(&key, &n.to_lowercase()), *n))
+        .min_by_key(|(d, n)| (*d, n.len()))
+        .filter(|(d, n)| *d <= (n.chars().count() / 3).max(2))
+        .map(|(_, n)| n)
+}
+
 /// "; did you mean x" for the nearest valid name, else the valid names (the caller's text is
 /// only compared, never echoed).
 fn closest_hint(key: &str, names: &[&str]) -> String {
-    let key = key.to_lowercase();
-    let best = names
-        .iter()
-        .map(|n| (edit_distance(&key, &n.to_lowercase()), *n))
-        .min_by_key(|(d, n)| (*d, n.len()));
-    match best {
-        Some((d, n)) if d <= (n.chars().count() / 3).max(2) => format!("; did you mean {n}"),
+    match closest_name(key, names) {
+        Some(n) => format!("; did you mean {n}"),
         _ if names.is_empty() => "; this takes no fields".to_string(),
         _ => {
             let shown: Vec<&str> = names.iter().copied().take(12).collect();

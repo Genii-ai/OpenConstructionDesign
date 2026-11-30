@@ -155,18 +155,68 @@ pub fn resolve_cols(tbs: &[&Table], names: &[String]) -> Result<Vec<usize>, Stri
     if unknown.is_empty() {
         return Ok(cols);
     }
-    Err(format!(
-        "unknown column(s): {}; valid keys: {}",
-        unknown.join(", "),
-        tb.cols.iter().map(|c| c.key.as_str()).collect::<Vec<_>>().join(", ")
-    ))
+    Err(unknown_names("column(s)", &unknown, tb))
+}
+
+/// Alternative words for column keys, tried when a name matches no key or title. Each word
+/// lists the keys it can mean; the first one the table has wins.
+const ALIASES: &[(&str, &[&str])] = &[
+    ("width", &["w"]),
+    ("height", &["h"]),
+    ("thickness", &["th"]),
+    ("length", &["len"]),
+    ("volume", &["vol"]),
+    ("surface", &["surf"]),
+    ("name", &["name", "type"]),
+];
+
+/// The error for names no column answers to: what was asked, the nearest key when one is
+/// near, and every valid key.
+pub fn unknown_names(what: &str, names: &[&str], tb: &Table) -> String {
+    let keys: Vec<&str> = tb.cols.iter().map(|c| c.key.as_str()).collect();
+    // words a name can be taken for: the keys, the titles and the synonyms, each leading to a key
+    let mut words: Vec<(String, &str)> = vec![];
+    for c in &tb.cols {
+        words.push((c.key.clone(), c.key.as_str()));
+        words.push((c.title.to_lowercase(), c.key.as_str()));
+    }
+    for (w, ks) in ALIASES {
+        if let Some(c) = ks.iter().find_map(|k| tb.cols.iter().find(|c| c.key == *k)) {
+            words.push((w.to_string(), c.key.as_str()));
+        }
+    }
+    let list: Vec<&str> = words.iter().map(|w| w.0.as_str()).collect();
+    let hints: Vec<String> = names
+        .iter()
+        .filter_map(|n| {
+            let w = ddc_ai::schema::closest_name(n, &list)?;
+            let k = words.iter().find(|x| x.0 == w)?.1;
+            Some(format!("{} -> {k}", crate::ai::fmt::text(n)))
+        })
+        .collect();
+    let did = if hints.is_empty() { String::new() } else { format!("; did you mean {}", hints.join(", ")) };
+    format!(
+        "unknown {what}: {}{did}; valid keys: {}",
+        names.iter().map(|n| crate::ai::fmt::text(n)).collect::<Vec<_>>().join(", "),
+        keys.join(", ")
+    )
 }
 
 pub fn find_col(tbs: &[&Table], name: &str) -> Option<usize> {
     let name = name.trim();
-    (0..tbs[0].cols.len()).find(|&j| {
+    let direct = (0..tbs[0].cols.len()).find(|&j| {
         tbs[0].cols[j].key.eq_ignore_ascii_case(name)
             || tbs.iter().any(|t| t.cols.get(j).is_some_and(|c| c.title == name))
+    });
+    direct.or_else(|| {
+        let word = name.to_lowercase().replace([' ', '_', '-'], "");
+        let case = (0..tbs[0].cols.len()).find(|&j| {
+            tbs.iter().any(|t| t.cols.get(j).is_some_and(|c| c.title.to_lowercase().replace([' ', '_', '-'], "") == word))
+        });
+        case.or_else(|| {
+            let keys = ALIASES.iter().find(|(w, _)| *w == word)?.1;
+            keys.iter().find_map(|k| tbs[0].cols.iter().position(|c| c.key == *k))
+        })
     })
 }
 
@@ -175,12 +225,9 @@ pub fn resolve_group(tbs: &[&Table], group: Option<&str>) -> Result<Option<usize
     let Some(g) = group.map(str::trim).filter(|g| !g.is_empty()) else {
         return Ok(None);
     };
-    find_col(tbs, g).map(Some).ok_or_else(|| {
-        format!(
-            "unknown group column: {g}; valid keys: {}",
-            tbs[0].cols.iter().map(|c| c.key.as_str()).collect::<Vec<_>>().join(", ")
-        )
-    })
+    find_col(tbs, g)
+        .map(Some)
+        .ok_or_else(|| unknown_names("group column", &[g], tbs[0]))
 }
 
 /// Runs `f` on the `first`-language table; only when it fails (a title of the other language)
@@ -405,6 +452,16 @@ mod tests {
         assert!(e.contains("id, type, len"), "{e}");
         let g = resolve_group(&[&tb], Some("tyep")).unwrap_err();
         assert!(g.contains("tyep") && g.contains("id, type, len"), "{g}");
+    }
+
+    #[test]
+    fn column_names_take_synonyms_and_misspellings_name_the_nearest_key() {
+        let tb = sample();
+        assert_eq!(resolve_cols(&[&tb], &names(&["Length", "name", "LEN"])).unwrap(), vec![2, 1, 2]);
+        let e = resolve_cols(&[&tb], &names(&["lenght"])).unwrap_err();
+        assert!(e.contains("did you mean lenght -> len"), "{e}");
+        let g = resolve_group(&[&tb], Some("tyep")).unwrap_err();
+        assert!(g.contains("tyep -> type"), "{g}");
     }
 
     #[test]

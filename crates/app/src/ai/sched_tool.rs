@@ -28,11 +28,7 @@ pub struct Made {
 }
 
 fn unknown(what: &str, name: &str, tb: &Table) -> String {
-    format!(
-        "unknown {what}: {}; valid keys: {}",
-        fmt::text(name),
-        tb.cols.iter().map(|c| c.key.as_str()).collect::<Vec<_>>().join(", ")
-    )
+    super::ui::consent::unknown_names(what, &[name], tb)
 }
 
 /// Resolves `a` against the tables of both languages: column names are keys or titles.
