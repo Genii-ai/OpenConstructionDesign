@@ -4,6 +4,7 @@
 //! faces on planes, cylinders, cones, spheres, tori and B-spline surfaces; one product per part
 //! and per assembly node, placements by item defined transformations; surface colours.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use ddc_geom::math::V3;
@@ -53,6 +54,7 @@ pub fn write(doc: &Doc, opt: &WriteOptions) -> Result<String, String> {
         k: opt.units.per_metre(),
         ctx: 0,
         styled: vec![],
+        shared: HashMap::new(),
     };
     let (sch, ac_name, apd) = match opt.schema {
         Schema::Ap214 => (
@@ -149,6 +151,8 @@ struct W {
     k: f64,
     ctx: u64,
     styled: Vec<u64>,
+    /// Geometry entities by text: equal points, directions, axes and surfaces are written once.
+    shared: HashMap<String, u64>,
 }
 
 /// STEP real: always with a decimal point, no negative zero.
@@ -157,6 +161,21 @@ fn num(x: f64) -> String {
     let mut s = format!("{x}");
     if !s.contains('.') && !s.contains('e') && !s.contains("inf") && !s.contains("NaN") {
         s.push('.');
+    }
+    s
+}
+
+/// A coordinate, direction component or length: at most 10 decimals (far below the file's own
+/// 1e-6 uncertainty), so float noise does not lengthen the text and equal points compare equal.
+fn short(x: f64) -> String {
+    if !x.is_finite() || x.abs() >= 1e15 {
+        return num(x);
+    }
+    let mut s = format!("{x:.10}");
+    let keep = s.trim_end_matches('0').len();
+    s.truncate(keep);
+    if s == "-0." {
+        s = "0.".into();
     }
     s
 }
@@ -235,19 +254,28 @@ impl W {
         let _ = writeln!(self.out, "#{}={};", self.n, s.as_ref());
         self.n
     }
+    /// An entity written once however often it is asked for (geometry only, never topology).
+    fn add_shared(&mut self, s: String) -> u64 {
+        if let Some(&id) = self.shared.get(&s) {
+            return id;
+        }
+        let id = self.add(&s);
+        self.shared.insert(s, id);
+        id
+    }
     fn pt(&mut self, p: V3) -> u64 {
         let k = self.k;
-        self.add(format!("CARTESIAN_POINT('',({},{},{}))", num(p.x * k), num(p.y * k), num(p.z * k)))
+        self.add_shared(format!("CARTESIAN_POINT('',({},{},{}))", short(p.x * k), short(p.y * k), short(p.z * k)))
     }
     fn dir(&mut self, d: V3) -> u64 {
-        self.add(format!("DIRECTION('',({},{},{}))", num(d.x), num(d.y), num(d.z)))
+        self.add_shared(format!("DIRECTION('',({},{},{}))", short(d.x), short(d.y), short(d.z)))
     }
     fn ax(&mut self, a: &Ax3) -> u64 {
         let (p, z, x) = (self.pt(a.o), self.dir(a.z), self.dir(a.x));
-        self.add(format!("AXIS2_PLACEMENT_3D('',#{p},#{z},#{x})"))
+        self.add_shared(format!("AXIS2_PLACEMENT_3D('',#{p},#{z},#{x})"))
     }
     fn len(&self, x: f64) -> String {
-        num(x * self.k)
+        short(x * self.k)
     }
 
     fn nurbs_curve(&mut self, c: &nurbs::Curve) -> u64 {
@@ -302,27 +330,27 @@ impl W {
         match s {
             Surface::Plane(a) => {
                 let a = self.ax(a);
-                self.add(format!("PLANE('',#{a})"))
+                self.add_shared(format!("PLANE('',#{a})"))
             }
             Surface::Cylinder { ax, r } => {
                 let a = self.ax(ax);
                 let r = self.len(*r);
-                self.add(format!("CYLINDRICAL_SURFACE('',#{a},{r})"))
+                self.add_shared(format!("CYLINDRICAL_SURFACE('',#{a},{r})"))
             }
             Surface::Cone { ax, r, semi } => {
                 let a = self.ax(ax);
                 let r = self.len(*r);
-                self.add(format!("CONICAL_SURFACE('',#{a},{r},{})", num(*semi)))
+                self.add_shared(format!("CONICAL_SURFACE('',#{a},{r},{})", num(*semi)))
             }
             Surface::Sphere { ax, r } => {
                 let a = self.ax(ax);
                 let r = self.len(*r);
-                self.add(format!("SPHERICAL_SURFACE('',#{a},{r})"))
+                self.add_shared(format!("SPHERICAL_SURFACE('',#{a},{r})"))
             }
             Surface::Torus { ax, major, minor } => {
                 let a = self.ax(ax);
                 let (r1, r2) = (self.len(*major), self.len(*minor));
-                self.add(format!("TOROIDAL_SURFACE('',#{a},{r1},{r2})"))
+                self.add_shared(format!("TOROIDAL_SURFACE('',#{a},{r1},{r2})"))
             }
             Surface::Nurbs(n) => self.nurbs_surface(n),
         }
@@ -350,18 +378,18 @@ impl W {
                     let p = self.pt(a);
                     let dd = self.dir(d.normalized());
                     let l = self.len(d.len());
-                    let v = self.add(format!("VECTOR('',#{dd},{l})"));
-                    self.add(format!("LINE('',#{p},#{v})"))
+                    let v = self.add_shared(format!("VECTOR('',#{dd},{l})"));
+                    self.add_shared(format!("LINE('',#{p},#{v})"))
                 }
                 Curve::Circle { ax, r } => {
                     let x = self.ax(ax);
                     let r = self.len(*r);
-                    self.add(format!("CIRCLE('',#{x},{r})"))
+                    self.add_shared(format!("CIRCLE('',#{x},{r})"))
                 }
                 Curve::Ellipse { ax, a, b } => {
                     let x = self.ax(ax);
                     let (a, b) = (self.len(*a), self.len(*b));
-                    self.add(format!("ELLIPSE('',#{x},{a},{b})"))
+                    self.add_shared(format!("ELLIPSE('',#{x},{a},{b})"))
                 }
                 Curve::Nurbs(n) => self.nurbs_curve(n),
             };

@@ -987,3 +987,61 @@ fn open_ifc_keeps_global_ids() {
         assert!(want.iter().any(|w| w.0 == "IFCPROJECT"), "{fmt}: no project");
     }
 }
+
+/// 150 identical octagonal columns at different places: the model's repeated members.
+fn repeated_fixture(dir: &Path) -> (PathBuf, usize, f64) {
+    use ddc_geom::arc::BulgeRing;
+    use ddc_geom::gsolid::{Form, Frame, Section};
+    use ddc_geom::math::{v2, v3};
+    let mut m = Model::open(":memory:").unwrap();
+    let lv = m.add_level("L0", 0.0).unwrap();
+    let octagon = BulgeRing {
+        pts: (0..8)
+            .map(|k| v2(0.2 * (k as f64 * 0.785398163397448).cos(), 0.2 * (k as f64 * 0.785398163397448).sin()))
+            .collect(),
+        bulges: vec![0.0; 8],
+    };
+    let mut vol = 0.0;
+    for i in 0..150 {
+        let mut frame = Frame::default();
+        frame.o = v3(3.0 * (i % 15) as f64, 3.0 * (i / 15) as f64, 0.0);
+        let id = m
+            .add_solid(&ddc_model::SolidSpec {
+                level: lv,
+                name: format!("c{i}"),
+                void: false,
+                material: String::new(),
+                frame,
+                form: Form::Extrusion {
+                    profile: Section { outer: octagon.clone(), holes: vec![] },
+                    start: 0.0,
+                    end: 3.0,
+                },
+                ifc: None,
+            })
+            .unwrap();
+        vol += m.solid_quantities(id).unwrap().unwrap().volume;
+    }
+    let p = dir.join("repeated.ddc");
+    m.save_project_to(&p, &mut |_, _| Ok(())).unwrap();
+    (p, 150, vol)
+}
+
+#[test]
+fn step_is_at_most_five_times_the_ifc_of_a_model_of_repeated_members() {
+    let d = tmp("step-size");
+    let (src, n, vol) = repeated_fixture(&d);
+    let (st, ifc) = (d.join("r.step"), d.join("r.ifc"));
+    let o = ddc(&["open", s(&src), "--export", "step", s(&st), "--export", "ifc", s(&ifc), "--json"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    let (a, b) = (std::fs::metadata(&st).unwrap().len(), std::fs::metadata(&ifc).unwrap().len());
+    assert!(a <= 5 * b, "STEP {a} bytes, IFC {b} bytes: {:.1} times", a as f64 / b as f64);
+    // the geometry is untouched: every part, ten faces each, the same volume
+    let text = std::fs::read_to_string(&st).unwrap();
+    let (doc, warns) = ddc_io::step::read_exact(text.as_bytes()).unwrap();
+    assert!(warns.is_empty(), "{warns:?}");
+    assert_eq!(doc.parts.len(), n);
+    assert!(doc.parts.iter().all(|p| p.body.faces.len() == 10));
+    let got: f64 = doc.parts.iter().map(|p| ddc_io::exact::volume(&p.body).unwrap()).sum();
+    assert!((got - vol).abs() <= 1e-6 * vol, "{got} vs {vol}");
+}
