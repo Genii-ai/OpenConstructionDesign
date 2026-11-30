@@ -5,9 +5,7 @@ run-name: ${{ inputs.branch || github.ref_name }}${{ inputs.gate && ' gate' || '
 # a build check of ddc-app and ddc-cli, and the name lint. The list of failed tests is kept
 # as the artifact `failures` so the release side can compare it with the known failures.
 on:
-  push:
-    branches: ['dev/**']
-    paths-ignore: ['**.md', 'docs/**', 'site/**']
+  # started by hand only: a full run on every push kept the runners from the check of main
   workflow_dispatch:
     inputs:
       branch:
