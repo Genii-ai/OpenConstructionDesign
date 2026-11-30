@@ -37,6 +37,7 @@ const MAX_ROWS: usize = 5000;
 const INERT: &[&str] = &[
     // joints only constrain; a drive moves `comp` rows, which regenerate as usual
     "asm_joint",
+    "elem_type",
     "elem_phase",
     "phase",
     "view_phase",

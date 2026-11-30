@@ -16,6 +16,7 @@ mod mep_links;
 mod project;
 mod props;
 mod source;
+mod elem_types;
 mod stairs;
 mod surf;
 mod tess;
@@ -38,6 +39,7 @@ use super::reader::{Args, Entity, StepError, StepFile, Value};
 pub(in crate::ifc) use commit::commit_with_ctl;
 pub use mep_links::{PEnd, PMepLink};
 pub use source::IfcFile;
+pub use elem_types::PElemType;
 pub use stairs::{PRailing, PRamp, PStair};
 
 #[derive(Debug)]
@@ -438,6 +440,8 @@ pub struct Plan {
     /// Exact generic solids of this exporter, with their IFC class.
     pub solids: Vec<gsolid::PSolid>,
     pub elems: Vec<PElem>,
+    /// Types of stairs, railings and curtain walls.
+    pub etypes: Vec<PElemType>,
     pub project_guid: String,
     pub site_guid: String,
     pub building_guid: String,
@@ -2214,6 +2218,7 @@ pub fn plan(f: &StepFile) -> Result<Plan, ImportError> {
     pl.report.mep_links = pl.mep_links.len();
     pl.circuits = circuits::read(f, &props, &comp_ent, &mut pl.report.warnings);
     fit_openings(&mut pl);
+    pl.etypes = elem_types::collect(f, &typed, &pl.elems);
     pl.report.levels = pl.levels.len();
     pl.report.wall_types = pl.types.len();
     pl.report.walls = pl.walls.len();
@@ -2942,10 +2947,9 @@ fn wall(
             let wt = match type_ix.get(&key) {
                 Some(t) => *t,
                 None => {
-                    let base = Rd::arg(se, 1)
-                        .as_str()
-                        .filter(|s| !s.is_empty())
-                        .map_or_else(|| format!("Wall type #{set}"), str::to_string);
+                    let base = elem_types::type_name(&rd.f, ctx.typed, id, "IFCWALLTYPE")
+                        .or_else(|| Rd::arg(se, 1).as_str().filter(|s| !s.is_empty()).map(str::to_string))
+                        .unwrap_or_else(|| format!("Wall type #{set}"));
                     let name = if sense_neg {
                         format!("{base} (reversed)")
                     } else {
@@ -3066,11 +3070,14 @@ fn slab_type_of(
     if let Some(t) = type_ix.get(&key).filter(|_| set.is_some()) {
         return *t;
     }
-    let name = set
-        .and_then(|s| rd.f.get(s))
-        .and_then(|se| Rd::arg(se, 1).as_str())
-        .filter(|s| !s.is_empty())
-        .map_or_else(|| format!("{what} {thick}"), str::to_string);
+    let name = elem_types::type_name(&rd.f, ctx.typed, id, "IFCSLABTYPE")
+        .or_else(|| {
+            set.and_then(|s| rd.f.get(s))
+                .and_then(|se| Rd::arg(se, 1).as_str())
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| format!("{what} {thick}"));
     let t = match pl
         .slab_types
         .iter()

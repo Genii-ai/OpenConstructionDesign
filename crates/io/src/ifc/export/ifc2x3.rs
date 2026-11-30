@@ -74,7 +74,9 @@ fn rule(class: &str) -> Option<(Option<&'static str>, usize, bool)> {
 fn component_type(class: &str) -> bool {
     matches!(
         class,
-        "IFCFURNITURETYPE"
+        "IFCWALLTYPE"
+            | "IFCCURTAINWALLTYPE"
+            | "IFCFURNITURETYPE"
             | "IFCSYSTEMFURNITUREELEMENTTYPE"
             | "IFCBUILDINGELEMENTPROXYTYPE"
             | "IFCSANITARYTERMINALTYPE"

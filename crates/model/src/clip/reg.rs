@@ -258,6 +258,7 @@ pub(super) const EXCLUDED: &[(&str, &str)] = &[
     ("calc_settings", "project level"),
     ("calc_run", "analysis results, outside undo"),
     ("calc_blob", "analysis results, outside undo"),
+    ("elem_type", "project level; types of stairs, railings and curtain walls, which the clipboard does not carry"),
     ("asm_joint", "joints tie instances by id; a copied instance is a loose part"),
     ("solid_comp", "role tag of a recipe solid; a copy is a plain solid"),
     ("opening_comp", "door/window link of an opening; a pasted opening is a plain cut"),

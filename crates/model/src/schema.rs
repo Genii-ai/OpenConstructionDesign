@@ -457,6 +457,7 @@ pub(crate) fn upgrade(db: &mut Connection, path: Option<&str>) -> Result<(), Err
     crate::underlay_store::ensure(&tx)?;
     crate::opening_comp::migrate(&tx)?;
     crate::joints::migrate(&tx)?;
+    crate::elem_types::migrate(&tx)?;
     crate::measure::migrate(&tx)?;
     tx.execute(
         // no write when unchanged: a copy opened for a staged Add stays row for row its source

@@ -18,6 +18,7 @@ use super::step::{list, r, real, reals, text, Step};
 
 mod adv;
 pub(super) mod comp_types;
+mod elem_types;
 mod ext_walls;
 mod extra;
 mod freeform;
@@ -1299,6 +1300,7 @@ fn run(model: &Model, step: Step) -> Result<(Step, guids::Guids), String> {
     let level_ids: Vec<i64> = levels.iter().map(|l| l.0).collect();
     solids::assemblies(&mut c, &solid_asm, &level_ids, &storey_pls, &mut storey_walls);
     comp_types::write(&mut c, model, &comp_type_out)?;
+    elem_types::write(&mut c, model)?;
     c.s.alive()?;
     for (k, (storey, sp)) in storey_spaces.iter().enumerate() {
         if !sp.is_empty() {

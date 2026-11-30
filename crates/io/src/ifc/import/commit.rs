@@ -94,6 +94,8 @@ struct Linker<'a> {
     source: String,
     /// (kind, plan index) → (guid, props)
     elems: HashMap<(&'static str, usize), (&'a str, &'a [PProp])>,
+    /// (kind, plan index) → type name of a stair, railing or curtain wall
+    etypes: HashMap<(&'static str, usize), &'a str>,
     /// guid → (kind, row) already linked for this source
     linked: HashMap<String, (String, i64)>,
     /// (kind, plan index) → parts folded into the element
@@ -319,6 +321,10 @@ impl<'a> Linker<'a> {
         let db = self.db;
         let parts = self.parts.get(&(kind, index)).copied().unwrap_or(&[]);
         self.store_parts(guid, parts)?;
+        if let Some(name) = self.etypes.get(&(kind, index)) {
+            let ty = ddc_model::put_elem_type(db, kind, name)?;
+            ddc_model::put_elem_type_of(db, kind, id, Some(ty))?;
+        }
         // parameter values held in `pparam_val` are merged one by one in `write_params`
         let theirs = generic_props(db, kind, id, props)?;
         let mine = self
@@ -717,6 +723,7 @@ pub(in crate::ifc) fn commit_with_ctl(
             .iter()
             .map(|e| ((e.kind, e.index), (e.guid.as_str(), e.props.as_slice())))
             .collect(),
+        etypes: pl.etypes.iter().map(|t| ((t.kind, t.index), t.name.as_str())).collect(),
         linked,
         parts: pl.elems.iter().map(|e| ((e.kind, e.index), e.parts.as_slice())).collect(),
         guids: pl.elems.iter().map(|e| e.guid.as_str()).collect(),
