@@ -14242,6 +14242,58 @@
             "description": "Two sections, through the stair and across the main span; default true",
             "type": "boolean"
           },
+          "stamp": {
+            "additionalProperties": false,
+            "description": "Title block texts: the project name, number, author and so on, written on every sheet; fields left out come from the project information. The reply lists what the stamp holds and what stays empty",
+            "properties": {
+              "address": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "approver": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "author": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "checker": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "client": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "issue_date": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "name": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "number": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "organization": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "stage": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "status": {
+                "maxLength": 120,
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
           "standard": {
             "description": "Title block: gost (GOST R 21.101 form 3, default) or iso",
             "enum": [
@@ -14325,7 +14377,7 @@
       "summary": "Plan: a printable drawing set of the whole model on numbered sheets: floor plans with axes, dimension chains and room, door and window tags (alike floors share one typical floor plan); two sections; four elevations; room, door and window schedules split over sheets; title blocks filled from the project information; the sheet list on the first sheet. Running it again updates the same sheets. After Apply, open each sheet with render_sheet and fix what is cut, overlapping or empty.",
       "surface": "all",
       "text": "api.cmd.create_drawing_set",
-      "version": 2
+      "version": 3
     },
     {
       "destructive": false,
@@ -14430,6 +14482,58 @@
                   "sections": {
                     "description": "Two sections, through the stair and across the main span; default true",
                     "type": "boolean"
+                  },
+                  "stamp": {
+                    "additionalProperties": false,
+                    "description": "Title block texts: the project name, number, author and so on, written on every sheet; fields left out come from the project information. The reply lists what the stamp holds and what stays empty",
+                    "properties": {
+                      "address": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "approver": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "author": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "checker": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "client": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "issue_date": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "name": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "number": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "organization": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "stage": {
+                        "maxLength": 120,
+                        "type": "string"
+                      },
+                      "status": {
+                        "maxLength": 120,
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
                   },
                   "standard": {
                     "description": "Title block: gost (GOST R 21.101 form 3, default) or iso",
@@ -15309,7 +15413,7 @@
       "summary": "Plan: a building from a brief through to files, in one call. Drafts the project as generate_project does and its drawing set as create_drawing_set does, as two items on one card; after the person's Apply the chosen outputs (PDF, IFC) are written in the background to the project's folder. Use it when the person wants drawings or files of a new building.",
       "surface": "all",
       "text": "api.cmd.deliver_project",
-      "version": 5
+      "version": 6
     },
     {
       "destructive": false,

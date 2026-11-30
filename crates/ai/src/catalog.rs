@@ -555,7 +555,9 @@ fn dset_fields() -> Vec<(&'static str, Schema)> {
         (
             "stamp",
             opt(desc(
-                "Title block texts: the project name, number, author and so on, written on every                  sheet; fields left out come from the project information. The reply lists what                  the stamp holds and what stays empty",
+                "Title block texts: the project name, number, author and so on, written on every \
+                 sheet; fields left out come from the project information. The reply lists what \
+                 the stamp holds and what stays empty",
                 obj(
                     ["name", "number", "address", "client", "organization", "author", "checker", "approver", "stage", "status", "issue_date"]
                         .map(|k| (k, opt(str_max(120))))
@@ -2072,7 +2074,7 @@ static CATALOG: &[ToolSpec] = &[
          first sheet. Running it again updates the same sheets. After Apply, open each sheet with render_sheet and fix what is cut, overlapping or empty.",
         create_drawing_set,
     )
-    .at_version(2),
+    .at_version(3),
     propose(
         "deliver_project",
         "Plan: a building from a brief through to files, in one call. Drafts the project as \
@@ -2082,7 +2084,7 @@ static CATALOG: &[ToolSpec] = &[
          drawings or files of a new building.",
         deliver_project,
     )
-    .at_version(5),
+    .at_version(6),
     propose("place_fixtures", "Plan: place fixtures and devices from the library (WC, Washbasin, Bathtub, Sink, Radiator, Supply Diffuser, Exhaust Grille, Ceiling Light, Socket Outlet, Light Switch, Distribution Board, Air Handling Unit) with their connectors. Replies with the new comp refs.", place_fixtures),
     propose("route_mep", "Plan: route a whole network from a source to target connectors. The router keeps clear of structure and other runs, cuts sleeves and slab holes, gives drains their fall, sizes every piece by flow and adds the fittings. Replies with the metrics of three variants. State the intent: never hand-place points. Air ducts: friction_pa_m sizes by equal friction and the metrics carry the critical path loss.", route_mep).at_version(3),
     propose("supply_fixtures", "Plan: cold water, hot water and waste from a riser group to every plumbing fixture of a level or room, as one item.", supply_fixtures),
