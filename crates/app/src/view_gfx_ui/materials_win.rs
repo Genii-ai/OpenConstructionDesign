@@ -17,9 +17,18 @@ use crate::ui_kit;
 /// Swatch hatch spacing, px.
 const SWATCH_HATCH: f32 = 4.0;
 
+/// Catalogue key of a built-in material: the stored name equals, case-sensitively, a library id
+/// (`steel`) or class name (`Steel`, `Clay Roof Tile`). The name is the row's unique key, so a
+/// user's "Glass" is the library row; anything else (`steel 2`, `STEEL`) keeps its text.
+fn builtin_key(name: &str) -> Option<String> {
+    let class = ddc_model::material_look::LOOKS.iter().find(|l| l.name == name).map(|l| l.key);
+    let id = ddc_model::BUILTIN_MATERIALS.iter().copied().find(|b| *b == name);
+    class.or(id).map(|k| format!("mat.{k}"))
+}
+
 /// Label of a built-in material; a custom name is shown as is.
 pub(super) fn label(name: &str) -> String {
-    let key = format!("mat.{name}");
+    let Some(key) = builtin_key(name) else { return name.to_owned() };
     let s = t(&key);
     if s == key {
         name.to_owned()
@@ -28,7 +37,6 @@ pub(super) fn label(name: &str) -> String {
     }
 }
 
-/// List label: the localised name, with the stored name added when two rows would read alike.
 fn list_label(name: &str, all: &[&Material]) -> String {
     let l = label(name);
     let same = |m: &&Material| m.spec.name != name && label(&m.spec.name).to_lowercase() == l.to_lowercase();
@@ -913,6 +921,35 @@ pub(crate) fn seed_draft_for_test(ed: &Editor) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn built_in_names_follow_the_language_and_own_names_stay() {
+        let ru = |n: &str| {
+            let mut out = String::new();
+            crate::with_test_lang(true, || out = super::label(n));
+            out
+        };
+        assert_ne!(ru("Steel"), "Steel", "a library class is translated");
+        assert_ne!(ru("Clay Roof Tile"), "Clay Roof Tile", "a class with a long name is translated");
+        assert_ne!(ru("Timber"), "Timber", "a class without an older key is translated");
+        assert_eq!(ru("Steel beams (HEA 200)"), "Steel beams (HEA 200)", "an own name stays");
+        assert_eq!(ru("My cladding"), "My cladding");
+        for own in ["Glass 2", "STEEL", "steel 2", "Steel "] {
+            assert_eq!(ru(own), own, "{own} is not a library name");
+        }
+        // the stored name is what the editor and the list key use; only the shown text changes
+        let m = Material { id: 1, spec: ddc_model::material_defaults("Steel") };
+        assert_eq!(Draft::of(&m).orig, "Steel");
+    }
+
+    #[test]
+    fn every_library_class_has_a_name_in_the_catalogue() {
+        for l in ddc_model::material_look::LOOKS.iter() {
+            let key = format!("mat.{}", l.key);
+            let en = ddc_ui::Catalog::new(ddc_ui::Lang::En).t(&key);
+            assert_eq!(en, l.name, "{key}");
+        }
+    }
+
     #[test]
     fn rows_that_read_alike_show_the_stored_name() {
         let row = |n: &str| Material { id: 0, spec: ddc_model::material_defaults(n) };
