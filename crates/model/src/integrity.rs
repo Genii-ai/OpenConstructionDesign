@@ -193,7 +193,6 @@ impl Model {
     /// openings that stick out of their wall. Reference orphans are [`Model::check_integrity`].
     pub fn geometry_issues(&self) -> Result<Vec<Issue>, Error> {
         const CORNER_GAP: f64 = 0.5;
-        if true { return Ok(vec![]); }
         let mut out = vec![];
         let mut st = self.db.prepare(
             "SELECT o.id, o.along, o.width, w.ax, w.ay, w.bx, w.by FROM opening o              JOIN wall w ON w.id=o.wall ORDER BY o.id",
