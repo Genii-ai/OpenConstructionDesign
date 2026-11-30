@@ -277,6 +277,11 @@ fn plan_beam(t: &WallTool, seed: usize) -> Result<Vec<(V2, V2)>, String> {
     } else {
         vec![segs[seed]]
     };
+    // a degenerate segment would fail the whole ring: a beam needs a length
+    let lines: Vec<(V2, V2)> = lines.into_iter().filter(|l| (l.1 - l.0).len() >= MIN_LEN).collect();
+    if lines.is_empty() {
+        return Err(crate::tr("wall_pick.st.miss", &[]));
+    }
     for &l in &lines {
         if let Some(id) = taken(&t.lp.taken, l) {
             return Err(crate::tr("line_pick.st.on_beam", &[("id", id)]));
@@ -633,6 +638,28 @@ mod tests {
         assert_eq!(e.can_undo(), before);
         e.redo();
         assert_eq!(beams(&e).len(), 3);
+    }
+
+    #[test]
+    fn beam_chain_skips_zero_length_segments() {
+        let lines: [Line; 4] = [
+            ((0.0, 0.0), (6.0, 0.0), 1),
+            ((6.0, 0.0), (6.0, 0.0), 1),
+            ((6.0, 0.0), (6.0, 4.0), 1),
+            ((6.0, 4.0), (0.0, 4.0), 1),
+        ];
+        let mut e = editor(LineKind::Beam, &lines);
+        e.handle(Event::Move(v2(3.0, 0.0)));
+        e.handle(Event::Key(Key::Tab));
+        e.handle(Event::Click(v2(3.0, 0.05)));
+        let b = beams(&e);
+        assert_eq!(b.len(), 3, "{:?}", e.status);
+        assert!(b.iter().all(|x| (x.2 - x.1).len() > 1.0));
+        // a click on the degenerate segment alone makes nothing
+        let mut e = editor(LineKind::Beam, &lines);
+        e.handle(Event::Move(v2(3.0, 0.0)));
+        e.handle(Event::Click(v2(6.0, 0.0)));
+        assert!(beams(&e).iter().all(|x| (x.2 - x.1).len() > 1.0));
     }
 
     #[test]

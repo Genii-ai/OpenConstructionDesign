@@ -775,3 +775,16 @@ fn same_run_after_save_and_reopen() {
     drop(m);
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn offsets_that_eat_a_piece_leave_no_zero_length_member() {
+    let mut t = bench();
+    let s = t.mtype("S", rect(0.1, 0.2));
+    let a = t.beam(s, (0.0, 0.0, 0.0), (4.0, 0.0, 0.0));
+    let b = t.beam(s, (0.0, 3.0, 0.0), (4.0, 3.0, 0.0));
+    t.ov(&format!("m:beam:{a}"), "ecc_start", json!({"frame": "global", "d": [4.0, 0.0, 0.0]}));
+    let inp = ddc_calc::build_input(&t.m, None).unwrap();
+    assert!(inp.issues.iter().any(|i| i.code == "short_member" && i.key.contains(&format!("beam:{a}"))));
+    assert!(inp.segs.iter().all(|g| g.flex > 1e-6), "{:?}", inp.segs);
+    assert!(!inp.segs.is_empty(), "the other beam {b} stays");
+}

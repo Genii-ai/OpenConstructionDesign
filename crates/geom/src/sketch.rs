@@ -908,13 +908,36 @@ fn axes_cycle(axes: &[(V2, V2)], reach: f64) -> Result<Vec<(V2, V2)>, WallsLoopE
     if edges.is_empty() {
         return Err(WallsLoopError::Open(free.map_or(axes[0].0, |v| nodes[v])));
     }
-    if let Some(v) = (0..nodes.len()).find(|v| degree(&edges, *v) > 2) {
-        return Err(WallsLoopError::Branch(nodes[v]));
-    }
     if let Some(i) = (0..n).find(|i| !edges.iter().any(|e| e.2 == *i)) {
         return Err(WallsLoopError::Stray(i));
     }
-    // all vertices have degree 2: traverse from the first edge of the first axis
+    let cycle = if (0..nodes.len()).any(|v| degree(&edges, v) > 2) {
+        outer_cycle(&nodes, &edges)?
+    } else {
+        plain_cycle(&nodes, &edges)?
+    };
+    // parts of one straight side form a single segment
+    let m = cycle.len();
+    let corners: Vec<V2> = (0..m)
+        .filter(|&i| {
+            let (a, b) = (cycle[(i + m - 1) % m], cycle[i]);
+            let (u, v) = (nodes[a.1] - nodes[a.0], nodes[b.1] - nodes[b.0]);
+            u.cross(v).abs() > 1e-9 * u.len() * v.len() || u.dot(v) < 0.0
+        })
+        .map(|i| nodes[cycle[i].0])
+        .collect();
+    let k = corners.len();
+    if k < 3 {
+        return Err(WallsLoopError::Open(nodes[cycle[0].0]));
+    }
+    Ok((0..k).map(|i| (corners[i], corners[(i + 1) % k])).collect())
+}
+
+/// Edges `(from, to, axis)` of a graph where every vertex has degree 2, as one traversed cycle.
+fn plain_cycle(
+    nodes: &[V2],
+    edges: &[(usize, usize, usize)],
+) -> Result<Vec<(usize, usize)>, WallsLoopError> {
     let first = edges[0];
     let mut cycle = vec![(first.0, first.1)];
     let mut used = vec![0usize];
@@ -932,21 +955,73 @@ fn axes_cycle(axes: &[(V2, V2)], reach: f64) -> Result<Vec<(V2, V2)>, WallsLoopE
     if let Some(k) = (0..edges.len()).find(|k| !used.contains(k)) {
         return Err(WallsLoopError::Stray(edges[k].2));
     }
-    // parts of one straight side form a single segment
-    let m = cycle.len();
-    let corners: Vec<V2> = (0..m)
-        .filter(|&i| {
-            let (a, b) = (cycle[(i + m - 1) % m], cycle[i]);
-            let (u, v) = (nodes[a.1] - nodes[a.0], nodes[b.1] - nodes[b.0]);
-            u.cross(v).abs() > 1e-9 * u.len() * v.len() || u.dot(v) < 0.0
+    Ok(cycle)
+}
+
+/// The outer boundary of a graph with branches: walls inside it (partitions) are ignored.
+/// A boundary that touches itself (two rooms joined by a wall) has no single outline.
+fn outer_cycle(
+    nodes: &[V2],
+    edges: &[(usize, usize, usize)],
+) -> Result<Vec<(usize, usize)>, WallsLoopError> {
+    let start = (0..nodes.len())
+        .filter(|v| edges.iter().any(|e| e.0 == *v || e.1 == *v))
+        .min_by(|a, b| {
+            nodes[*a].x.total_cmp(&nodes[*b].x).then(nodes[*a].y.total_cmp(&nodes[*b].y))
         })
-        .map(|i| nodes[cycle[i].0])
-        .collect();
-    let k = corners.len();
-    if k < 3 {
-        return Err(WallsLoopError::Open(nodes[first.0]));
+        .expect("edges exist");
+    // clockwise angle from direction `r` to `d`, in (0, 2π]
+    let cw = |r: V2, d: V2| {
+        let a = -r.cross(d).atan2(r.dot(d));
+        if a <= 1e-12 { a + std::f64::consts::TAU } else { a }
+    };
+    let next = |at: usize, r: V2, skip: Option<usize>| {
+        (0..edges.len())
+            .filter(|k| Some(*k) != skip && (edges[*k].0 == at || edges[*k].1 == at))
+            .min_by(|a, b| {
+                let dir = |k: usize| {
+                    let e = edges[k];
+                    nodes[if e.0 == at { e.1 } else { e.0 }] - nodes[at]
+                };
+                cw(r, dir(*a)).total_cmp(&cw(r, dir(*b)))
+            })
+    };
+    // leftmost vertex: the outside lies to its west, so the walk starts as if arriving from the west
+    let Some(k0) = next(start, v2(-1.0, 0.0), None) else {
+        return Err(WallsLoopError::Open(nodes[start]));
+    };
+    let mut cycle = vec![];
+    let mut used = vec![];
+    let (mut at, mut k) = (start, k0);
+    loop {
+        let e = edges[k];
+        let to = if e.0 == at { e.1 } else { e.0 };
+        cycle.push((at, to));
+        used.push(k);
+        let r = nodes[at] - nodes[to];
+        let nk = next(to, r, Some(k)).unwrap_or(k);
+        (at, k) = (to, nk);
+        if (at, k) == (start, k0) || cycle.len() > 2 * edges.len() {
+            break;
+        }
     }
-    Ok((0..k).map(|i| (corners[i], corners[(i + 1) % k])).collect())
+    let mut seen = vec![false; nodes.len()];
+    for c in &cycle {
+        if std::mem::replace(&mut seen[c.0], true) {
+            return Err(WallsLoopError::Branch(nodes[c.0]));
+        }
+    }
+    let ring: Vec<V2> = cycle.iter().map(|c| nodes[c.0]).collect();
+    // everything else must lie inside the outline
+    for (i, e) in edges.iter().enumerate() {
+        if !used.contains(&i) {
+            let mid = (nodes[e.0] + nodes[e.1]) * 0.5;
+            if !crate::poly::contains(&[ring.clone()], mid) {
+                return Err(WallsLoopError::Stray(e.2));
+            }
+        }
+    }
+    Ok(cycle)
 }
 
 /// Loop from the axes of the selected straight walls with offset `offset` to the left of the loop direction
@@ -1284,17 +1359,58 @@ mod tests {
             walls_loop(&rect[..3], 0.0),
             Err(WallsLoopError::Open(_))
         ));
-        // a partition across the whole loop: two loops, the outline is ambiguous
-        let mut cross = rect.to_vec();
-        cross.push((v2(3.0, 0.0), v2(3.0, 4.0)));
+        // two rooms joined by a short wall: no single outline
+        let dumbbell = [
+            (v2(0.0, 0.0), v2(2.0, 0.0)),
+            (v2(2.0, 0.0), v2(2.0, 2.0)),
+            (v2(2.0, 2.0), v2(0.0, 2.0)),
+            (v2(0.0, 2.0), v2(0.0, 0.0)),
+            (v2(2.0, 1.0), v2(4.0, 1.0)),
+            (v2(4.0, 0.0), v2(6.0, 0.0)),
+            (v2(6.0, 0.0), v2(6.0, 2.0)),
+            (v2(6.0, 2.0), v2(4.0, 2.0)),
+            (v2(4.0, 2.0), v2(4.0, 0.0)),
+        ];
         assert!(matches!(
-            walls_loop(&cross, 0.0),
+            walls_loop(&dumbbell, 0.0),
             Err(WallsLoopError::Branch(_))
         ));
         // an extra wall off to the side
         let mut far = rect.to_vec();
         far.push((v2(20.0, 0.0), v2(25.0, 0.0)));
         assert_eq!(walls_loop(&far, 0.0).unwrap_err(), WallsLoopError::Stray(4));
+    }
+
+    #[test]
+    fn interior_walls_do_not_change_the_outline() {
+        let rect = [
+            (v2(0.0, 0.0), v2(6.0, 0.0)),
+            (v2(6.0, 0.0), v2(6.0, 4.0)),
+            (v2(6.0, 4.0), v2(0.0, 4.0)),
+            (v2(0.0, 4.0), v2(0.0, 0.0)),
+        ];
+        let mut cross = rect.to_vec();
+        cross.push((v2(3.0, 0.0), v2(3.0, 4.0)));
+        cross.push((v2(0.0, 2.0), v2(3.0, 2.0)));
+        for order in [false, true] {
+            let mut w = cross.clone();
+            if order {
+                w.reverse();
+            }
+            assert!((ring_area(walls_loop(&w, 0.0).unwrap()) - 24.0).abs() < 1e-9);
+        }
+        // L-shaped outline with a partition meeting both corners of the notch
+        let l = [
+            (v2(0.0, 0.0), v2(6.0, 0.0)),
+            (v2(6.0, 0.0), v2(6.0, 2.0)),
+            (v2(6.0, 2.0), v2(3.0, 2.0)),
+            (v2(3.0, 2.0), v2(3.0, 4.0)),
+            (v2(3.0, 4.0), v2(0.0, 4.0)),
+            (v2(0.0, 4.0), v2(0.0, 0.0)),
+            (v2(3.0, 2.0), v2(0.0, 2.0)),
+            (v2(3.0, 0.0), v2(3.0, 2.0)),
+        ];
+        assert!((ring_area(walls_loop(&l, 0.0).unwrap()) - 18.0).abs() < 1e-9);
     }
 
     #[test]

@@ -133,6 +133,13 @@ fn basis(vs: &[P3]) -> Vec<P3> {
     b
 }
 
+/// Shortest flexible piece of a member the solver accepts, in metres.
+const FLEX_MIN: f64 = 1e-6;
+
+fn seg_key(m: &ddc_model::AnMember, k: usize) -> String {
+    format!("{}#{k}", m.key)
+}
+
 const AXES_G: [P3; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
 /// Builds the solver input of the current model; blocking issues are listed, not raised.
@@ -225,6 +232,13 @@ pub fn build_input(
             let oi = if k == 0 { p3(m.ecc[0]) } else { [0.0; 3] };
             let oj = if k == last { p3(m.ecc[1]) } else { [0.0; 3] };
             let (s, e) = (crate::add3(pi, oi), crate::add3(pj, oj));
+            let len = norm3(sub3(pj, pi));
+            if norm3(sub3(e, s)) <= FLEX_MIN {
+                // the end offsets eat the whole piece: nothing flexible is left to solve
+                issues.push(Issue::warn("short_member", seg_key(m, k), "no flexible length between the offsets"));
+                x0 += len;
+                continue;
+            }
             let x = unit3(sub3(e, s));
             let (y, z) = local_axes(x, r);
             let mut rel = [[false; 6]; 2];
@@ -243,9 +257,8 @@ pub fn build_input(
                 release: rel,
                 offset: [oi, oj],
             });
-            let len = norm3(sub3(pj, pi));
             member_segs[mi].push(segs.len());
-            seg_keys.push(format!("{}#{k}", m.key));
+            seg_keys.push(seg_key(m, k));
             segs.push(Seg {
                 member: mi,
                 k,
