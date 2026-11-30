@@ -281,7 +281,8 @@ fn the_tower_takes_its_stair_protection_from_the_fire_rule() {
     let rated = |k: usize| p.storeys[k].layout.walls.iter().filter(|w| w.fire.is_some_and(|f| f.sep == ddc_gen::FireSep::Stair)).count();
     assert!(rated(1) >= 6, "{}", rated(1));
     let open = build(&json!({"typology": "residential_tower", "rules": {"egress.protected_stairs": "none"}})).1;
-    assert_eq!(open.storeys[1].layout.walls.iter().filter(|w| w.fire.is_some()).count(), 0);
+    // the lift shaft keeps the slab rating; the stair walls are left open
+    assert_eq!(open.storeys[1].layout.walls.iter().filter(|w| w.fire.is_some_and(|f| f.sep == ddc_gen::FireSep::Stair)).count(), 0);
 }
 
 #[test]
