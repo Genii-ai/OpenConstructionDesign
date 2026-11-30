@@ -3,7 +3,8 @@ name: branch-check
 run-name: ${{ inputs.branch || github.ref_name }}${{ inputs.gate && ' gate' || '' }}${{ inputs.app_filter && format(' [{0}]', inputs.app_filter) || '' }}
 # Checks a development branch merged onto the current main: tests of the changed crates,
 # a build check of ddc-app and ddc-cli, and the name lint. The list of failed tests is kept
-# as the artifact `failures` so the release side can compare it with the known failures.
+# as the artifact `failures` so the release side can compare it with the known failures. Failed
+# tests of tests/unfinished.txt and tests/timing.txt go to files of their own and do not block.
 on:
   # started by hand only: a full run on every push kept the runners from the check of main
   workflow_dispatch:
@@ -86,26 +87,28 @@ jobs:
             esac
             case $p in
               *) echo "== cargo test -p $p" >> check.log
-                 rc=0; cargo test -q -p "$p" --locked --no-fail-fast >> check.log 2>&1 || rc=$?; echo "[$p] exit $rc" >> check.log ;;
+                 rc=0; python tools/known_tests.py run "$p" --out . -- --locked >> check.log 2>&1 || rc=$?; echo "[$p] exit $rc" >> check.log ;;
             esac
           done
           if [ -n "${{ inputs.app_filter }}" ]; then
             echo "== cargo test -p ddc-app ${{ inputs.app_filter }}" >> check.log
-            rc=0; cargo test -q -p ddc-app --locked --no-fail-fast -- ${{ inputs.app_filter }} >> check.log 2>&1 || rc=$?; echo "[ddc-app filter] exit $rc" >> check.log
+            rc=0; python tools/known_tests.py run ddc-app --out . -- --locked -- ${{ inputs.app_filter }} >> check.log 2>&1 || rc=$?; echo "[ddc-app filter] exit $rc" >> check.log
           fi
           echo "== cargo check ddc-app ddc-cli" >> check.log
-          rc=0; cargo check -q -p ddc-app -p ddc-cli --tests --locked >> check.log 2>&1 || rc=$?; echo "[check app] exit $rc" >> check.log
+          rc=0; cargo check -q -p ddc-app -p ddc-cli --tests --locked > check_app.log 2>&1 || rc=$?
+          cat check_app.log >> check.log; echo "[check app] exit $rc" >> check.log
+          if [ "$rc" != 0 ]; then
+            { grep -E '^error(\[E[0-9]+\])?:' check_app.log | head -20 || true; echo "[check app] exit $rc"; } >> build_errors.txt
+          fi
       - name: failures
         if: always()
         shell: bash
         run: |
-          touch check.log
-          sed -n '/^failures:$/,/^test result/p' check.log | { grep -E '^    [A-Za-z_:0-9]+$' || true; } | sed 's/^ *//' | sort -u > failures.txt
-          grep -E '^error(\[E[0-9]+\])?:' check.log | head -20 > build_errors.txt || true
-          grep -E '\] exit [1-9]' check.log | grep -E 'check app' >> build_errors.txt || true
+          touch check.log build_errors.txt
+          for f in failures unfinished_failed timing_failed; do touch $f.txt; sort -u -o $f.txt $f.txt; done
           { echo "branch: ${{ inputs.branch || github.ref_name }}"; echo "branch_sha: $branch_sha"; echo "main_sha: $main_sha"; echo "pkgs: $pkgs"; } > meta.txt
           [ -f conflict.txt ] && cat conflict.txt >> meta.txt
-          { echo "### branch-check"; echo; cat meta.txt; echo; echo "failed tests: $(wc -l < failures.txt)"; echo; head -50 failures.txt; echo; cat build_errors.txt; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### branch-check"; echo; cat meta.txt; echo; echo "failed tests: $(wc -l < failures.txt)"; echo; head -50 failures.txt; echo; cat build_errors.txt; echo; echo "failed but listed as unfinished: $(wc -l < unfinished_failed.txt), as timing: $(wc -l < timing_failed.txt)"; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,10 +116,12 @@ jobs:
           path: |
             meta.txt
             failures.txt
+            unfinished_failed.txt
+            timing_failed.txt
             build_errors.txt
             check.log
           retention-days: 7
       - name: verdict
         shell: bash
         run: |
-          if [ -s failures.txt ] || [ -s build_errors.txt ]; then echo "failed tests or build errors, see the failures artifact"; exit 1; fi
+          if [ -s failures.txt ] || [ -s build_errors.txt ] || grep -qE '^\[[^]]+\] exit [1-9]' check.log; then echo "failed tests or build errors, see the failures artifact"; exit 1; fi

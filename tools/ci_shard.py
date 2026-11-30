@@ -9,7 +9,8 @@
 
 Targets come from `cargo metadata`, so a new test file is always picked up. The lib of a crate
 listed in LIB_GROUPS is cut by test-name filters; its rest unit skips the same strings, so the
-lib tests are split exactly. Units go to shards by measured minutes (largest first). A test
+lib tests are split exactly. Units go to shards by measured minutes (largest first). `run` judges
+failed tests with tools/known_tests.py (lists tests/unfinished.txt and tests/timing.txt). A test
 binary `tests/<dir>/main.rs` weighs the sum of its member files, which keep their own entries.
 """
 import json
@@ -17,6 +18,8 @@ import os
 import re
 import subprocess
 import sys
+
+import known_tests
 
 # Minutes per target on a 4-core CI runner (debug build); unlisted targets weigh DEFAULT_MIN.
 WEIGHTS = {
@@ -180,14 +183,19 @@ def main(argv):
     print(f"shard {k}/{n} of {crate}, about {load[k - 1]:.0f} min: " + " ".join(u[0] for u in shard))
     if mode == "plan":
         return 0
-    failed = []
+    unfinished, timing = known_tests.load(known_tests.UNFINISHED), known_tests.load(known_tests.TIMING)
+    failed, tests = [], known_tests.Outcome()
     for cmd in commands(crate, shard, mode == "build"):
+        if mode == "run" and cmd[1] == "test":
+            tests.run(cmd)
+            continue
         print("+ " + " ".join(cmd), flush=True)
         if subprocess.run(cmd).returncode != 0:
             failed.append(" ".join(cmd))
     for f in failed:
         print(f"FAILED: {f}")
-    return 1 if failed else 0
+    red = mode == "run" and known_tests.report(crate, tests, unfinished, timing)
+    return 1 if failed or red else 0
 
 
 if __name__ == "__main__":

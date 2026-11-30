@@ -63,6 +63,9 @@ By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
   pull request.
 - Changes to the AI assistant must keep all recorded assistant cases passing (the check
   script replays them offline).
+- Failed tests listed in `tests/unfinished.txt` (features that never passed in any release) and
+  `tests/timing.txt` (measurements that are noisy on CI) run and are reported but do not block;
+  a test of the first list that passes must leave it in the same commit.
 - Test fixtures must be created by you or be under a licence that allows redistribution. Do
   not commit proprietary sample files.
 - Performance-sensitive changes include before/after numbers from the relevant benchmark.

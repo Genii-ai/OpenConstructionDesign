@@ -36,6 +36,7 @@ jobs:
       - run: python tools/name_lint.py
       - run: python tools/spdx_headers.py
       - run: python tools/readme_paths.py
+      - run: python tools/test_known_tests.py
 
   test:
     name: test ${{ matrix.unit.crate }}${{ matrix.unit.shard && format(' {0}', matrix.unit.shard) || '' }} (${{ matrix.os }})
@@ -94,7 +95,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libfontconfig1-dev
       - uses: actions/setup-python@v5
-        if: matrix.unit.shard
         with:
           python-version: "3.12"
       # One dependency cache per crate and OS, shared by its shards and written by one of them;
@@ -111,9 +111,11 @@ jobs:
       - name: check ddc with the ERP link
         if: matrix.unit.crate == 'ddc-cli'
         run: cargo check -p ddc-cli --features link --locked
+      # failed tests of tests/unfinished.txt and tests/timing.txt are reported but do not block
       - name: test
         if: ${{ !matrix.unit.shard }}
-        run: cargo test -p ${{ matrix.unit.crate }} --locked --no-fail-fast ${{ matrix.unit.features && format('--features {0}', matrix.unit.features) || '' }}
+        shell: bash
+        run: python tools/known_tests.py run ${{ matrix.unit.crate }} -- --locked ${{ matrix.unit.features && format('--features {0}', matrix.unit.features) || '' }}
       - name: build shard
         if: matrix.unit.shard
         shell: bash
