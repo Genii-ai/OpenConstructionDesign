@@ -1240,19 +1240,22 @@ pub fn controls(a: &mut crate::shell::EditorApp, ctx: &egui::Context) {
                     p.step(-1);
                 }
                 let mut f = p.frame();
-                if ui.add(egui::Slider::new(&mut f, 0..=p.len()).show_value(false)).changed() {
+                let slider = ui.add(egui::Slider::new(&mut f, 0..=p.len()).show_value(false));
+                if slider.changed() {
                     p.seek(f);
                 }
                 if Button::quiet(">").show(ui, th).clicked() {
                     p.step(1);
                 }
                 let mut n = f64::from(p.frame());
+                let frame_label = cat.t("collab_diff.reveal.title");
                 let fmt = ddc_ui::widgets::NumberFormat::for_lang(cat.lang);
                 let out = ddc_ui::widgets::NumberField::new("reveal.frame", &mut n, fmt)
                     .decimals(0)
                     .step(1.0)
                     .range(0.0, f64::from(p.len()))
                     .width(56.0)
+                    .labelled_by(slider.id, &frame_label)
                     .show(ui, th);
                 if out.committed || out.changed {
                     p.seek(n.round().clamp(0.0, f64::from(p.len())) as u32);
