@@ -708,7 +708,37 @@ pub fn props(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) {
 /// Key column width of the panel at the current width; read once per panel and handed to
 /// every group, so all value columns start at the same x.
 pub fn shared_key_w(ui: &egui::Ui) -> f32 {
-    key_col_w(ui.available_width())
+    let gutter = ui.data(|d| d.get_temp::<f32>(props_gutter_id())).unwrap_or(0.0);
+    key_col_w(ui.available_width() - gutter)
+}
+
+fn props_gutter_id() -> egui::Id {
+    egui::Id::new("ddc.props.gutter")
+}
+
+fn props_scrolled_id() -> egui::Id {
+    egui::Id::new("ddc.props.scrolled")
+}
+
+/// Whether the Properties rows overflowed their area last frame.
+pub fn props_scrolled(ui: &egui::Ui) -> bool {
+    ui.data(|d| d.get_temp::<bool>(props_scrolled_id())).unwrap_or(false)
+}
+
+pub fn set_props_scrolled(ui: &egui::Ui, on: bool) {
+    ui.data_mut(|d| d.insert_temp(props_scrolled_id(), on));
+}
+
+/// Called first inside the Properties scroll area, `full` being its width without a bar: while
+/// the bar fades in, rows take the width they keep once it is in, so the grid never runs under it.
+pub fn props_gutter(ui: &egui::Ui, full: f32, scrolled: bool) {
+    let bar = if scrolled { ui.spacing().scroll.allocated_width() } else { 0.0 };
+    let gutter = (ui.available_width() - (full - bar)).max(0.0);
+    ui.data_mut(|d| d.insert_temp(props_gutter_id(), gutter));
+}
+
+pub fn props_gutter_end(ui: &egui::Ui) {
+    ui.data_mut(|d| d.remove_temp::<f32>(props_gutter_id()));
 }
 
 /// [`props`] with the key column width given by the caller.

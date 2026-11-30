@@ -211,10 +211,17 @@ impl EditorApp {
             let w = ui_kit::side_panel(ctx, t, self.prefs.props_width, |ui| {
                 super::pane_focus::anchor(ui, super::pane_focus::Pane::Props);
                 ui_kit::with_hint_strip(ui, |ui| {
-                    egui::ScrollArea::vertical()
+                    let full = ui.available_width();
+                    let scrolled = ui_kit::props_scrolled(ui);
+                    let out = egui::ScrollArea::vertical()
                         .id_salt("ddc-props.scroll")
                         .auto_shrink([false, false])
-                        .show(ui, |ui| self.props(ui, t));
+                        .show(ui, |ui| {
+                            ui_kit::props_gutter(ui, full, scrolled);
+                            self.props(ui, t);
+                            ui_kit::props_gutter_end(ui);
+                        });
+                    ui_kit::set_props_scrolled(ui, out.content_size.y > out.inner_rect.height() + 0.5);
                 });
             });
             let held = ctx.input(|i| i.pointer.any_down());
