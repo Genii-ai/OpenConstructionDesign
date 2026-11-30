@@ -149,6 +149,14 @@ pub fn create_schedule(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, St
             _ => None,
         })
         .collect();
+    if en.rows.is_empty() {
+        if let Some(h) = super::tools_read::unplaced_rooms_hint(c, word) {
+            let mut o = Out::new(c.max_chars);
+            o.put("status", &json!("empty"));
+            o.put("hint", &h);
+            return Ok(o.finish().into());
+        }
+    }
     let made = Made {
         preset: preset.clone(),
         cat: word.to_string(),

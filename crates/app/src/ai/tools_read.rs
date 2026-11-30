@@ -1043,9 +1043,44 @@ fn schedule_rows<'a>(
     matching(all, cx, wanted)
 }
 
+/// An empty room schedule while closed wall regions hold no room: the regions per level and
+/// the tool that places them. Read tools change nothing; `place_rooms` is a plan item.
+pub(super) fn unplaced_rooms_hint(c: &Core, cat: &str) -> Option<J> {
+    if super::ui::consent::schedule_cat(cat) != Some(crate::schedule::Cat::Rooms) {
+        return None;
+    }
+    let base = crate::tr("tool.room.name", &[]);
+    let per: Vec<J> = c
+        .ed
+        .levels()
+        .into_iter()
+        .filter_map(|l| {
+            let (specs, _) = crate::tools::room::plan_all(&c.ed.model, l.0, c.ed.height, "", &base).ok()?;
+            (!specs.is_empty()).then(|| json!({"level": l.1, "level_id": l.0, "regions": specs.len()}))
+        })
+        .collect();
+    (!per.is_empty()).then(|| {
+        json!({"closed_wall_regions": per,
+            "next": "no room is placed there: propose place_rooms for each level (the person confirms), then read the schedule again"})
+    })
+}
+
+fn no_rooms_reply(c: &mut Core, cat: &str) -> Option<Done> {
+    let h = unplaced_rooms_hint(c, cat)?;
+    let mut o = out(c);
+    o.put("total", &json!(0));
+    o.put("hint", &h);
+    Some(o.finish().into())
+}
+
 fn schedule(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     let all = rows::rows(&c.ed);
     let hits = schedule_rows(c, &all, a, cx)?;
+    if hits.is_empty() {
+        if let Some(d) = no_rooms_reply(c, a["cat"].as_str().unwrap_or_default()) {
+            return Ok(d);
+        }
+    }
     let levels = level_lookup(c);
     let level = |id: i64| levels.get(&id).cloned().unwrap_or_else(|| id.to_string());
     let mut fields = str_list(&a["columns"]);
@@ -1133,6 +1168,11 @@ fn export_schedule(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String>
         let all = rows::rows(&c.ed);
         total = schedule_rows(c, &all, a, cx)?.len();
         super::ui::consent::check_export(&c.ed, &cat, &columns, group.as_deref())?;
+    }
+    if total == 0 {
+        if let Some(d) = no_rooms_reply(c, &cat) {
+            return Ok(d);
+        }
     }
     c.send(FromWorker::ExportOffer {
         cat,

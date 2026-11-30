@@ -245,3 +245,29 @@ fn export_schedule_refuses_a_path_outside_the_project_and_unknown_columns_with_a
     let (text, err, _) = one_call_raw(&mut ed, "export_schedule", json!({"cat": "wall", "columns": ["lenght"]}));
     assert!(err && text.contains("did you mean lenght -> len") && text.contains("valid keys"), "{text}");
 }
+
+#[test]
+fn an_empty_room_schedule_points_at_the_closed_wall_regions() {
+    let mut ed = Editor::new_in_memory().unwrap();
+    let (l, wt) = (ed.level, ed.types[0].id);
+    let w = |a, b| WallSpec { a, b, level: l, base_offset: 0.0, height: 3.0, wall_type: wt, offset0: None };
+    ed.model
+        .add_walls(&[
+            w((0.0, 0.0), (5.0, 0.0)),
+            w((5.0, 0.0), (5.0, 4.0)),
+            w((5.0, 4.0), (0.0, 4.0)),
+            w((0.0, 4.0), (0.0, 0.0)),
+        ])
+        .unwrap();
+    ed.reload().unwrap();
+    for (tool_name, args) in [
+        ("schedule", json!({"cat": "room"})),
+        ("create_schedule", json!({"cat": "room"})),
+        ("export_schedule", json!({"cat": "room"})),
+    ] {
+        let r = one_call(&mut ed, tool_name, args);
+        let regions = r["hint"]["closed_wall_regions"][0]["regions"].as_i64();
+        assert_eq!(regions, Some(1), "{tool_name}: {r}");
+        assert!(r["hint"]["next"].as_str().unwrap().contains("place_rooms"), "{r}");
+    }
+}
