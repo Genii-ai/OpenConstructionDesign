@@ -69,7 +69,7 @@ fn building() -> Model {
         holes: vec![],
     })
     .unwrap();
-    m.add_roof(&RoofSpec {
+    let roof = m.add_roof(&RoofSpec {
         level: l1,
         slab_type: st,
         offset: 3.0,
@@ -82,6 +82,10 @@ fn building() -> Model {
         },
     })
     .unwrap();
+    // gable ends: every outer wall top follows the roof underside
+    for &wall in &w {
+        m.attach_wall_top(wall, roof).unwrap();
+    }
     let col = m
         .add_member_type("C30", &MemberShape::Rect { b: 0.3, h: 0.3 }, "concrete")
         .unwrap();
@@ -166,6 +170,9 @@ const CLASSES: &[(&str, &str)] = &[
     ("window", "SELECT count(*) FROM opening WHERE kind='window'"),
     ("stair", "SELECT count(*) FROM stair"),
     ("mesh", "SELECT count(*) FROM mesh"),
+    ("wall volume, l", "SELECT CAST(round(sum(volume) * 1000) AS INTEGER) FROM wall_qty"),
+    // whole litres: tessellation noise stays below, a changed roof shape does not
+    ("roof volume, l", "SELECT CAST(round(sum(volume) * 1000) AS INTEGER) FROM roof_qty"),
 ];
 
 fn counts(m: &Model) -> Vec<(&'static str, i64)> {
@@ -247,3 +254,81 @@ fn different_models_get_different_project_guids() {
     }
 }
 
+
+/// A file from another program has no exact member data: beams and columns are read from their
+/// tessellated prisms and keep their class, a vertical beam included.
+#[test]
+fn members_from_geometry_keep_their_class() {
+    for schema in [IfcSchema::Ifc4, IfcSchema::Ifc2x3] {
+        let m = building();
+        let (text, _) = export_ifc_with(&m, &opts(schema)).unwrap();
+        assert!(text.contains("'DDC_Member'"), "{schema:?}: fixture layout changed");
+        let text = text.replace("'DDC_Member'", "'Other_Member'");
+        let mut back = Model::open(":memory:").unwrap();
+        let rep = import_ifc(&mut back, text.as_bytes()).unwrap();
+        for (class, q) in [
+            ("beam", "SELECT count(*) FROM beam"),
+            ("column", "SELECT count(*) FROM col"),
+            ("vertical beam", "SELECT count(*) FROM beam WHERE abs(az - bz) > 1"),
+        ] {
+            assert_eq!(
+                count(&m, q),
+                count(&back, q),
+                "{schema:?}: {class} count changed; not native: {:?}",
+                rep.not_native()
+            );
+        }
+    }
+}
+
+/// A foreign proxy comes back as a mesh; exported again, the mesh still names its material.
+#[test]
+fn a_mesh_is_exported_with_its_material() {
+    use ddc_model::{MeshScope, SolidForm, SolidFrame, SolidSection, SolidSpec};
+    let mut m = Model::open(":memory:").unwrap();
+    let l = m.add_level("L1", 0.0).unwrap();
+    let sq = vec![
+        ddc_geom::v2(0.0, 0.0),
+        ddc_geom::v2(1.0, 0.0),
+        ddc_geom::v2(1.0, 1.0),
+        ddc_geom::v2(0.0, 1.0),
+    ];
+    m.add_solid(&SolidSpec {
+        level: l,
+        name: "body".into(),
+        void: false,
+        material: "oak".into(),
+        ifc: None,
+        frame: SolidFrame::default(),
+        form: SolidForm::Extrusion { profile: SolidSection::polygon(sq), start: 0.0, end: 2.0 },
+    })
+    .unwrap();
+    let (text, _) = export_ifc_with(&m, &opts(IfcSchema::Ifc4)).unwrap();
+    // without our own body data the proxy is another program's: it is read as a mesh
+    assert!(text.contains("'DDC_GenericSolid'"), "fixture layout changed");
+    let text = text.replace("'DDC_GenericSolid'", "'Other_Body'");
+    let mut back = Model::open(":memory:").unwrap();
+    import_ifc(&mut back, text.as_bytes()).unwrap();
+    let id: i64 = count(&back, "SELECT min(id) FROM mesh");
+    back.set_mesh_material(MeshScope::Element, &[id.to_string()], Some("oak"))
+        .unwrap();
+    for schema in [IfcSchema::Ifc4, IfcSchema::Ifc2x3] {
+        let (t, _) = export_ifc_with(&back, &opts(schema)).unwrap();
+        let ent = |needle: &str| {
+            t.lines()
+                .find(|x| x.contains(needle))
+                .unwrap_or_else(|| panic!("{schema:?}: no {needle}"))
+                .split('=')
+                .next()
+                .unwrap()
+                .to_string()
+        };
+        let (proxy, mat) = (ent("=IFCBUILDINGELEMENTPROXY("), ent("=IFCMATERIAL('oak'"));
+        assert!(
+            t.lines().any(|x| x.contains("=IFCRELASSOCIATESMATERIAL(")
+                && x.contains(&format!("({proxy})"))
+                && x.contains(&format!(",{mat});"))),
+            "{schema:?}: the mesh proxy is not linked to its material"
+        );
+    }
+}

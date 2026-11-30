@@ -460,6 +460,12 @@ pub(super) fn all(
             ent,
             vec![("Category", ftext(&m.category))],
         );
+        // the mesh's own material, else its category's
+        let (own, cat) = model.mesh_material_of(m.id).map_err(e)?;
+        if let Some(name) = own.or(cat).filter(|n| !n.is_empty()) {
+            let mat = c.material(&name);
+            c.rel("IFCRELASSOCIATESMATERIAL", "mesh-mat", m.id, &[super::list(&[ent]), r(mat)]);
+        }
         out.push(ent);
     }
     Ok(())

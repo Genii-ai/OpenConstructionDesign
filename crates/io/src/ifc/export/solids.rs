@@ -411,7 +411,7 @@ pub(super) fn solids(
                     c.rooted(&k.entity(), "solid", id, &label, &rest)
                 }
             };
-            if sp.ifc.is_some() && !sp.material.is_empty() {
+            if !sp.material.is_empty() {
                 mats.entry(sp.material.clone()).or_default().push(e);
             }
             match group_path(model, id)? {
@@ -472,7 +472,7 @@ pub(super) fn solids(
             ],
         );
     }
-    // semantic parts carry their material as a real association, not only as a property
+    // every body carries its material as a real association, a proxy included
     for (m, ents) in mats {
         let mat = c.material(&m);
         c.rel(
@@ -561,6 +561,32 @@ extrude Marker rect(-Size, -Size, Size, Size) z(0, Size)
         assert!(el.contains("'Blade'"), "ObjectType is the role: {el}");
         assert!(t.contains("'DDC_ComponentRole'") && t.contains("IFCLABEL('Blade')"), "role property set");
         assert!(!unlinked.contains("DDC_ComponentRole"));
+    }
+
+    #[test]
+    fn a_proxy_solid_is_linked_to_its_material() {
+        let mut m = Model::open(":memory:").unwrap();
+        let l = m.add_level("L1", 0.0).unwrap();
+        m.add_solid(&SolidSpec {
+            level: l,
+            name: "body".into(),
+            void: false,
+            material: "oak".into(),
+            ifc: None,
+            frame: SolidFrame::default(),
+            form: SolidForm::Extrusion { profile: SolidSection::polygon(rect(0.0, 0.0, 1.0, 1.0)), start: 0.0, end: 2.0 },
+        })
+        .unwrap();
+        let t = export_ifc(&m).unwrap();
+        let id = |x: &str| x.split('=').next().unwrap().to_string();
+        let proxy = id(t.lines().find(|x| x.contains("=IFCBUILDINGELEMENTPROXY(")).expect("the proxy"));
+        let mat = id(t.lines().find(|x| x.contains("=IFCMATERIAL('oak'")).expect("the material"));
+        assert!(
+            t.lines().any(|x| x.contains("=IFCRELASSOCIATESMATERIAL(")
+                && x.contains(&format!("({proxy})"))
+                && x.contains(&format!(",{mat});"))),
+            "the proxy is not linked to its material"
+        );
     }
 
     #[test]

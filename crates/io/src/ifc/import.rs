@@ -2603,6 +2603,121 @@ fn clip_planes(rd: &mut Rd, e: &Entity) -> Result<Vec<(V3, V3)>, Why> {
     Ok(out)
 }
 
+/// Elevations a body is intersected with: an extrusion across the element (horizontal
+/// direction) whose profile outlines the element's side view; world rings and direction.
+fn elevation_rings(rd: &mut Rd, e: &Entity, fr: &Frame) -> Vec<(Vec<V3>, V3)> {
+    let mut out = vec![];
+    for it in rd.body_items(e).unwrap_or_default() {
+        let Ok(b) = rd.ent(it, &["IFCBOOLEANRESULT"]) else {
+            continue;
+        };
+        if Rd::arg(b, 0).as_enum() != Some("INTERSECTION") {
+            continue;
+        }
+        let Some(x) = Rd::reference(b, 2)
+            .ok()
+            .and_then(|op| rd.ent(op, &["IFCEXTRUDEDAREASOLID"]).ok())
+        else {
+            continue;
+        };
+        let Ok(pos) = rd.axis_placement(Rd::arg(x, 1)) else {
+            continue;
+        };
+        let pos = fr.then(&pos);
+        let Ok(Some(dir)) = rd.direction(Rd::arg(x, 2)) else {
+            continue;
+        };
+        let dir = pos.dir(dir);
+        if dir[2].abs() > 1e-6 {
+            continue;
+        }
+        let rings = Rd::reference(x, 0).and_then(|p| rd.profile_rings(p));
+        for r in rings.unwrap_or_default() {
+            out.push((r.iter().map(|p| pos.apply(*p)).collect(), dir));
+        }
+    }
+    out
+}
+
+/// Top of a straight wall a→b (bottom at `z0`, flat top at `height`) cut by elevations
+/// extruded across it: the upper edge of the elevations over the wall, (u along the axis, h
+/// above the bottom); `None` when it is flat at `height` or no elevation runs across the wall.
+fn elevation_top(
+    a: (f64, f64),
+    b: (f64, f64),
+    z0: f64,
+    height: f64,
+    elevations: &[(Vec<V3>, V3)],
+) -> Option<Vec<(f64, f64)>> {
+    let l = (b.0 - a.0).hypot(b.1 - a.1);
+    let d = ((b.0 - a.0) / l, (b.1 - a.1) / l);
+    let rings: Vec<Vec<(f64, f64)>> = elevations
+        .iter()
+        .filter(|(_, n)| (n[0] * d.0 + n[1] * d.1).abs() < 1e-6)
+        .map(|(r, _)| {
+            r.iter()
+                .map(|p| ((p[0] - a.0) * d.0 + (p[1] - a.1) * d.1, p[2] - z0))
+                .collect()
+        })
+        .collect();
+    // highest edge of every ring over u
+    let at = |u: f64| -> Option<f64> {
+        let mut best: Option<f64> = None;
+        for r in &rings {
+            for i in 0..r.len() {
+                let (p, q) = (r[i], r[(i + 1) % r.len()]);
+                let (lo, hi) = (p.0.min(q.0), p.0.max(q.0));
+                if hi - lo < 1e-12 || u < lo || u > hi {
+                    continue;
+                }
+                let h = p.1 + (q.1 - p.1) * (u - p.0) / (q.0 - p.0);
+                best = Some(best.map_or(h, |x: f64| x.max(h)));
+            }
+        }
+        best
+    };
+    let mut us: Vec<f64> = vec![0.0, l];
+    us.extend(rings.iter().flatten().map(|p| p.0).filter(|u| *u > 1e-9 && *u < l - 1e-9));
+    us.sort_by(f64::total_cmp);
+    us.dedup_by(|x, y| (*x - *y).abs() < 1e-9);
+    // left and right limits at each vertex keep steps in the top
+    const E: f64 = 1e-7;
+    let mut prof: Vec<(f64, f64)> = vec![];
+    for (k, &u) in us.iter().enumerate() {
+        let left = if k > 0 { at(u - E) } else { None };
+        let right = if k + 1 < us.len() { at(u + E) } else { None };
+        for h in [left, right].into_iter().flatten() {
+            let p = (snap(u), snap(h.min(height)));
+            if prof.last() != Some(&p) {
+                prof.push(p);
+            }
+        }
+    }
+    if prof.len() < 2
+        || prof.iter().any(|p| !(p.1 > 1e-6))
+        || prof.iter().all(|p| (p.1 - height).abs() < 1e-9)
+    {
+        return None;
+    }
+    Some(straight_runs(prof))
+}
+
+/// Drops interior points of a profile that lie on a straight run.
+fn straight_runs(prof: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    let mut out: Vec<(f64, f64)> = vec![];
+    for p in prof {
+        if out.len() >= 2 {
+            let (q, r) = (out[out.len() - 2], out[out.len() - 1]);
+            let cr = (r.0 - q.0) * (p.1 - q.1) - (r.1 - q.1) * (p.0 - q.0);
+            if cr.abs() < 1e-12 {
+                out.pop();
+            }
+        }
+        out.push(p);
+    }
+    out
+}
+
 /// Top of a straight wall a→b (bottom at `z0`, flat top at `height`) under clipping planes:
 /// (u along the axis, h above the bottom); `None` when no plane lowers the top.
 fn top_profile(
@@ -2657,19 +2772,7 @@ fn top_profile(
     if prof.iter().all(|p| (p.1 - height).abs() < 1e-9) {
         return Ok(None);
     }
-    // drop interior points on a straight run
-    let mut out: Vec<(f64, f64)> = vec![];
-    for p in prof {
-        if out.len() >= 2 {
-            let (q, r) = (out[out.len() - 2], out[out.len() - 1]);
-            let cr = (r.0 - q.0) * (p.1 - q.1) - (r.1 - q.1) * (p.0 - q.0);
-            if cr.abs() < 1e-12 {
-                out.pop();
-            }
-        }
-        out.push(p);
-    }
-    Ok(Some(out))
+    Ok(Some(straight_runs(prof)))
 }
 
 /// Layer offset of body points from a plan segment (left of a→b positive; arcs: radial).
@@ -2862,6 +2965,7 @@ fn wall(
         .into_iter()
         .map(|(o, n)| (fr.apply(o), fr.dir(n)))
         .collect();
+    let elevations = elevation_rings(rd, e, &fr);
     let mut ids = vec![];
     for (a, b, bulge) in segs {
         let (top, h) = if bulge == 0.0 && !planes.is_empty() {
@@ -2872,6 +2976,14 @@ fn wall(
                 }
                 Ok(None) => (None, height),
                 Err(_) => (None, height),
+            }
+        } else if bulge == 0.0 && !elevations.is_empty() {
+            match elevation_top(a, b, zmin, height, &elevations) {
+                Some(t) => {
+                    let h = t.iter().map(|p| p.1).fold(0.0, f64::max);
+                    (Some(t), h)
+                }
+                None => (None, height),
             }
         } else {
             (None, height)
@@ -3545,6 +3657,83 @@ fn member(
     e: &Entity,
 ) -> Result<(), Why> {
     use ddc_model::MemberShape as Shape;
+    let (shape, sfr, v, profile) = match member_extrusion(rd, e) {
+        // another program's tessellated member: the prism it draws
+        Err("unsupported body") => member_from_mesh(rd, e)?,
+        r => r?,
+    };
+    let (Some(xw), Some(yw), Some(mut u)) = (norm(sfr.x), norm(sfr.y), norm(v)) else {
+        return Err("degenerate member");
+    };
+    if dot(xw, u).abs() > 1e-6 || dot(yw, u).abs() > 1e-6 {
+        return Err("oblique extrusion");
+    }
+    let mut a = sfr.o;
+    let mut b = add(a, v);
+    // the file's class decides: a vertical beam or member stays a beam
+    if column && u[2] < 0.0 {
+        std::mem::swap(&mut a, &mut b);
+        u = mul(u, -1.0);
+    }
+    if column && u[2] < 0.5 {
+        return Err("column not upright");
+    }
+    // member section basis (as the model builds it): ey0 across, ez0 up
+    let h = cross([0.0, 0.0, 1.0], u);
+    let ey0 = norm(h).unwrap_or([1.0, 0.0, 0.0]);
+    let ez0 = cross(u, ey0);
+    let mut rot = dot(xw, ez0).atan2(dot(xw, ey0));
+    let ez = add(mul(ez0, rot.cos()), mul(ey0, -rot.sin()));
+    let mirrored = dot(ez, yw) < 0.0;
+    let shape = match (mirrored, shape) {
+        (false, s) => s,
+        (true, Shape::Tee { h, b, tw, tf }) => {
+            rot += std::f64::consts::PI;
+            Shape::Tee { h, b, tw, tf }
+        }
+        (true, Shape::Angle { h, b, t }) => {
+            let (y, z) = (b / 2.0, h / 2.0);
+            Shape::Poly(vec![
+                (-y, z),
+                (-y + t, z),
+                (-y + t, -z + t),
+                (y, -z + t),
+                (y, -z),
+                (-y, -z),
+            ])
+        }
+        (true, Shape::Poly(p)) => Shape::Poly(p.into_iter().rev().map(|q| (q.0, -q.1)).collect()),
+        (true, s) => s,
+    };
+    shape.check().map_err(|_| "bad profile dimensions")?;
+    if ![a, b].iter().flatten().all(|c| c.is_finite()) || !rot.is_finite() {
+        return Err("bad geometry");
+    }
+    let snap3 = |p: V3| [snap(p[0]), snap(p[1]), snap(p[2])];
+    let level = level_for(pl, storey, a[2].min(b[2]));
+    let type_name = ctx
+        .type_name(id)
+        .or(profile)
+        .unwrap_or_else(|| shape.text());
+    pl.members.push(PMember {
+        column,
+        level,
+        shape,
+        type_name,
+        material: ctx.material_name(id).unwrap_or_default(),
+        a: snap3(a),
+        b: snap3(b),
+        rotation: snap(rot),
+        exact: None,
+    });
+    Ok(())
+}
+
+type MemberBody = (ddc_model::MemberShape, Frame, V3, Option<String>);
+
+/// Section, section frame, extrusion vector and profile name of a single extruded body.
+fn member_extrusion(rd: &mut Rd, e: &Entity) -> Result<MemberBody, Why> {
+    use ddc_model::MemberShape as Shape;
     let fr = rd.product_frame(e)?;
     let items = rd.body_items(e)?;
     let &[mut it] = items.as_slice() else {
@@ -3661,77 +3850,23 @@ fn member(
             (Shape::Poly(poly), s)
         }
     };
-    let (Some(xw), Some(yw), Some(mut u)) = (norm(sfr.x), norm(sfr.y), norm(v)) else {
-        return Err("degenerate member");
-    };
-    if dot(xw, u).abs() > 1e-6 || dot(yw, u).abs() > 1e-6 {
-        return Err("oblique extrusion");
+    let name = Rd::arg(pe, 1).as_str().filter(|s| !s.is_empty()).map(str::to_string);
+    Ok((shape, sfr, v, name))
+}
+
+/// As `member_extrusion`, for a triangulated body that is one straight prism.
+fn member_from_mesh(rd: &mut Rd, e: &Entity) -> Result<MemberBody, Why> {
+    let (m, _) = product_mesh(rd, e)?;
+    let (fr, ring, len) = fit::extrusion(&m)?;
+    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+    for q in &ring {
+        lo = [lo[0].min(q.0), lo[1].min(q.1)];
+        hi = [hi[0].max(q.0), hi[1].max(q.1)];
     }
-    let mut a = sfr.o;
-    let mut b = add(a, v);
-    let vertical = u[2].abs() > 1.0 - 1e-9;
-    let column = column || vertical;
-    if column && u[2] < 0.0 {
-        std::mem::swap(&mut a, &mut b);
-        u = mul(u, -1.0);
-    }
-    if column && u[2] < 0.5 {
-        return Err("column not upright");
-    }
-    // member section basis (as the model builds it): ey0 across, ez0 up
-    let h = cross([0.0, 0.0, 1.0], u);
-    let ey0 = norm(h).unwrap_or([1.0, 0.0, 0.0]);
-    let ez0 = cross(u, ey0);
-    let mut rot = dot(xw, ez0).atan2(dot(xw, ey0));
-    let ez = add(mul(ez0, rot.cos()), mul(ey0, -rot.sin()));
-    let mirrored = dot(ez, yw) < 0.0;
-    let shape = match (mirrored, shape) {
-        (false, s) => s,
-        (true, Shape::Tee { h, b, tw, tf }) => {
-            rot += std::f64::consts::PI;
-            Shape::Tee { h, b, tw, tf }
-        }
-        (true, Shape::Angle { h, b, t }) => {
-            let (y, z) = (b / 2.0, h / 2.0);
-            Shape::Poly(vec![
-                (-y, z),
-                (-y + t, z),
-                (-y + t, -z + t),
-                (y, -z + t),
-                (y, -z),
-                (-y, -z),
-            ])
-        }
-        (true, Shape::Poly(p)) => Shape::Poly(p.into_iter().rev().map(|q| (q.0, -q.1)).collect()),
-        (true, s) => s,
-    };
-    shape.check().map_err(|_| "bad profile dimensions")?;
-    if ![a, b].iter().flatten().all(|c| c.is_finite()) || !rot.is_finite() {
-        return Err("bad geometry");
-    }
-    let snap3 = |p: V3| [snap(p[0]), snap(p[1]), snap(p[2])];
-    let level = level_for(pl, storey, a[2].min(b[2]));
-    let type_name = ctx
-        .type_name(id)
-        .or_else(|| {
-            Rd::arg(pe, 1)
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-        })
-        .unwrap_or_else(|| shape.text());
-    pl.members.push(PMember {
-        column,
-        level,
-        shape,
-        type_name,
-        material: ctx.material_name(id).unwrap_or_default(),
-        a: snap3(a),
-        b: snap3(b),
-        rotation: snap(rot),
-        exact: None,
-    });
-    Ok(())
+    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, 0.0];
+    let poly = ring.iter().map(|q| (snap(q.0 - c[0]), snap(q.1 - c[1]))).collect();
+    let sfr = Frame { o: fr.apply(c), ..fr };
+    Ok((ddc_model::MemberShape::Poly(poly), sfr, mul(fr.z, len), None))
 }
 
 /// Profile of a part's single extruded body: rectangle (x, y) or circle (diameter).

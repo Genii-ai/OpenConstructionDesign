@@ -203,6 +203,41 @@ pub(super) fn prism(m: &tess::Tri) -> Result<(Vec<Ring>, f64, f64), Why> {
     Ok((top, z0, z1))
 }
 
+/// A body that is one straight prism along any direction (a member from its tessellation):
+/// section frame (origin on the start cap, x and y across, z along the axis), the single
+/// section ring in that frame and the length. Of several valid axes the longest wins.
+pub(super) fn extrusion(m: &tess::Tri) -> Result<(super::Frame, Ring, f64), Why> {
+    const NOT: Why = "tessellated body is not a straight prism";
+    let mut tried: Vec<V3> = vec![];
+    let mut best: Option<(super::Frame, Ring, f64)> = None;
+    for t in tris(m) {
+        let Some(n) = super::norm(cross(sub(t[1], t[0]), sub(t[2], t[0]))) else {
+            continue;
+        };
+        if tried.iter().any(|d| dot(*d, n).abs() > 1.0 - 1e-9) {
+            continue;
+        }
+        tried.push(n);
+        let up = if n[2].abs() > 1.0 - 1e-9 { [1.0, 0.0, 0.0] } else { [0.0, 0.0, 1.0] };
+        let Some(x) = super::norm(cross(up, n)) else { continue };
+        let y = cross(n, x);
+        let fr = super::Frame { o: [0.0; 3], x, y, z: n };
+        let local = tess::Tri {
+            p: m.p.iter().map(|p| fr.local(*p)).collect(),
+            t: m.t.clone(),
+        };
+        let Ok((rings, z0, z1)) = prism(&local) else { continue };
+        let [ring] = rings.as_slice() else { continue };
+        let len = z1 - z0;
+        if best.as_ref().is_some_and(|b| b.2 >= len - EPS) {
+            continue;
+        }
+        let ring = if area(ring) < 0.0 { ring.iter().rev().copied().collect() } else { ring.clone() };
+        best = Some((super::Frame { o: fr.apply([0.0, 0.0, z0]), ..fr }, ring, len));
+    }
+    best.ok_or(NOT)
+}
+
 /// A plane z = z0 + g . (x - p) through a face, from its (non-vertical) normal.
 fn face_plane(t: &[V3; 3]) -> Option<((f64, f64), f64, (f64, f64))> {
     let n = cross(sub(t[1], t[0]), sub(t[2], t[0]));
