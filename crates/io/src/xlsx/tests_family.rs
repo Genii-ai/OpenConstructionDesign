@@ -872,3 +872,19 @@ fn family_edit_refused_for_pinned_and_backstop_filters_props() {
     assert_eq!(skipped, vec![("ceiling".to_string(), ids[1])]);
     assert!(keep.iter().all(|k| k.id != ids[1]) && keep.len() == 1);
 }
+
+#[test]
+fn value_below_the_column_range_is_no_edit_when_the_model_holds_it() {
+    let (mut m, ids) = model();
+    set_h(&mut m, ids[0], 0.005).unwrap();
+    let mut f = fams();
+    f[0].cols[0].lo = 0.01;
+    let p = tmp("fam_thin");
+    export_xlsx_families(&m, &p, Units::Metric, &f).unwrap();
+    let rep = import_xlsx_families(&mut m, &p, opts(false), &f).unwrap();
+    assert!(rep.rejected.is_empty(), "{:?}", rep.rejected);
+    // a changed value outside the range is still refused
+    let q = edited(&p, "fam_thin_edit", |g| set(g, 2, "Height [m]", Data::Float(0.004)));
+    let rep = import_xlsx_families(&mut m, &q, opts(false), &f).unwrap();
+    assert_eq!(rep.rejected.len(), 1, "{:?}", rep.rejected);
+}

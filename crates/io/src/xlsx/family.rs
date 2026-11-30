@@ -900,6 +900,17 @@ fn read_sheet(
                     }
                 }
             }
+            // the model's own value, even outside the column range (a 5 mm body), is no edit
+            let held = match (c.dim, d) {
+                (FamDim::Len, Data::Float(_) | Data::Int(_)) => number(d).map(|n| n * *k),
+                (FamDim::Deg | FamDim::Pct, Data::Float(_) | Data::Int(_)) => number(d),
+                _ => None,
+            };
+            if let (Some(h), Some(x)) = (held, cur) {
+                if same(x, h) {
+                    continue;
+                }
+            }
             let v = match untouched.map_or_else(|| parse(model, opts, c, d, *k), Ok) {
                 Ok(v) => v,
                 Err(e) => {
