@@ -437,6 +437,7 @@ mod tests {
     #[test]
     fn a_long_member_envelope_applies_in_linear_time() {
         // twice the members must cost about twice the time: derived tables recompute once
+        let _g = crate::perf::test_lock();
         let mut ms = vec![];
         for levels in [4usize, 8] {
             let mut m = Model::open(":memory:").unwrap();
@@ -454,6 +455,7 @@ mod tests {
                 .filter(|p| p.name == "regen.full" || p.name == "regen.partial")
                 .map(|p| p.calls)
                 .sum();
+            crate::perf::enable(false);
             assert_eq!(r.created.len(), n);
             assert!(regens < (n / 10) as u64, "{regens} recomputes for {n} members");
             assert_eq!(ticks.last(), Some(&(n, n)));

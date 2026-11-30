@@ -56,12 +56,21 @@ pub fn take() -> Vec<Phase> {
     ACC.lock().map(|mut a| std::mem::take(&mut *a)).unwrap_or_default()
 }
 
+/// Held by every test that turns recording on: the switch and the totals are process-wide.
+#[cfg(test)]
+pub(crate) fn test_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn spans_add_up_only_while_on() {
+        let _g = test_lock();
+        enable(false);
         take();
         drop(span("perf.test.off"));
         enable(true);
