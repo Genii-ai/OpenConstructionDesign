@@ -316,16 +316,19 @@ fn extend(m: &Model, out: &mut Vec<Row>) {
         "SELECT id, level, name FROM mass WHERE void=0 ORDER BY id",
         |r| Ok(row(Sel::Mass(r.get(0)?), "mass", r.get(1)?, String::new(), r.get(2)?, vec![])),
     ));
+    let levels: std::collections::HashMap<i64, Option<i64>> =
+        m.mesh_levels().unwrap_or_default().into_iter().collect();
     out.extend(sql_rows(
         m,
-        "SELECT id, coalesce(level, 0), category, name FROM mesh ORDER BY id",
+        "SELECT id, category, name FROM mesh ORDER BY id",
         |r| {
+            let id: i64 = r.get(0)?;
             Ok(row(
-                Sel::Body(BodyKind::Mesh, r.get(0)?),
+                Sel::Body(BodyKind::Mesh, id),
                 "imported",
+                levels.get(&id).copied().flatten().unwrap_or(0),
                 r.get(1)?,
                 r.get(2)?,
-                r.get(3)?,
                 vec![],
             ))
         },

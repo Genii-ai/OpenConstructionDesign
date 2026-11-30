@@ -101,24 +101,82 @@ fn mesh_row(r: &rusqlite::Row) -> rusqlite::Result<ImportedMesh> {
     })
 }
 
+fn level_in(levels: &[(i64, f64)], z: f64) -> Option<i64> {
+    if !z.is_finite() {
+        return None;
+    }
+    levels.iter().rev().find(|l| l.1 <= z + 1e-3).map(|l| l.0)
+}
+
 const MESH_SEL: &str = "SELECT id, level, category, name, positions, indices FROM mesh";
 
 impl Model {
-    /// All imported meshes (optionally of one level), by id.
+    /// All imported meshes (optionally of one level), by id. A mesh without a stored level
+    /// is on the level whose elevation range holds its lowest point ([`Self::level_at`]).
     pub fn imported_meshes(&self, level: Option<i64>) -> Result<Vec<ImportedMesh>, Error> {
         let db = self.sql();
-        let mut st = db.prepare(&format!(
-            "{MESH_SEL} WHERE ?1 IS NULL OR level=?1 ORDER BY id"
-        ))?;
-        let r = st.query_map([level], mesh_row)?;
+        let mut st =
+            db.prepare(&format!("{MESH_SEL} WHERE ?1 IS NULL OR level=?1 OR level IS NULL ORDER BY id"))?;
+        let mut all: Vec<ImportedMesh> = st.query_map([level], mesh_row)?.collect::<Result<_, _>>()?;
+        let levels = self.level_elevations()?;
+        for m in &mut all {
+            if m.level.is_none() {
+                let z = m.mesh.positions.iter().map(|p| p.z).fold(f64::INFINITY, f64::min);
+                m.level = level_in(&levels, z);
+            }
+        }
+        all.retain(|m| level.map_or(true, |l| m.level == Some(l)));
+        Ok(all)
+    }
+
+    /// Level of every mesh row: the stored one, else the level holding its lowest point.
+    /// None for a mesh no level contains (below the lowest level or no levels at all).
+    pub fn mesh_levels(&self) -> Result<Vec<(i64, Option<i64>)>, Error> {
+        let levels = self.level_elevations()?;
+        let mut st = self.sql().prepare("SELECT id, level, positions FROM mesh ORDER BY id")?;
+        let rows = st.query_map([], |r| {
+            let pos: Vec<u8> = r.get(2)?;
+            Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?, pos))
+        })?;
+        let mut out = vec![];
+        for row in rows {
+            let (id, level, pos) = row?;
+            let level = level.or_else(|| {
+                let z = pos
+                    .chunks_exact(24)
+                    .map(|c| f64::from_le_bytes(c[16..24].try_into().unwrap_or([0; 8])))
+                    .fold(f64::INFINITY, f64::min);
+                level_in(&levels, z)
+            });
+            out.push((id, level));
+        }
+        Ok(out)
+    }
+
+    /// Levels as (id, elevation), lowest first.
+    fn level_elevations(&self) -> Result<Vec<(i64, f64)>, Error> {
+        let mut st = self.sql().prepare("SELECT id, elevation FROM level ORDER BY elevation, id")?;
+        let r = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         Ok(r.collect::<Result<_, _>>()?)
     }
 
+    /// The level whose elevation range holds the height `z`: the highest level at or below it
+    /// (1 mm tolerance). None below the lowest level or without levels.
+    pub fn level_at(&self, z: f64) -> Result<Option<i64>, Error> {
+        Ok(level_in(&self.level_elevations()?, z))
+    }
+
     pub fn imported_mesh(&self, id: i64) -> Result<ImportedMesh, Error> {
-        self.sql()
+        let mut m = self
+            .sql()
             .query_row(&format!("{MESH_SEL} WHERE id=?1"), [id], mesh_row)
             .optional()?
-            .ok_or_else(|| Error::Invalid(format!("no such mesh {id}")))
+            .ok_or_else(|| Error::Invalid(format!("no such mesh {id}")))?;
+        if m.level.is_none() {
+            let z = m.mesh.positions.iter().map(|p| p.z).fold(f64::INFINITY, f64::min);
+            m.level = self.level_at(z)?;
+        }
+        Ok(m)
     }
 
     /// Properties of a row (`kind` = table name): (key, value, unit) by key.
@@ -296,6 +354,33 @@ mod tests {
         assert!(!has(&m));
         m.undo().unwrap();
         assert!(has(&m));
+    }
+
+    #[test]
+    fn a_mesh_without_a_level_goes_to_the_level_that_holds_it() {
+        let mut m = Model::open(":memory:").unwrap();
+        let l1 = m.add_level("L1", 0.0).unwrap();
+        let l2 = m.add_level("L2", 3.0).unwrap();
+        let at = |z: f64| Mesh {
+            positions: vec![v3(0.0, 0.0, z), v3(1.0, 0.0, z), v3(0.0, 1.0, z + 1.0)],
+            triangles: vec![[0, 1, 2]],
+            face_of: vec![0],
+        };
+        m.batch_walls("wall_mesh_levels_test", |db| {
+            for z in [0.5, 3.5] {
+                let (pb, ib) = mesh_blobs(&at(z));
+                db.execute(
+                    "INSERT INTO mesh(level,category,name,positions,indices) VALUES (NULL,'Furniture','x',?1,?2)",
+                    params![pb, ib],
+                )?;
+            }
+            Ok(())
+        })
+        .unwrap();
+        let on = |level| m.imported_meshes(Some(level)).unwrap().iter().map(|x| x.id).collect::<Vec<_>>();
+        assert_eq!((on(l1), on(l2)), (vec![1], vec![2]));
+        assert_eq!(m.mesh_levels().unwrap(), vec![(1, Some(l1)), (2, Some(l2))]);
+        assert_eq!(m.imported_mesh(2).unwrap().level, Some(l2));
     }
 
     #[test]

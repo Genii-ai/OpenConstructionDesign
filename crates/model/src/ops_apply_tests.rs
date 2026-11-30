@@ -1014,3 +1014,28 @@ fn envelope_paint_colours_a_mass_and_a_boolean_result_inherits_it() {
     let (_, b) = slot_id(&r, 2);
     assert!(m.mass_faces(b).unwrap().iter().all(|f| f.material.is_none()));
 }
+
+#[test]
+fn a_solid_lands_on_the_level_that_holds_it_not_the_one_named() {
+    let mut m = model();
+    let l1 = m.add_level("body-L1", 0.0).unwrap();
+    let l2 = m.add_level("body-L2", 3.0).unwrap();
+    let l3 = m.add_level("body-L3", 6.0).unwrap();
+    // every part names L1, as a script with one default level does
+    let ops = vec![
+        geo_solid(1, l1, Form::Extrude { profile: square(0.3), frame: up_frame(0.0, 0.0, 0.0), start: Len::m(0.0), end: Len::m(2.5) }),
+        geo_solid(2, l1, Form::Extrude { profile: square(0.3), frame: up_frame(0.0, 0.0, 3.2), start: Len::m(0.0), end: Len::m(2.5) }),
+        geo_solid(3, l1, Form::Extrude { profile: square(0.3), frame: up_frame(0.0, 0.0, 6.0), start: Len::m(0.0), end: Len::m(2.5) }),
+    ];
+    let env = envelope(vec![group(1, &[], ops)]);
+    let r = m.apply_envelope(&env).unwrap();
+    let level_of = |slot: u32| -> i64 {
+        let id = slot_id(&r, slot).1;
+        m.solids(None).unwrap().into_iter().find(|s| s.0 == id).unwrap().1.level
+    };
+    assert_eq!((level_of(1), level_of(2), level_of(3)), (l1, l2, l3));
+    // the geometry did not move: z stays absolute
+    let id = slot_id(&r, 2).1;
+    let spec = m.solids(None).unwrap().into_iter().find(|s| s.0 == id).unwrap().1;
+    assert!((spec.frame.o.z - 0.2).abs() < 1e-9, "{}", spec.frame.o.z);
+}
