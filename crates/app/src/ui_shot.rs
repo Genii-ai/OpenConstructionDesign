@@ -56,6 +56,7 @@ pub struct Step {
 const SETUP: [&str; 5] = ["size", "scale", "lang", "theme", "open"];
 const ACTIONS: &[&str] = &[
     "cam",
+    "error",
     "scroll",
     "drag",
     "box",
