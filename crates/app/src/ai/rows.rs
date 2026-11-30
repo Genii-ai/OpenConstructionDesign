@@ -436,7 +436,7 @@ pub struct ElemMaterial {
 }
 
 /// Material quantities per element, from the same derived tables as `Model::material_totals`,
-/// so a grouped answer adds up to the project total.
+/// so a grouped answer adds up to the project total. Wall areas are face areas.
 pub fn element_materials(m: &Model) -> Vec<ElemMaterial> {
     let mut out = vec![];
     let sources: [(&'static str, &str); 7] = [
@@ -465,6 +465,7 @@ pub fn element_materials(m: &Model) -> Vec<ElemMaterial> {
             "SELECT e.id, e.material, q.volume, 0.0 FROM stair_qty q JOIN stair e ON e.id=q.stair",
         ),
     ];
+    let faces = m.wall_face_areas().unwrap_or_default();
     for (table, sql) in sources {
         out.extend(sql_rows(m, sql, |r| {
             Ok(ElemMaterial {
@@ -475,6 +476,11 @@ pub fn element_materials(m: &Model) -> Vec<ElemMaterial> {
                 area: r.get::<_, Option<f64>>(3)?.unwrap_or(0.0),
             })
         }));
+    }
+    // a wall's area is its face (length times height, openings out), as in the summary and the
+    // elements table; the layer footprint stays in `wall_qty`
+    for q in out.iter_mut().filter(|q| q.table == "wall") {
+        q.area = faces.get(&q.id).map_or(0.0, |f| f.net);
     }
     out
 }

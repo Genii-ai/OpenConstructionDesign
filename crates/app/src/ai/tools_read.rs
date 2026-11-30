@@ -956,7 +956,8 @@ fn quantities(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, String> {
         for q in &mats {
             let e = by_el.entry((q.table, q.id)).or_default();
             e.0 += q.volume;
-            e.1 += q.area;
+            // every layer of an element reports the same face or plan area: take it once
+            e.1 = e.1.max(q.area);
         }
         let all = rows::rows(&c.ed);
         for r in all

@@ -271,3 +271,44 @@ fn an_empty_room_schedule_points_at_the_closed_wall_regions() {
         assert!(r["hint"]["next"].as_str().unwrap().contains("place_rooms"), "{r}");
     }
 }
+
+#[test]
+fn wall_area_is_the_face_and_a_layered_floor_counts_once_per_level() {
+    let mut ed = Editor::new_in_memory().unwrap();
+    let (l, wt) = (ed.level, ed.types[0].id);
+    let w = ed
+        .model
+        .add_walls(&[WallSpec {
+            a: (0.0, 0.0),
+            b: (4.0, 0.0),
+            level: l,
+            base_offset: 0.0,
+            height: 3.0,
+            wall_type: wt,
+            offset0: None,
+        }])
+        .unwrap()[0];
+    let o = ddc_model::OpeningSpec { along: 1.0, width: 0.9, sill: 0.0, height: 2.1, kind: "door".into() };
+    ed.model.add_opening(w, &o).unwrap();
+    let layers = [("concrete", 0.2), ("screed", 0.05), ("finish", 0.01)]
+        .map(|(m, t)| ddc_model::LayerSpec { material: m.into(), thickness: t });
+    let st = ed.model.add_slab_type("three layers", &layers).unwrap();
+    ed.model
+        .add_slab(&SlabSpec {
+            level: l,
+            slab_type: st,
+            offset: 0.0,
+            outer: vec![(0.0, 0.0), (5.0, 0.0), (5.0, 4.0), (0.0, 4.0)],
+            holes: vec![],
+        })
+        .unwrap();
+    ed.reload().unwrap();
+    let face = 4.0 * 3.0 - 0.9 * 2.1;
+    let r = one_call(&mut ed, "quantities", json!({"target": {"filter": "wall"}, "group_by": "cat"}));
+    assert!((r["groups"][0]["area"].as_f64().unwrap() - face).abs() < 0.01, "{r}");
+    let t = ed.model.model_totals().unwrap();
+    assert!((t.wall_face_area - face).abs() < 1e-9);
+    let r = one_call(&mut ed, "quantities", json!({"target": {"filter": "floor"}, "group_by": "level"}));
+    assert!((r["groups"][0]["area"].as_f64().unwrap() - 20.0).abs() < 0.01, "{r}");
+    assert!((t.slab_area - 20.0).abs() < 1e-9);
+}

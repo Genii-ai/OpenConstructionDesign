@@ -429,6 +429,7 @@ pub fn collect(m: &mut Model, geo: &GeoMap) -> Result<Collected, String> {
     let mut rooms: HashMap<i64, Vec<(String, Vec<Vec<(f64, f64)>>)>> = HashMap::new();
     let mut seen: HashMap<String, (String, i64)> = HashMap::new();
     let prov = crate::provenance::read(m, |_, _| true);
+    let faces = m.wall_face_areas().map_err(err)?;
 
     macro_rules! push {
         ($row:expr, $table:expr, $id:expr) => {{
@@ -485,8 +486,8 @@ pub fn collect(m: &mut Model, geo: &GeoMap) -> Result<Collected, String> {
                     length = Some(len);
                     gross = Some(len * g(21));
                     if sp.cat == "wall" {
-                        let holes = g(22);
-                        area = Some((len * g(21) - holes).max(0.0));
+                        // the same face area the summary and the AI quantities report
+                        area = Some(faces.get(&id).map_or(0.0, |f| f.net));
                         let thick = g(23);
                         vgross = Some(len * g(21) * thick);
                         tkey = format!("wall/{}", slug(&tname));

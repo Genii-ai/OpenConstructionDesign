@@ -23,6 +23,10 @@ pub struct Totals {
     pub windows: usize,
     /// Sum of the layer footprint areas of all walls.
     pub wall_plan_area: f64,
+    /// Face area of the walls: axis length times height, minus their doors and windows.
+    pub wall_face_area: f64,
+    pub door_area: f64,
+    pub window_area: f64,
     pub wall_volume: f64,
     pub slabs: usize,
     /// Plan area (by the top layer), without double counting across layers.
@@ -42,6 +46,9 @@ impl Totals {
         self.doors += o.doors;
         self.windows += o.windows;
         self.wall_plan_area += o.wall_plan_area;
+        self.wall_face_area += o.wall_face_area;
+        self.door_area += o.door_area;
+        self.window_area += o.window_area;
         self.wall_volume += o.wall_volume;
         self.slabs += o.slabs;
         self.slab_area += o.slab_area;
@@ -139,7 +146,40 @@ fn solid_length(def: &str) -> f64 {
     }
 }
 
+/// Face area of one wall: axis length times height, and what is left after its openings.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WallFace {
+    pub gross: f64,
+    pub net: f64,
+}
+
 impl Model {
+    /// Face area of every wall. The one source for the summary, the AI quantities and the
+    /// elements table.
+    pub fn wall_face_areas(&self) -> Result<std::collections::HashMap<i64, WallFace>, Error> {
+        let mut st = self.db.prepare(
+            "SELECT w.id, w.ax, w.ay, w.bx, w.by, w.bulge, w.height,              (SELECT COALESCE(SUM(o.width*o.height),0) FROM opening o WHERE o.wall=w.id) FROM wall w",
+        )?;
+        let rows = st.query_map([], |r| {
+            let g = |i| r.get::<_, f64>(i);
+            let len = ddc_geom::arc::axis_length(
+                ddc_geom::v2(g(1)?, g(2)?),
+                ddc_geom::v2(g(3)?, g(4)?),
+                g(5)?,
+            );
+            let gross = len * g(6)?;
+            Ok((r.get(0)?, WallFace { gross, net: (gross - g(7)?).max(0.0) }))
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Plan area of every slab, holes taken out, each slab once whatever its layer count.
+    pub fn slab_areas(&self) -> Result<std::collections::HashMap<i64, f64>, Error> {
+        let mut st = self.db.prepare("SELECT slab, MAX(area) FROM slab_qty GROUP BY slab")?;
+        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// Totals per level, ordered by elevation. Elements of non-primary design options are excluded.
     pub fn level_totals(&self) -> Result<Vec<LevelTotals>, Error> {
         self.level_totals_in(None)
@@ -169,6 +209,7 @@ impl Model {
                 .collect::<Result<_, _>>()?;
             v
         };
+        let faces = self.wall_face_areas()?;
         let mut out = vec![];
         for (level, name, elevation) in levels {
             let mut t = Totals::default();
@@ -181,6 +222,15 @@ impl Model {
                 level,
             )?;
             (t.walls, t.wall_plan_area, t.wall_volume) = (n as usize, a, v);
+            {
+                let mut st = db.prepare(&format!(
+                    "SELECT w.id FROM wall w WHERE w.level=?1 AND NOT {hw}"
+                ))?;
+                let ids = st.query_map(params![level, option], |r| r.get::<_, i64>(0))?;
+                for id in ids {
+                    t.wall_face_area += faces.get(&id?).map_or(0.0, |f| f.net);
+                }
+            }
             let (n, a, v) = one(
                 &format!("SELECT count(DISTINCT s.id), coalesce(sum(CASE WHEN q.pos=0 THEN q.area END),0), \
                  coalesce(sum(q.volume),0) FROM slab s LEFT JOIN slab_qty q ON q.slab=s.id \
@@ -202,6 +252,11 @@ impl Model {
                 level,
             )?;
             (t.doors, t.windows) = (d as usize, w as usize);
+            let (_, da, wa) = one(
+                &format!("SELECT 0, coalesce(sum(CASE WHEN o.kind='door' THEN o.width*o.height END),0),                  coalesce(sum(CASE WHEN o.kind='window' THEN o.width*o.height END),0), 0                  FROM opening o JOIN wall w ON w.id=o.wall                  WHERE w.level=?1 AND NOT {hw} AND NOT {ho}"),
+                level,
+            )?;
+            (t.door_area, t.window_area) = (da, wa);
             let cws: Vec<i64> = {
                 let mut st = db.prepare(&format!(
                     "SELECT c.id FROM curtain_wall c WHERE c.level=?1 AND NOT {} ORDER BY c.id",
@@ -260,10 +315,10 @@ impl Model {
             params![level, option],
             |r| r.get(0),
         )?;
-        add("wall", t.walls, 0.0, t.wall_plan_area, t.wall_volume, "");
+        add("wall", t.walls, 0.0, t.wall_face_area, t.wall_volume, "");
         add("curtain_wall", t.curtains, 0.0, t.curtain_panel_area, 0.0, "");
-        add("door", t.doors, 0.0, 0.0, 0.0, "");
-        add("window", t.windows, 0.0, 0.0, 0.0, "");
+        add("door", t.doors, 0.0, t.door_area, 0.0, "");
+        add("window", t.windows, 0.0, t.window_area, 0.0, "");
         add("opening", (openings as usize).saturating_sub(t.doors + t.windows), 0.0, 0.0, 0.0, "");
         add("slab", t.slabs, 0.0, t.slab_area, t.slab_volume, "");
         add("room", t.rooms, 0.0, t.room_area, t.room_volume, "");
@@ -394,6 +449,13 @@ mod tests {
             a.wall_plan_area
         );
         assert!((a.wall_volume - (3.84 * 3.0 - 0.9 * 2.1 * 0.2 - 1.5 * 1.5 * 0.2)).abs() < 1e-6);
+        // face area: axis length 20 m times 3 m, minus the door and the window; not the footprint
+        let face = 20.0 * 3.0 - 0.9 * 2.1 - 1.5 * 1.5;
+        assert!((a.wall_face_area - face).abs() < 1e-9, "{}", a.wall_face_area);
+        assert!((a.door_area - 0.9 * 2.1).abs() < 1e-9 && (a.window_area - 1.5 * 1.5).abs() < 1e-9);
+        let cat = |k: &str| lv[0].categories.iter().find(|c| c.key == k).map_or(-1.0, |c| c.area);
+        assert!((cat("wall") - a.wall_face_area).abs() < 1e-12);
+        assert!((cat("door") - a.door_area).abs() < 1e-12);
         assert_eq!(a.slabs, 1);
         assert_eq!(b.slabs, 1);
         assert!((a.slab_area - 24.0).abs() < 1e-9);
