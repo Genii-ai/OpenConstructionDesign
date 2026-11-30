@@ -70,10 +70,6 @@ pub(crate) fn copy_type_data_inv(
         .sql("DELETE FROM prop WHERE kind=?1 AND ref=?2", args()))
 }
 
-/// Journal kind of a type assignment; it starts with the type table so `derives` refreshes.
-fn assign_kind(type_table: &str) -> String {
-    format!("{type_table}_assign")
-}
 
 fn bad<T>(m: &str) -> Result<T, Error> {
     Err(Error::Invalid(m.into()))
@@ -127,12 +123,12 @@ impl Model {
     /// Assigns an existing type to rows of instance table `table` (every non-component table
     /// of [`TypeKind::of_instances`]); one journal op, undo restores every row snapshot.
     pub fn set_elements_type(&mut self, table: &str, ids: &[i64], ty: i64) -> Result<(), Error> {
-        let (col, type_table) = match type_col(table) {
-            Ok((col, kind)) if kind != TypeKind::Comp => (col, kind.table()),
+        let (col, tk) = match type_col(table) {
+            Ok((col, kind)) if kind != TypeKind::Comp => (col, kind),
             _ => return bad("type assignment is not defined for this table"),
         };
         let known: i64 = self.db.query_row(
-            &format!("SELECT COUNT(*) FROM {type_table} WHERE id=?1"),
+            &format!("SELECT COUNT(*) FROM {} WHERE id=?1{}", tk.table(), tk.scope_sql()),
             [ty],
             |r| r.get(0),
         )?;
@@ -144,8 +140,8 @@ impl Model {
                 crate::wall_spline::refuse_piece(&self.db, id)?;
             }
         }
-        let kind = assign_kind(type_table);
-        self.op(&kind, |db| {
+        let kind = tk.assign_op();
+        self.op(kind, |db| {
             let mut inv = Inv::default();
             for &id in ids {
                 inv = inv.restore(db, table, "id", id)?;
@@ -335,6 +331,11 @@ pub enum TypeKind {
     Slab,
     Member,
     Comp,
+    /// Stair, railing and curtain wall types share the table `elem_type`, told apart by its
+    /// `kind` column (see [`TypeKind::scope`]).
+    Stair,
+    Railing,
+    Curtain,
 }
 
 /// Instance table, its type column and the kind of type it refers to: every table whose rows
@@ -348,6 +349,9 @@ const INSTANCE_TYPES: &[(&str, &str, TypeKind)] = &[
     ("beam", "mtype", TypeKind::Member),
     ("brace", "mtype", TypeKind::Member),
     ("comp", "ctype", TypeKind::Comp),
+    ("stair", "etype", TypeKind::Stair),
+    ("railing", "etype", TypeKind::Railing),
+    ("curtain_wall", "etype", TypeKind::Curtain),
 ];
 
 /// Other rows that use a type but are not its instances (a system or an assembly that lays out
@@ -362,7 +366,15 @@ const OTHER_USERS: &[(&str, &str, TypeKind)] = &[
 ];
 
 impl TypeKind {
-    pub const ALL: [TypeKind; 4] = [TypeKind::Wall, TypeKind::Slab, TypeKind::Member, TypeKind::Comp];
+    pub const ALL: [TypeKind; 7] = [
+        TypeKind::Wall,
+        TypeKind::Slab,
+        TypeKind::Member,
+        TypeKind::Comp,
+        TypeKind::Stair,
+        TypeKind::Railing,
+        TypeKind::Curtain,
+    ];
 
     /// The type table.
     pub fn table(self) -> &'static str {
@@ -371,6 +383,41 @@ impl TypeKind {
             TypeKind::Slab => "slab_type",
             TypeKind::Member => "member_type",
             TypeKind::Comp => "comp_type",
+            TypeKind::Stair | TypeKind::Railing | TypeKind::Curtain => "elem_type",
+        }
+    }
+
+    /// Value of `elem_type.kind` for the kinds that share that table.
+    pub fn scope(self) -> Option<&'static str> {
+        match self {
+            TypeKind::Stair => Some("stair"),
+            TypeKind::Railing => Some("railing"),
+            TypeKind::Curtain => Some("curtain_wall"),
+            _ => None,
+        }
+    }
+
+    /// Name of the kind for messages: the type table, or the scope of a shared table.
+    pub fn name(self) -> &'static str {
+        self.scope().unwrap_or_else(|| self.table())
+    }
+
+    /// Extra condition on the type table that keeps only types of this kind.
+    fn scope_sql(self) -> String {
+        self.scope().map_or_else(String::new, |s| format!(" AND kind='{s}'"))
+    }
+
+    /// Journal kind of a type assignment; it starts with the table or element name so
+    /// `derives` refreshes.
+    fn assign_op(self) -> &'static str {
+        match self {
+            TypeKind::Wall => "wall_type_assign",
+            TypeKind::Slab => "slab_type_assign",
+            TypeKind::Member => "member_type_assign",
+            TypeKind::Comp => "comp_type_assign",
+            TypeKind::Stair => "stair_type_assign",
+            TypeKind::Railing => "railing_type_assign",
+            TypeKind::Curtain => "curtain_wall_type_assign",
         }
     }
 
@@ -435,11 +482,12 @@ impl Model {
         if !crate::mesh_edit::has_table(&self.db, table)? {
             return Ok(None);
         }
-        let v: Option<i64> = self
+        // the column may be NULL (an element without a type)
+        let v: Option<Option<i64>> = self
             .db
             .query_row(&format!("SELECT {col} FROM {table} WHERE id=?1"), [id], |r| r.get(0))
             .optional()?;
-        Ok(v.map(|t| TypeRef::new(kind, t)))
+        Ok(v.flatten().map(|t| TypeRef::new(kind, t)))
     }
 
     /// Types of `kind` by name; for components only those of `family` when given.
@@ -449,8 +497,9 @@ impl Model {
             _ => ("NULL", None),
         };
         let sql = format!(
-            "SELECT id, name, {fam_col} FROM {} WHERE ?1 IS NULL OR {fam_col}=?1 ORDER BY name, id",
-            kind.table()
+            "SELECT id, name, {fam_col} FROM {} WHERE (?1 IS NULL OR {fam_col}=?1){} ORDER BY name, id",
+            kind.table(),
+            kind.scope_sql()
         );
         let mut st = self.db.prepare(&sql)?;
         let rows = st
@@ -468,7 +517,7 @@ impl Model {
         let row: Option<(String, Option<i64>)> = self
             .db
             .query_row(
-                &format!("SELECT name, {fam} FROM {} WHERE id=?1", t.kind.table()),
+                &format!("SELECT name, {fam} FROM {} WHERE id=?1{}", t.kind.table(), t.kind.scope_sql()),
                 [t.id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
@@ -535,6 +584,16 @@ impl Model {
             TypeKind::Wall => self.duplicate_wall_type(t.id, &name)?,
             TypeKind::Slab => self.duplicate_type(TypeTable::Slab, t.id, &name)?,
             TypeKind::Member => self.duplicate_type(TypeTable::Member, t.id, &name)?,
+            TypeKind::Stair | TypeKind::Railing | TypeKind::Curtain => self.op("elem_type_dup", |db| {
+                db.execute(
+                    "INSERT INTO elem_type(kind, name) SELECT kind, ?2 FROM elem_type WHERE id=?1",
+                    params![t.id, name],
+                )?;
+                let new = db.last_insert_rowid();
+                let inv = Inv::default().delete("elem_type", "id", new);
+                let inv = copy_type_data_inv(db, "elem_type", t.id, new, inv)?;
+                Ok((new, new, inv))
+            })?,
             TypeKind::Comp => self.op("comp_type_dup", |db| {
                 db.execute(
                     "INSERT INTO comp_type(family, name, vals) \
@@ -565,8 +624,8 @@ impl Model {
         if kind != t.kind {
             return Err(Error::Invalid(format!(
                 "`{table}` rows take a {} type, not a {} type",
-                kind.table(),
-                t.kind.table()
+                kind.name(),
+                t.kind.name()
             )));
         }
         if ids.is_empty() {
@@ -738,7 +797,7 @@ mod tests {
     #[test]
     fn type_assign_kinds_refresh_derived_values() {
         for &(t, _, k) in INSTANCE_TYPES.iter().filter(|r| r.2 != TypeKind::Comp) {
-            assert!(crate::derives(&assign_kind(k.table())), "{t}");
+            assert!(crate::derives(k.assign_op()), "{t}");
         }
         assert!(!crate::derives("elements_type_set"));
     }

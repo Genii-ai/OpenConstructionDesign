@@ -163,3 +163,72 @@ fn facade_assigns_ceiling_and_brace_types() {
     assert_eq!(m.type_ref("brace", brace).unwrap(), Some(m1));
     assert!(m.check_integrity().unwrap().is_empty());
 }
+
+#[test]
+fn stair_railing_and_curtain_wall_types_go_through_the_facade() {
+    use ddc_model::{
+        CurtainSpec, GridLines, MullionSection, RailingHost, RailingSpec, StairSpec,
+    };
+    let mut m = Model::open(":memory:").unwrap();
+    let l1 = m.add_level("L1", 0.0).unwrap();
+    let l2 = m.add_level("L2", 3.0).unwrap();
+    let sec = MullionSection::Rect { w: 0.05, d: 0.15 };
+    let stair = m.add_stair(&StairSpec::straight(l1, l2, (0.0, 0.0), 0.0)).unwrap();
+    let rail = m
+        .add_railing(&RailingSpec::new(l1, RailingHost::Path(vec![(0.0, 5.0, 0.0), (4.0, 5.0, 0.0)])))
+        .unwrap();
+    let cw = m
+        .add_curtain_wall(&CurtainSpec {
+            level: l1,
+            name: "CW".into(),
+            a: (0.0, 9.0),
+            b: (6.0, 9.0),
+            bulge: 0.0,
+            base_offset: 0.0,
+            height: 3.0,
+            u: GridLines::Spacing(1.5),
+            v: GridLines::Spacing(1.0),
+            interior: sec,
+            border: sec,
+            lines: Default::default(),
+            top: vec![],
+        })
+        .unwrap();
+    // the same name in three kinds is three types, and a list holds only its own kind
+    let mk = |m: &mut Model, k: TypeKind| {
+        TypeRef::new(k, m.elem_type_add(k.scope().unwrap(), "Standard").unwrap())
+    };
+    let (ts, tr, tc) = (
+        mk(&mut m, TypeKind::Stair),
+        mk(&mut m, TypeKind::Railing),
+        mk(&mut m, TypeKind::Curtain),
+    );
+    for t in [ts, tr, tc] {
+        assert_eq!(m.types_of(t.kind, None).unwrap().len(), 1, "{t:?}");
+        assert_eq!(m.type_info(t).unwrap().unwrap().name, "Standard");
+    }
+    assert_eq!(m.type_info(TypeRef::new(TypeKind::Stair, tr.id)).unwrap(), None, "a railing type is no stair type");
+
+    for (table, id, t) in [("stair", stair, ts), ("railing", rail, tr), ("curtain_wall", cw, tc)] {
+        assert_eq!(m.type_ref(table, id).unwrap(), None, "{table} starts without a type");
+        m.set_instances_type(table, &[id], t).unwrap();
+        assert_eq!(m.type_ref(table, id).unwrap(), Some(t));
+        assert_eq!(m.instances_of(t).unwrap(), vec![(table, id)]);
+        assert_eq!(m.type_use_count(t).unwrap(), 1);
+
+        // Replace type: duplicate, move the element over, undo brings the old type back
+        let copy = m.duplicate_type_ref(t, "Premium").unwrap();
+        assert_eq!(copy.kind, t.kind);
+        m.set_instances_type(table, &[id], copy).unwrap();
+        assert_eq!((m.type_use_count(t).unwrap(), m.type_use_count(copy).unwrap()), (0, 1));
+        m.undo().unwrap();
+        assert_eq!(m.type_ref(table, id).unwrap(), Some(t));
+
+        // a type of another kind is refused
+        let other = [ts, tr, tc].into_iter().find(|o| o.kind != t.kind).unwrap();
+        assert!(m.set_instances_type(table, &[id], other).is_err(), "{table}");
+        assert!(m.rename_type(copy, "Standard").is_err(), "name taken in the kind");
+        m.rename_type(copy, "Premium 2").unwrap();
+    }
+    assert!(m.check_integrity().unwrap().is_empty());
+}
