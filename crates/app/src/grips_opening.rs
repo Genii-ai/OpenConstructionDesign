@@ -316,6 +316,62 @@ mod tests {
         assert!(sw(&e, d).hinge);
     }
 
+    /// Vertex signature of every mesh of each element, in element order.
+    fn scene_sig(e: &Editor) -> std::collections::BTreeMap<u32, Vec<i64>> {
+        let mut out: std::collections::BTreeMap<u32, Vec<i64>> = Default::default();
+        for m in &e.scene().meshes {
+            let v = out.entry(m.element).or_default();
+            v.extend(m.positions.iter().flat_map(|p| p.map(|c| (c as f64 * 1000.0).round() as i64)));
+        }
+        for v in out.values_mut() {
+            v.sort_unstable();
+        }
+        out
+    }
+
+    #[test]
+    fn flips_change_the_3d_fill_and_the_plan_symbol() {
+        let (mut e, _, d, o) = setup();
+        let sym = |e: &Editor, id: i64| {
+            let p = e.opening(id).unwrap().clone();
+            let h = e.host_of(p.wall).unwrap();
+            crate::opening_tool::symbol(&h, p.along, p.width, p.kind, p.flip, &e.detail).lines
+        };
+        let base = scene_sig(&e);
+        let sd = sym(&e, d);
+        for hand in [true, false] {
+            e.selection = vec![Sel::Opening(d), Sel::Opening(o)];
+            assert_eq!(flip_selected(&mut e, hand), 2);
+            let now = scene_sig(&e);
+            assert_ne!(now, base, "hand={hand}: the 3D fill must change");
+            // sorted vertex sets: a window is symmetric about its own centre, so only the door must differ
+            let el = (e.walls.len()) as u32;
+            assert_ne!(now[&el], base[&el], "hand={hand}: the door fill must change");
+            assert_ne!(sym(&e, d), sd, "hand={hand}: the door plan symbol must change");
+            if !hand {
+                assert_ne!(now[&(el + 1)], base[&(el + 1)], "facing: the window sill must switch side");
+            }
+            e.undo();
+            assert_eq!(scene_sig(&e), base, "undo restores the fill");
+        }
+    }
+
+    #[test]
+    fn a_profile_edit_keeps_the_3d_fill_of_both_openings() {
+        let (mut e, w, d, o) = setup();
+        let base = scene_sig(&e);
+        let n = e.walls.len() as u32;
+        assert!(base.contains_key(&n) && base.contains_key(&(n + 1)), "{:?}", base.keys());
+        let len = e.model.wall_length(w).unwrap();
+        let pts = vec![(0.0, 0.0), (len, 0.0), (len, 3.0), (len / 2.0, 4.5), (0.0, 3.0)];
+        crate::wall_profile_ui::write(&mut e, w, Some(pts)).unwrap();
+        let now = scene_sig(&e);
+        for k in [n, n + 1] {
+            assert_eq!(now.get(&k), base.get(&k), "opening element {k} lost or moved");
+        }
+        assert!(e.opening(d).is_some() && e.opening(o).is_some());
+    }
+
     #[test]
     fn strings_exist_in_both_locales_without_cyrillic_in_en() {
         for k in ["opening_grips.flip_hand", "opening_grips.flip_facing", "opening_grips.flip.done", "opening_grips.flip.none"] {

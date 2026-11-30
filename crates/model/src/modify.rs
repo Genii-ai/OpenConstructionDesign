@@ -7,7 +7,7 @@
 
 use ddc_geom::arc::ArcAxis;
 use ddc_geom::{v2, Tol};
-use rusqlite::{params, types::Value, Connection};
+use rusqlite::{params, types::Value, Connection, OptionalExtension};
 use std::collections::HashMap;
 
 use crate::annot::{parse_ref, refs_text};
@@ -531,6 +531,7 @@ fn save(db: &Connection, s: &mut Snapshots, t: Target) -> Result<(), Error> {
         Target::Wall(i) => {
             s.save(db, "opening", "wall", i)?;
             s.save(db, "comp", "host_wall", i)?;
+            s.save(db, "wall_profile", "wall", i)?;
         }
         Target::Curtain(i) => s.save(db, "curtain_panel", "cw", i)?,
         Target::Slab(i) => s.save(db, "slab_vertex", "slab", i)?,
@@ -772,6 +773,7 @@ pub(crate) fn apply(
                         map.openings.insert(o, no);
                     }
                     dup_rows(db, "comp", "host_wall", id0, &[("host_wall", n)])?;
+                    dup_rows(db, "wall_profile", "wall", id0, &[("wall", n)])?;
                 }
                 Target::Opening(_) => {
                     map.openings.insert(id0, n);
@@ -1012,6 +1014,19 @@ fn transform(db: &Connection, t: Target, xf: Xf, map: &Remap) -> Result<(), Erro
                 "UPDATE wall SET ax=?2,ay=?3,bx=?4,by=?5,top_profile=?6 WHERE id=?1",
                 params![id, b.0, b.1, a.0, a.1, top],
             )?;
+            let prof: Option<String> = db
+                .query_row("SELECT data FROM wall_profile WHERE wall=?1", [id], |r| r.get(0))
+                .optional()?;
+            if let Some(mut p) = prof.as_deref().map(crate::sketch::parse_profile).transpose()? {
+                for ring in std::iter::once(&mut p.outer).chain(p.holes.iter_mut()) {
+                    ring.iter_mut().for_each(|q| q.0 = l - q.0);
+                    ring.reverse();
+                }
+                db.execute(
+                    "UPDATE wall_profile SET data=?2 WHERE wall=?1",
+                    params![id, crate::sketch::profile_text(&p)],
+                )?;
+            }
             db.execute(
                 "UPDATE opening SET along=?2-along-width, swing_hinge=1-swing_hinge WHERE wall=?1",
                 params![id, l],

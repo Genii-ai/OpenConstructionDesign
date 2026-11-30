@@ -399,6 +399,36 @@ mod tests {
     }
 
     #[test]
+    fn openings_stay_on_the_wall_after_the_profile_changes() {
+        use ddc_model::{OpeningSpec, Swing};
+        let (mut ed, id) = editor();
+        let spec = |along: f64, sill: f64, h: f64, kind: &str| OpeningSpec {
+            along, width: 0.9, sill, height: h, kind: kind.into(),
+        };
+        let d = ed.model.add_opening_with(id, &spec(1.0, 0.0, 2.1, "door"), Swing { side: true, hinge: true }).unwrap();
+        let wn = ed.model.add_opening(id, &spec(3.0, 0.9, 1.2, "window")).unwrap();
+        ed.reload().unwrap();
+        let before: Vec<_> = ed.openings.iter().map(|o| (o.id, o.wall, o.along, o.flip)).collect();
+        assert_eq!(before.len(), 2);
+        let w = win_for(&ed, id).unwrap();
+        for pts in [
+            preset(Preset::Gable, w.len, w.height, 1.5),
+            preset(Preset::Slope, w.len, w.height, 1.0),
+            ElevationProfile::rectangle(w.len, w.height).outer,
+        ] {
+            write(&mut ed, id, Some(pts)).unwrap();
+            ed.reload().unwrap();
+            let after: Vec<_> = ed.openings.iter().map(|o| (o.id, o.wall, o.along, o.flip)).collect();
+            assert_eq!(after, before);
+            assert_eq!(ed.model.opening_swing(d).unwrap(), Swing { side: true, hinge: true });
+            assert!(ed.model.opening_swing(wn).is_ok());
+        }
+        write(&mut ed, id, None).unwrap();
+        ed.reload().unwrap();
+        assert_eq!(ed.openings.len(), 2);
+    }
+
+    #[test]
     fn bad_outlines_name_their_problem() {
         let len = 4.0;
         assert_eq!(problem(&[(0.0, 0.0), (4.0, 0.0)], len), Some("wprof.err.few"));

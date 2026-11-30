@@ -294,7 +294,7 @@ pub fn parse_shape(t: &str, mode: Thickness) -> Result<SlabShape, Error> {
     Ok(s)
 }
 
-fn profile_text(p: &ElevationProfile) -> String {
+pub(crate) fn profile_text(p: &ElevationProfile) -> String {
     std::iter::once(&p.outer)
         .chain(&p.holes)
         .map(|r| {

@@ -1055,3 +1055,40 @@ fn a_rising_copy_lifts_beams_runs_and_components() {
     f.m.undo().unwrap();
     assert_eq!(db_hash(&f.m), before);
 }
+
+#[test]
+fn mirror_keeps_openings_and_the_profile_of_a_profiled_wall() {
+    use ddc_geom::sketch::ElevationProfile;
+    for copy in [true, false] {
+        let mut f = fx();
+        let w = f.wall((0.0, 0.0), (6.0, 0.0));
+        let slope = ElevationProfile {
+            outer: vec![(0.0, 0.0), (6.0, 0.0), (6.0, 4.0), (0.0, 3.0)],
+            holes: vec![],
+        };
+        f.m.set_wall_profile(w, Some(&slope)).unwrap();
+        let d = f.door(w, 1.0);
+        f.m.set_opening_swing(d, Swing { side: false, hinge: false }).unwrap();
+        let out = f.m.mirror_elements(&[Target::Wall(w)], (10.0, 0.0), (10.0, 1.0), copy).unwrap();
+        let nw = if copy {
+            let Target::Wall(nw) = out[0] else { panic!() };
+            nw
+        } else {
+            w
+        };
+        let n: i64 = f.m.sql()
+            .query_row("SELECT count(*) FROM opening WHERE wall=?1", [nw], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 1, "copy={copy}: the door stays on the mirrored wall");
+        let nd: i64 = f.m.sql()
+            .query_row("SELECT id FROM opening WHERE wall=?1", [nw], |r| r.get(0))
+            .unwrap();
+        assert!(f.m.opening_swing(nd).unwrap().hinge, "copy={copy}: hand follows the mirror");
+        // the tall end was at x=6; the mirror puts it at x=14
+        let (a, b) = f.axis(nw);
+        let p = f.m.wall_profile(nw).unwrap().expect("profile survives the mirror");
+        let hi = p.outer.iter().fold((0.0, 0.0), |m, q| if q.1 > m.1 { *q } else { m });
+        let tall_x = if a.0 > b.0 { a.0 - hi.0 } else { a.0 + hi.0 };
+        close(tall_x, 14.0);
+    }
+}
