@@ -166,11 +166,13 @@ fn a_rule_the_catalogue_cannot_meet_is_reported_and_explained() {
 
 #[test]
 fn a_bearing_build_up_below_the_project_fire_rating_is_reported() {
+    // fire board brings a bearing build-up up to REI 120 (see the test below); only a rating
+    // past what the board limit adds stays short and is reported
     let mut s = spec(&json!({"typology": "apartment_section", "floors": 2}));
-    s.fire_rating = "REI 120".into();
+    s.fire_rating = "REI 360".into();
     let p = build_project(&s).unwrap();
     let f = check(&s, &p);
-    assert!(f.iter().any(|f| f.rule == assembly::FIRE_RATING && f.msg.contains("REI 120")), "{f:?}");
+    assert!(f.iter().any(|f| f.rule == assembly::FIRE_RATING && f.msg.contains("REI 360")), "{f:?}");
     s.fire_rating = "REI 60".into();
     assert!(!check(&s, &p).iter().any(|f| f.rule == assembly::FIRE_RATING));
 }
