@@ -95,7 +95,19 @@ fn build(m: &mut Model, floors: usize, marks: Marks) -> Result<Made, ddc_model::
     };
     let mut num = 0;
     for f in 0..=floors {
-        let lv = m.add_level(&format!("Level {}", f + 1), f as f64 * STOREY)?;
+        let (name, z) = (format!("Level {}", f + 1), f as f64 * STOREY);
+        // a level already there (the editor's seed) is reused, not added twice
+        let taken = m.level_list()?;
+        let lv = match taken.iter().find(|l| l.1 == name && (l.2 - z).abs() < 1e-9) {
+            Some(l) => l.0,
+            None => {
+                let mut name = name;
+                while taken.iter().any(|l| l.1 == name) {
+                    name.push('*');
+                }
+                m.add_level(&name, z)?
+            }
+        };
         made.levels.push(lv);
     }
     for f in 0..floors {
