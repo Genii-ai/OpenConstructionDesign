@@ -1416,7 +1416,7 @@ mod tests {
                     top_at: None,
                 })
                 .collect();
-            let t = std::time::Instant::now();
+            let t = web_time::Instant::now();
             m.add_columns(&specs).unwrap();
             ms.push(t.elapsed().as_secs_f64());
             let rows = |m: &Model| -> i64 {
