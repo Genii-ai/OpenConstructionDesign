@@ -62,6 +62,7 @@ jobs:
         shell: bash
         run: |
           pk=$(git diff --name-only "$main_sha" HEAD | sed -n 's#^crates/\([^/]*\)/.*#ddc-\1#p' | sort -u | tr '\n' ' ')
+          if [ -n "${{ inputs.crates }}" ]; then pk="${{ inputs.crates }}"; fi
           echo "pkgs=$pk" >> "$GITHUB_ENV"
           echo "changed crates: $pk"
       - name: name lint
