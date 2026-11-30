@@ -187,7 +187,7 @@ pub fn run_case(case: &Case, made: &Made, o: &Opts, cap_usd: Option<f64>) -> Cas
         profile: o.profile.clone(),
         limits: Limits {
             max_steps: 40,
-            max_tool_calls: ddc_ai::limits::EVAL_RUN_CALLS.us(),
+            max_tool_calls: ddc_ai::limits::EVAL_RUN_CALLS.u32v(),
             max_turn_tokens: 8_000_000,
             max_cost: cap_usd.map(|c| c * 10.0),
             max_wall_s: 1500,
