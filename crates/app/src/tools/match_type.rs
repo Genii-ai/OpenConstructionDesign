@@ -8,7 +8,7 @@ use crate::editor::bodies::BodyKind;
 use crate::editor::{Editor, OpFn, Sel};
 use crate::selection;
 use ddc_geom::V2;
-use ddc_model::Edit;
+use ddc_model::{Edit, TypeKind, TypeRef};
 use std::sync::Arc;
 
 pub enum MatchOut {
@@ -25,6 +25,7 @@ pub enum Kind {
     Slab,
     Column,
     Beam,
+    Comp,
 }
 
 impl Kind {
@@ -34,6 +35,7 @@ impl Kind {
             Sel::Slab(_) => Some(Kind::Slab),
             Sel::Body(BodyKind::Column, _) => Some(Kind::Column),
             Sel::Body(BodyKind::Beam, _) => Some(Kind::Beam),
+            Sel::Comp(_) => Some(Kind::Comp),
             _ => None,
         }
     }
@@ -44,6 +46,7 @@ impl Kind {
             Kind::Slab => "match_type.kind.slab",
             Kind::Column => "match_type.kind.column",
             Kind::Beam => "match_type.kind.beam",
+            Kind::Comp => "match_type.kind.comp",
         }
     }
 
@@ -54,13 +57,14 @@ impl Kind {
             Kind::Slab => "slab",
             Kind::Column => "col",
             Kind::Beam => "beam",
+            Kind::Comp => "comp",
         }
     }
 }
 
 fn id_of(s: Sel) -> i64 {
     match s {
-        Sel::Wall(i) | Sel::Slab(i) | Sel::Body(_, i) => i,
+        Sel::Wall(i) | Sel::Slab(i) | Sel::Body(_, i) | Sel::Comp(i) => i,
         _ => 0,
     }
 }
@@ -70,6 +74,7 @@ pub enum Why {
     Category,
     Curtain,
     Pinned,
+    Family,
 }
 
 impl Why {
@@ -79,6 +84,7 @@ impl Why {
             Why::Category => crate::tr("match_type.refuse.category", &[("cat", &cat)]),
             Why::Curtain => crate::tr("match_type.refuse.curtain", &[]),
             Why::Pinned => crate::tr("match_type.refuse.pinned", &[]),
+            Why::Family => crate::tr("match_type.refuse.family", &[]),
         }
     }
 }
@@ -104,15 +110,22 @@ pub struct MatchTool {
     pub verdict: Verdict,
 }
 
-/// Type id of a wall, slab, column or beam.
+/// Type id of a wall, slab, column, beam or component.
 pub fn type_of(ed: &Editor, s: Sel) -> Option<i64> {
     match s {
         Sel::Wall(id) => ed.walls.iter().find(|w| w.id == id).map(|w| w.wall_type),
         Sel::Slab(id) => crate::query::slab_spec(&ed.model, id).ok().map(|x| x.1),
         Sel::Body(BodyKind::Column, id) => ed.model.column(id).ok().map(|c| c.member_type),
         Sel::Body(BodyKind::Beam, id) => ed.model.beam(id).ok().map(|b| b.member_type),
+        Sel::Comp(id) => ed.model.type_ref("comp", id).ok().flatten().map(|t| t.id),
         _ => None,
     }
+}
+
+/// Family of a component type; other kinds have none.
+fn comp_family(ed: &Editor, ty: i64) -> Option<i64> {
+    let t = TypeRef::new(TypeKind::Comp, ty);
+    ed.model.type_info(t).ok().flatten().and_then(|i| i.family)
 }
 
 /// The model edit that sets `ty` on `s` and touches nothing else; None when the type is
@@ -202,6 +215,13 @@ impl MatchTool {
         if ed.model.is_pinned(src.kind.pin_table(), id_of(t)).unwrap_or(false) {
             return Some(Why::Pinned);
         }
+        // a component takes only a type of its own family
+        if src.kind == Kind::Comp {
+            let fam = type_of(ed, t).and_then(|ty| comp_family(ed, ty));
+            if fam.is_none() || fam != comp_family(ed, src.ty) {
+                return Some(Why::Family);
+            }
+        }
         None
     }
 
@@ -258,35 +278,48 @@ impl MatchTool {
         };
         let (mut edits, mut pinned, mut curtain, mut other, mut eligible) =
             (vec![], 0usize, 0usize, 0usize, 0usize);
+        let (mut comps, mut family) = (vec![], 0usize);
         for &t in targets {
             if t == src.sel {
                 continue;
             }
             match self.refusal(ed, t) {
                 Some(Why::Category) => other += 1,
+                Some(Why::Family) => family += 1,
                 Some(Why::Curtain) => curtain += 1,
                 Some(Why::Pinned) => pinned += 1,
                 None => {
                     eligible += 1;
-                    edits.extend(edit_for(ed, t, src.ty));
+                    if src.kind == Kind::Comp {
+                        comps.extend((type_of(ed, t) != Some(src.ty)).then_some(id_of(t)));
+                    } else {
+                        edits.extend(edit_for(ed, t, src.ty));
+                    }
                 }
             }
         }
-        if edits.is_empty() {
+        if edits.is_empty() && comps.is_empty() {
             return if pinned > 0 {
                 MatchOut::Error(Why::Pinned.text(src.kind))
             } else if curtain > 0 {
                 MatchOut::Error(Why::Curtain.text(src.kind))
             } else if eligible > 0 {
                 MatchOut::Done(crate::tr("match_type.same", &[]))
+            } else if family > 0 {
+                MatchOut::Error(Why::Family.text(src.kind))
             } else if other > 0 {
                 MatchOut::Error(Why::Category.text(src.kind))
             } else {
                 MatchOut::Nothing
             };
         }
-        let n = edits.len();
-        let f = OpFn(Arc::new(move |m| m.apply_edits(&edits)));
+        let n = edits.len() + comps.len();
+        let to = TypeRef::new(TypeKind::Comp, src.ty);
+        let f = if comps.is_empty() {
+            OpFn(Arc::new(move |m| m.apply_edits(&edits)))
+        } else {
+            OpFn(Arc::new(move |m| m.set_instances_type("comp", &comps, to)))
+        };
         match ed.run_op(f) {
             Ok(()) => {
                 let (ns, sk) = (n.to_string(), (pinned + curtain).to_string());
@@ -463,6 +496,78 @@ mod tests {
         ed.undo();
         assert_eq!(crate::query::wall_spec(&ed.model, w1).unwrap().0.wall_type, tb);
         assert_eq!(ed.undo_len(), steps);
+    }
+
+    /// Three tables of one type and a chair; the table family has a second type.
+    fn comps(ed: &mut Editor) -> (i64, i64, i64, Vec<i64>) {
+        let table = ed.model.load_library_family("Table").unwrap();
+        let chair = ed.model.load_library_family("Chair").unwrap();
+        let tt = ed.model.comp_types(table).unwrap();
+        let ct = ed.model.comp_types(chair).unwrap()[0].0;
+        let (a, b) = (tt[0].0, tt[1].0);
+        let lv = ed.level;
+        let specs = [(a, 0.0), (a, 3.0), (a, 6.0), (ct, 9.0)]
+            .map(|(t, x)| ddc_model::CompSpec::at(lv, t, x, 0.0));
+        let ids = ed.model.add_components(&specs).unwrap();
+        ed.reload().unwrap();
+        // the plan picks components by the outlines the frame's scene places
+        let _ = crate::mep3d::scene(ed);
+        (a, b, ct, ids)
+    }
+
+    #[test]
+    fn match_component_type_one_undo_and_family_guard() {
+        let mut ed = Editor::new_in_memory().unwrap();
+        let (a, b, ct, ids) = comps(&mut ed);
+        let set = crate::shell::panels::type_items::set_instances_type;
+        // the second table becomes B, then is the source for the rest
+        assert!(set(&mut ed, "comp", &ids[1..2], b));
+        let mut t = MatchTool::new(&ed);
+        // picked and applied by clicks on the plan, as a user does
+        assert!(matches!(t.click(&mut ed, v2(3.0, 0.0), 0.1), MatchOut::Nothing));
+        assert_eq!(t.src.map(|s| s.sel), Some(Sel::Comp(ids[1])));
+        assert!(matches!(t.click(&mut ed, v2(9.0, 0.0), 0.1), MatchOut::Error(_)));
+        assert_eq!(t.refusal(&ed, Sel::Comp(ids[3])), Some(Why::Family));
+        assert!(matches!(t.apply(&mut ed, &[Sel::Comp(ids[3])]), MatchOut::Error(e) if e == Why::Family.text(Kind::Comp)));
+        let steps = ed.undo_len();
+        assert!(done(t.click(&mut ed, v2(6.0, 0.0), 0.1)));
+        assert_eq!(ed.undo_len(), steps + 1);
+        let steps = ed.undo_len();
+        let all: Vec<Sel> = ids.iter().map(|&i| Sel::Comp(i)).collect();
+        assert!(done(t.apply(&mut ed, &all)));
+        assert_eq!(ed.undo_len(), steps + 1);
+        let ty = |ed: &Editor, i: usize| type_of(ed, Sel::Comp(ids[i]));
+        assert_eq!([ty(&ed, 0), ty(&ed, 1), ty(&ed, 2)], [Some(b); 3]);
+        assert_eq!(ty(&ed, 3), Some(ct), "a chair keeps its own family type");
+        ed.undo();
+        assert_eq!([ty(&ed, 0), ty(&ed, 1), ty(&ed, 2)], [Some(a), Some(b), Some(b)]);
+        ed.undo();
+        assert_eq!(ty(&ed, 2), Some(a));
+    }
+
+    #[test]
+    fn component_picker_rows_and_select_all_of_type() {
+        let mut ed = Editor::new_in_memory().unwrap();
+        let (a, b, _, ids) = comps(&mut ed);
+        let ti = crate::shell::panels::type_items::instance_type_rows;
+        let rows = ti(&ed.model, "comp", &ids[..3]).unwrap();
+        assert_eq!(rows.cur, Some(a));
+        let info = ed.model.type_info(TypeRef::new(TypeKind::Comp, a)).unwrap().unwrap();
+        let fam_types = ed.model.comp_types(info.family.unwrap()).unwrap();
+        assert_eq!(rows.items.len(), fam_types.len());
+        // a table and a chair have no common type list
+        assert!(ti(&ed.model, "comp", &[ids[0], ids[3]]).is_none());
+        // the picker command: several instances, one undo step
+        let steps = ed.undo_len();
+        let set = crate::shell::panels::type_items::set_instances_type;
+        assert!(set(&mut ed, "comp", &ids[..2], b));
+        assert_eq!(ed.undo_len(), steps + 1);
+        assert_eq!(ti(&ed.model, "comp", &ids[..3]).unwrap().cur, None, "mixed");
+        let same = crate::selection::typed_instances(&ed, Sel::Comp(ids[0])).unwrap();
+        assert_eq!(same, vec![Sel::Comp(ids[0]), Sel::Comp(ids[1])]);
+        assert_eq!(selection::similar(&ed, Sel::Comp(ids[0]), true, |_| true), same);
+        ed.undo();
+        assert_eq!(ti(&ed.model, "comp", &ids[..3]).unwrap().cur, Some(a));
     }
 
     #[test]

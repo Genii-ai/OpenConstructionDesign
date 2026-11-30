@@ -369,6 +369,29 @@ pub fn filter(ed: &Editor, sel: &[Sel], keep: &HashSet<&str>) -> Vec<Sel> {
         .collect()
 }
 
+/// Every instance of the type of `s` (any typed category); None when `s` has no type.
+pub fn typed_instances(ed: &Editor, s: Sel) -> Option<Vec<Sel>> {
+    let fam = crate::elem::of_sel(s)?;
+    let t = ed.model.type_ref(fam.table, sel_id(s)?).ok().flatten()?;
+    let rows = ed.model.instances_of(t).ok()?;
+    // only the source's own table: a column type is also a beam type
+    Some(
+        rows.into_iter()
+            .filter(|(table, _)| *table == fam.table)
+            .filter_map(|(table, id)| crate::elem::by_table(table).and_then(|f| f.sel(id)))
+            .collect(),
+    )
+}
+
+fn sel_id(s: Sel) -> Option<i64> {
+    match s {
+        Sel::Wall(i) | Sel::Opening(i) | Sel::Curtain(i) | Sel::Slab(i) | Sel::Room(i) => Some(i),
+        Sel::Mass(i) | Sel::Mep(i) | Sel::Comp(i) | Sel::Anno(i) => Some(i),
+        Sel::Ext(_, i) | Sel::Body(_, i) => Some(i),
+        Sel::Panel(..) => None,
+    }
+}
+
 /// "Select similar": same type (walls by type, openings by kind and size) in the view or in the
 /// whole project (all model levels).
 /// Solids of the same material and form kind as solid `id` (this level, or the project).
@@ -458,6 +481,12 @@ pub fn similar(ed: &Editor, s: Sel, project: bool, visible: impl Fn(Sel) -> bool
         Sel::Ext(c, _) => all(ed)
             .into_iter()
             .filter(|&x| matches!(x, Sel::Ext(k, _) if k == c))
+            .filter(|&x| project || visible(x))
+            .collect(),
+        // any other typed element: every instance of its type, through the type store
+        other if typed_instances(ed, other).is_some() => typed_instances(ed, other)
+            .unwrap_or_default()
+            .into_iter()
             .filter(|&x| project || visible(x))
             .collect(),
         other => all(ed)

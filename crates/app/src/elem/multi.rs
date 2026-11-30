@@ -164,6 +164,18 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Editor) -> bool {
     if ed.selection.len() < 2 || !migrated {
         return false;
     }
+    let comps: Vec<i64> = ed
+        .selection
+        .iter()
+        .map_while(|s| match s {
+            Sel::Comp(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    // only components: one type for all of them, picked at the top
+    if comps.len() == ed.selection.len() {
+        crate::shell::panels::type_items::type_row(ui, ed, "comp", &comps);
+    }
     let m = build(ed);
     let n = ed.selection.len().to_string();
     let title = tr("elem.multi.title", &[("n", n.as_str())]);

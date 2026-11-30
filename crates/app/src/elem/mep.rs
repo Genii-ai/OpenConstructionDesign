@@ -272,6 +272,16 @@ pub fn comp_props(ui: &mut egui::Ui, ed: &mut Editor) -> bool {
         return false;
     }
     ui_kit::element_header(ui, "component", &tr("elem.comp.one", &[]), "", id);
+    // the type of every selected component, under the header
+    let ids: Vec<i64> = ed
+        .selection
+        .iter()
+        .filter_map(|s| match s {
+            Sel::Comp(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    crate::shell::panels::type_items::type_row(ui, ed, "comp", &ids);
     crate::geom_props::show(ui, ed, "comp", id);
     true
 }

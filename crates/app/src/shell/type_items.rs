@@ -4,7 +4,10 @@
 use crate::editor::WallType;
 use crate::units::{display_length_lang, Units};
 use ddc_ui::i18n::{Catalog, Lang};
-use ddc_ui::widgets::type_pick::{PickItem, PickTexts};
+use crate::editor::OpFn;
+use ddc_model::{TypeKind, TypeRef};
+use ddc_ui::widgets::type_pick::{Pick, PickItem, PickTexts, TypePick};
+use std::sync::Arc;
 
 fn plural(ru: bool, key: &str, n: u64) -> String {
     static RU: std::sync::OnceLock<Catalog> = std::sync::OnceLock::new();
@@ -43,6 +46,106 @@ pub(crate) fn texts(ru: bool) -> PickTexts {
         empty: crate::tr_lang(ru, "type_pick.pick.empty", &[]),
         edit: crate::tr_lang(ru, "type_pick.pick.edit", &[]),
         mixed: crate::tr_lang(ru, "type_pick.pick.mixed", &[]),
+    }
+}
+
+/// Type picker for selected instances of any typed table, through the type store: the list is
+/// the types the instances can take (for components, those of their family), the current one
+/// shown, or "mixed". A pick gives every instance the type in one undo step.
+pub(crate) fn instance_type_pick(
+    ui: &mut egui::Ui,
+    th: &ddc_ui::Theme,
+    ed: &mut crate::editor::Editor,
+    table: &str,
+    ids: &[i64],
+) -> bool {
+    let Some(rows) = instance_type_rows(&ed.model, table, ids) else {
+        return false;
+    };
+    let texts = PickTexts {
+        edit: String::new(),
+        ..texts_current()
+    };
+    let pick = TypePick::new(("inst.type", table), &rows.items, rows.cur)
+        .texts(texts)
+        .width(crate::ui_kit::WIDGET_W)
+        .show(ui, th);
+    match pick {
+        Some(Pick::Id(id)) if Some(id) != rows.cur => set_instances_type(ed, table, ids, id),
+        _ => false,
+    }
+}
+
+/// "Type" row of the properties header for selected instances of `table`; nothing is drawn
+/// when they have no common type list.
+pub(crate) fn type_row(ui: &mut egui::Ui, ed: &mut crate::editor::Editor, table: &str, ids: &[i64]) -> bool {
+    if instance_type_rows(&ed.model, table, ids).is_none() {
+        return false;
+    }
+    let th = ddc_ui::theme::of(ui.ctx());
+    let mut changed = false;
+    crate::ui_kit::props(ui, &format!("{table}.type"), |ui| {
+        crate::ui_kit::kv_widget(ui, &crate::tr("props.type", &[]), |ui| {
+            changed = instance_type_pick(ui, &th, ed, table, ids);
+        });
+    });
+    changed
+}
+
+/// Rows and the common current type of the picker; None when the instances are untyped, gone,
+/// or of different families (a component takes only a type of its own family).
+pub(crate) struct TypeRows {
+    pub items: Vec<PickItem>,
+    pub cur: Option<i64>,
+}
+
+pub(crate) fn instance_type_rows(m: &ddc_model::Model, table: &str, ids: &[i64]) -> Option<TypeRows> {
+    let mut refs = vec![];
+    for &id in ids {
+        refs.push(m.type_ref(table, id).ok().flatten()?);
+    }
+    let first = *refs.first()?;
+    let fam = |t| m.type_info(t).ok().flatten().map(|i| i.family);
+    let family = fam(first)?;
+    if refs.iter().any(|&t| fam(t) != Some(family)) {
+        return None;
+    }
+    let items = m
+        .types_of(first.kind, family)
+        .ok()?
+        .into_iter()
+        .map(|t| PickItem {
+            id: t.r.id,
+            name: t.name,
+            detail: String::new(),
+        })
+        .collect();
+    let cur = refs.iter().all(|&t| t == first).then_some(first.id);
+    Some(TypeRows { items, cur })
+}
+
+/// Gives instances `ids` of `table` the type `ty` of their kind: one operation, one undo step.
+pub(crate) fn set_instances_type(ed: &mut crate::editor::Editor, table: &str, ids: &[i64], ty: i64) -> bool {
+    let Some(kind) = TypeKind::of_instances(table) else {
+        return false;
+    };
+    let (table, ids, to) = (table.to_string(), ids.to_vec(), TypeRef::new(kind, ty));
+    let f = OpFn(Arc::new(move |m: &mut ddc_model::Model| m.set_instances_type(&table, &ids, to)));
+    match ed.run_op(f) {
+        Ok(()) => true,
+        Err(e) => {
+            ed.status = Some(crate::tr("match_type.failed", &[("err", &e.to_string())]));
+            false
+        }
+    }
+}
+
+fn texts_current() -> PickTexts {
+    PickTexts {
+        search: crate::tr("type_pick.pick.search", &[]),
+        empty: crate::tr("type_pick.pick.empty", &[]),
+        edit: crate::tr("type_pick.pick.edit", &[]),
+        mixed: crate::tr("type_pick.pick.mixed", &[]),
     }
 }
 
