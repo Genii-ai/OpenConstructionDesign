@@ -145,3 +145,20 @@ fn scope_change_moves_values_and_nothing_moves() {
     let e = fx.m.family_set_param(fx.fid, "Depth", Kind::Angle, false, "10deg").unwrap_err();
     assert!(e.to_string().contains("kind"), "{e}");
 }
+
+#[test]
+fn visibility_param_hides_body() {
+    let mut fx = fx();
+    fx.m.family_set_visible(fx.fid, "Mid", Some("Width > 1200mm")).unwrap();
+    assert!(!parts(&fx.m, fx.a).contains(&"Mid".to_string()));
+    let t = fx.m.component(fx.a).unwrap().ctype;
+    fx.m.set_comp_type_values(t, &[("Width".into(), Value::Num(1.5))]).unwrap();
+    // Width does not move Right (pinned to a number), the condition reads it all the same
+    assert!(parts(&fx.m, fx.a).contains(&"Mid".to_string()));
+    assert!(!parts(&fx.m, fx.b).contains(&"Mid".to_string()));
+    fx.m.undo().unwrap();
+    fx.m.undo().unwrap();
+    assert!(parts(&fx.m, fx.a).contains(&"Mid".to_string()));
+    let e = fx.m.family_set_visible(fx.fid, "Nope", Some("1")).unwrap_err();
+    assert!(e.to_string().contains("Nope"), "{e}");
+}

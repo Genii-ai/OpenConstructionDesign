@@ -531,4 +531,24 @@ impl Model {
         self.apply_family_plan("comp_family_param", fid, plan)
     }
 
+    /// "Show if": the solid or nested family `target` shows only while `cond` holds
+    /// (`Width > 1200mm`); `None` shows it always.
+    pub fn family_set_visible(&mut self, fid: i64, target: &str, cond: Option<&str>) -> Result<(), Error> {
+        let def = self.family_def(fid)?;
+        let f = Family::parse(&def).map_err(fam_err)?;
+        let target = target.trim();
+        if !f.solids.iter().any(|s| s.name == target) && !f.ext.nests.iter().any(|n| n.name == target) {
+            return invalid(format!("family {} has no body or nested family {target}", f.name));
+        }
+        let cond = cond.map(str::trim).filter(|c| !c.is_empty());
+        let mut doc = FamDoc::new(def);
+        doc.set_visible(target, cond).map_err(fam_err)?;
+        let s = self.stored(fid, &f)?;
+        let plan = Plan {
+            text: doc.text().to_string(),
+            types: s.types.into_iter().map(|t| (t.0, t.2)).collect(),
+            insts: s.insts.into_iter().map(|t| (t.0, t.2)).collect(),
+        };
+        self.apply_family_plan("comp_family_visible", fid, plan)
+    }
 }
