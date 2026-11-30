@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Klik på en gitterlinje eller en væg som akse · Alt+klik på to punkter i arbejdsplanet for en fri akse · Esc afslutter",
+ "e3d.hint.mirror": "Klik på en gitterlinje eller en væg som akse, eller klik på to punkter for en fri akse (Alt over en væg eller linje) · Esc afslutter",
  "e3d.hint.array": "Klik på basispunktet, flyt derefter eller skriv: værdi, eller antal og værdi (6 2.5; 4;300 når trinnet har tre cifre, da 4 300 læses som 4300) · Enter anvender · Esc afslutter",
  "e3d.err.array_max": "Et array kan højst have 200 placeringer.",
  "x3d.op.mirror": "Spejl",

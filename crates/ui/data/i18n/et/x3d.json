@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Klõpsake teljena ruudustiku joont või seina · Alt+klõps kahel tööpinna punktil annab vaba telje · Esc väljub",
+ "e3d.hint.mirror": "Klõpsake teljena ruudustiku joont või seina, või kahte punkti vaba telje jaoks (Alt seina või joone kohal) · Esc väljub",
  "e3d.hint.array": "Klõpsa baaspunkt, siis liiguta või sisesta: väärtus või arv ja väärtus (6 2.5; 4;300, kui samm on kolmekohaline, sest 4 300 loetakse arvuks 4300) · Enter rakendab · Esc väljub",
  "e3d.err.array_max": "Massiiv võib sisaldada kuni 200 paigutust.",
  "x3d.op.mirror": "Peegelda",

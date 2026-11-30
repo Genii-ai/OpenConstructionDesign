@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Klik op een rasterlijn of muur als as · Alt+klik op twee punten van het werkvlak voor een vrije as · Esc sluit af",
+ "e3d.hint.mirror": "Klik op een rasterlijn of muur als as, of op twee punten voor een vrije as (Alt boven een muur of lijn) · Esc sluit af",
  "e3d.hint.array": "Klik op het basispunt en verplaats of typ: waarde, of aantal en waarde (6 2.5; 4;300 als de stap drie cijfers heeft, want 4 300 wordt gelezen als 4300) · Enter past toe · Esc verlaat",
  "e3d.err.array_max": "Een array bevat maximaal 200 plaatsingen.",
  "x3d.op.mirror": "Spiegelen",

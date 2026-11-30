@@ -11,7 +11,7 @@
  "hint.rotate.first": "گھمائیں: پہلی شعاع منتخب کریں · Space — نیا مرکز · Esc — منسوخ",
  "hint.rotate.second": "گھمائیں: دوسری شعاع منتخب کریں · عدد — زاویہ · Esc — منسوخ",
  "hint.mirror.select": "آئینہ: اجزا منتخب کریں · Enter — مکمل",
- "hint.mirror.pick": "آئینہ: محور منتخب کریں، دیوار یا لکیر · دو نقطے: «لکیر کے مطابق آئینہ» استعمال کریں · Esc: منسوخ",
+ "hint.mirror.pick": "آئینہ: محور کے طور پر دیوار یا لکیر منتخب کریں، یا آزاد محور کے پہلے نقطے پر کلک کریں · Esc: منسوخ",
  "hint.mirror_draw.select": "آئینہ: اجزا منتخب کریں · Enter — مکمل",
  "hint.mirror_draw.first": "آئینہ: محور کا آغاز منتخب کریں · Esc — منسوخ",
  "hint.mirror_draw.second": "آئینہ: محور کا اختتام منتخب کریں · Esc — منسوخ",
@@ -57,5 +57,6 @@
  "flt.cat.window": "کھڑکیاں",
  "flt.cat.curtain": "پردہ دیواریں",
  "flt.cat.floor": "فرش",
- "flt.cat.room": "کمرے"
+ "flt.cat.room": "کمرے",
+ "hint.mirror.second": "آئینہ: محور کا اختتام منتخب کریں · Esc: منسوخ"
 }

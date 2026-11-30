@@ -198,6 +198,8 @@
 "dset.finish.wallpaper": "03789a87",
 "dwg_edit.close_off": "e4f0398a",
 "dwg_edit.finish_off": "19a45acc",
+"e3d.hint.mirror": "c09c835d",
+"e3d.hint.mirror_second": "99c94c40",
 "empty.families.hint": "bef5aef0",
 "empty.families.title": "2eecbfed",
 "empty.plan_above.action": "2f4ac505",
@@ -2414,6 +2416,8 @@
 "help_sample.supply_s1": "dc2dda29",
 "hint.measure.first": "70e03758",
 "hint.measure.second": "2649ec4e",
+"hint.mirror.pick": "8e945f2e",
+"hint.mirror.second": "db12796f",
 "ix.chord.click": "59aedf33",
 "ix.chord.dblclick": "6da85ea0",
 "ix.chord.digits": "ba44f056",
@@ -3077,6 +3081,7 @@
 "schm.ui.title": "9dafd7b6",
 "schm.ui.totals": "ee834b82",
 "schm.unknown_col": "90767f35",
+"scl.unsupported": "6dc2ccb2",
 "sheets.std.gost.approved": "fc9e0d27",
 "sheets.std.gost.checked": "7f342828",
 "sheets.std.gost.chief": "dcdcea4d",
@@ -3172,6 +3177,7 @@
 "update_check.toast.news": "3faf0302",
 "update_check.toast.title": "4b193607",
 "update_check.up.download": "58b815e3",
+"v3d.box.handle.tip": "e1e8ff6a",
 "why.rt_head": "be6b9d6d",
 "why.rt_insulation_lambda": "0d4be9d1",
 "why.rt_insulation_lambda.text": "f485a4c5",
@@ -3186,8 +3192,5 @@
 "why.top_core.text": "13886d86",
 "xl.msg.cannot_check_annotations_of_deleted_elements_x": "d67f4866",
 "xl.msg.dimension_x_loses_x_x_and_keeps_its_last_shape": "fd060b0b",
-"xl.msg.tag_x_is_removed_with_x_x": "7e9f4bf3",
-"e3d.hint.mirror": "e932435e",
-"e3d.hint.mirror_second": "99c94c40",
-"scl.unsupported": "6dc2ccb2"
+"xl.msg.tag_x_is_removed_with_x_x": "7e9f4bf3"
 }

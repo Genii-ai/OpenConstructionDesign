@@ -78,7 +78,7 @@ pub fn ghost(ed: &Editor, z0: f64, base_z: Option<f64>) -> Option<(Vec<super::pi
             let u = apply(*c + ddc_geom::v2(1.0, 0.0)) - apply(*c);
             Xform::Rotate { pivot: at(*c), axis: Vec3::Z, angle: u.y.atan2(u.x) as f32 }
         }
-        (Op::MirrorDraw, [a]) => Xform::Mirror { a: at(*a), b: at(t.cursor) },
+        (Op::MirrorDraw | Op::Mirror, [a]) => Xform::Mirror { a: at(*a), b: at(t.cursor) },
         _ => return None,
     };
     Some((ts, x, None))

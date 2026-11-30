@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Klikněte na čáru mřížky nebo zeď jako osu · Alt+klik na dva body pracovní roviny pro volnou osu · Esc ukončí",
+ "e3d.hint.mirror": "Klikněte na čáru mřížky nebo zeď jako osu, nebo na dva body pro volnou osu (Alt nad zdí nebo čárou) · Esc ukončí",
  "e3d.hint.array": "Klikněte na základní bod, poté pohybujte nebo zadejte: hodnotu, nebo počet a hodnotu (6 2.5; 4;300, pokud má krok tři číslice, protože 4 300 by se četlo jako 4300) · Enter použije · Esc ukončí",
  "e3d.err.array_max": "Pole může mít nejvýše 200 umístění.",
  "x3d.op.mirror": "Zrcadlit",

@@ -262,8 +262,54 @@ fn move_in_3d_points_on_the_height_of_the_element() {
     let (a, b) = (r.screen(1.0, 0.0, 4.8), r.screen(3.0, 0.0, 4.8));
     r.click(a);
     assert!(super::points(&r.ed) > 0, "the first point is set");
+    // before the second click: a ghost of the beam and the vector with its length at the cursor
+    r.frame(vec![egui::Event::PointerMoved(b)]);
+    let (ts, _, vector) = super::ghost(&r.ed, r.ed.elevation, r.view.e3.plan_z).expect("a ghost");
+    assert_eq!(ts.len(), 1);
+    let (va, vb, len) = vector.expect("a move vector");
+    assert!((len - 2.0).abs() < 0.35 && (va.z - 4.8).abs() < 1e-3 && (vb.z - 4.8).abs() < 1e-3, "{va:?} {vb:?} {len}");
     r.click(b);
     let moved = r.ed.model.beam(id).unwrap();
     assert!((moved.a.0 - 2.0).abs() < 0.35 && moved.a.1.abs() < 0.35, "{:?}", moved.a);
     assert!((moved.a.2 - 4.8).abs() < 1e-6, "height kept: {:?}", moved.a);
+}
+
+/// Rotate in 3D on a raised element: center and angle points are the ones seen on it.
+#[test]
+fn rotate_in_3d_turns_about_the_center_seen_on_the_element() {
+    use crate::editor::{bodies::BodyKind, Sel};
+    use ddc_model::{BeamJoin, BeamSpec, Just};
+    let mut r = Rig::new();
+    let mt = r.ed.model.add_catalog_member_type("R 400x400").unwrap();
+    let id = r
+        .ed
+        .model
+        .add_beam(&BeamSpec {
+            level: r.ed.level,
+            member_type: mt,
+            a: (0.0, 0.0, 4.8),
+            b: (6.0, 0.0, 4.8),
+            bulge: 0.0,
+            yjust: Just::Center,
+            zjust: Just::Center,
+            rotation: 0.0,
+            start_ext: 0.0,
+            end_ext: 0.0,
+            join_start: BeamJoin::default(),
+            join_end: BeamJoin::default(),
+        })
+        .unwrap();
+    r.ed.reload().unwrap();
+    r.scene = crate::edit3d::scene3d::compose(&mut r.ed).0;
+    r.frame(vec![]);
+    r.ed.selection = vec![Sel::Body(BodyKind::Beam, id)];
+    assert!(crate::interact::sessions::modify::start(&mut r.ed, crate::modify_tools::Op::Rotate));
+    r.frame(vec![]);
+    // center on the beam, reference along it, end square to it: a quarter turn about (3, 0)
+    for p in [r.screen(3.0, 0.0, 4.8), r.screen(5.0, 0.0, 4.8), r.screen(3.0, 2.0, 4.8)] {
+        r.click(p);
+    }
+    let turned = r.ed.model.beam(id).unwrap();
+    assert!((turned.a.0 - 3.0).abs() < 0.35 && (turned.a.1 + 3.0).abs() < 0.35, "{:?}", turned.a);
+    assert!((turned.a.2 - 4.8).abs() < 1e-6, "height kept: {:?}", turned.a);
 }

@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Faceți clic pe o linie de grilă sau pe un perete ca axă · Alt+clic pe două puncte ale planului de lucru pentru o axă liberă · Esc iese",
+ "e3d.hint.mirror": "Faceți clic pe o linie de grilă sau pe un perete ca axă, sau pe două puncte pentru o axă liberă (Alt peste un perete sau o linie) · Esc iese",
  "e3d.hint.array": "Dă clic pe punctul de bază, apoi mută sau scrie: valoare, sau număr și valoare (6 2.5; 4;300 când pasul are trei cifre, pentru că 4 300 se citește 4300) · Enter aplică · Esc iese",
  "e3d.err.array_max": "O matrice poate avea cel mult 200 de plasări.",
  "x3d.op.mirror": "Oglindă",

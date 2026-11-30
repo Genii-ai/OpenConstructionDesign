@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Napsauta ruudukon viivaa tai seinää akseliksi · Alt+napsautus kahteen työtason pisteeseen antaa vapaan akselin · Esc poistuu",
+ "e3d.hint.mirror": "Napsauta ruudukon viivaa tai seinää akseliksi tai kahta pistettä vapaata akselia varten (Alt seinän tai viivan päällä) · Esc poistuu",
  "e3d.hint.array": "Napsauta perustepistettä, sitten siirrä tai kirjoita: arvo tai määrä ja arvo (6 2.5; 4;300, kun askeleessa on kolme numeroa, sillä 4 300 luetaan 4300:ksi) · Enter käyttää · Esc poistuu",
  "e3d.err.array_max": "Taulukko voi sisältää enintään 200 sijoitusta.",
  "x3d.op.mirror": "Peilaa",

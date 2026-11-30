@@ -401,7 +401,7 @@ impl ModTool {
             Op::Array if self.opts.radial => ["center", "first", "second"][n.min(2)],
             Op::Array => ["first", "second"][n.min(1)],
             Op::Rotate => ["first", "second"][n.saturating_sub(1).min(1)],
-            Op::Mirror => "pick",
+            Op::Mirror => ["pick", "second"][n.min(1)],
             Op::Split if self.opts.parts >= 2 => "parts",
             Op::Offset | Op::Split => "pick",
             Op::Trim | Op::Align => ["first", "second"][self.walls.len().min(1)],
@@ -528,7 +528,7 @@ impl ModTool {
                 let (o, a) = (*o, ang(c - *o) - ang(*r1 - *o));
                 Some(Box::new(move |p| rot(p, o, a)))
             }
-            (Op::MirrorDraw, [a]) => {
+            (Op::MirrorDraw | Op::Mirror, [a]) => {
                 let a = *a;
                 Some(Box::new(move |p| reflect(p, a, c)))
             }
@@ -722,8 +722,13 @@ impl ModTool {
                 self.rotate(ed, ts, o, ang(p - o) - ang(r1 - o))
             }
             Op::Mirror => {
+                // a click off any wall or line starts a two-point axis
+                if let Some(&a) = self.pts.first() {
+                    return self.mirror(ed, ts, a, p);
+                }
                 let Some((a, b)) = wall_at(ed, p, self.r).and_then(|w| axis(ed, w)) else {
-                    return Out::Refused(crate::tr("modify_ops.op.pick_axis", &[]));
+                    self.pts.push(p);
+                    return Out::Nothing;
                 };
                 self.mirror(ed, ts, a, b)
             }
@@ -3238,6 +3243,23 @@ pub(crate) mod tests {
         assert_eq!(t.click(&mut ed, v2(4.5, 0.0)), Out::Exit);
         let (a, _) = ends(&ed, id);
         assert!((a.y + 1.0).abs() < 1e-6);
+    }
+
+    /// Mirror takes two clicked points as the axis when the first click is off any wall or line.
+    #[test]
+    fn mirror_takes_two_points_off_any_wall() {
+        let mut ed = Editor::new_in_memory().unwrap();
+        walls(&mut ed, &[((0.0, 1.0), (4.0, 1.0))]);
+        let id = ed.walls[0].id;
+        let mut t = ModTool::new(Op::Mirror, &[Sel::Wall(id)]);
+        t.opts.copy = false;
+        assert_eq!(t.click(&mut ed, v2(0.0, 3.0)), Out::Nothing);
+        assert_eq!(t.step(), "second");
+        t.hover(&ed, v2(4.0, 3.0));
+        assert!(t.xf(&ed).is_some(), "the ghost follows the second point");
+        assert_eq!(t.click(&mut ed, v2(4.0, 3.0)), Out::Exit);
+        let (a, _) = ends(&ed, id);
+        assert!((a.y - 5.0).abs() < 1e-6, "{a:?}");
     }
 
     #[test]

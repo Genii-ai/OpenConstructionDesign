@@ -11,7 +11,7 @@
  "hint.rotate.first": "Roter: vælg den første stråle · Mellemrum — nyt centrum · Esc — annullér",
  "hint.rotate.second": "Roter: vælg den anden stråle · tal — vinkel · Esc — annullér",
  "hint.mirror.select": "Spejl: vælg elementer · Enter — færdig",
- "hint.mirror.pick": "Spejl: vælg en akse, væg eller linje · to punkter: brug “Spejl efter linje” · Esc: annullér",
+ "hint.mirror.pick": "Spejl: vælg en væg eller linje som akse, eller klik på det første punkt af en fri akse · Esc: annullér",
  "hint.mirror_draw.select": "Spejl: vælg elementer · Enter — færdig",
  "hint.mirror_draw.first": "Spejl: vælg aksens start · Esc — annullér",
  "hint.mirror_draw.second": "Spejl: vælg aksens slut · Esc — annullér",
@@ -57,5 +57,6 @@
  "flt.cat.window": "Vinduer",
  "flt.cat.curtain": "Gardinvægge",
  "flt.cat.floor": "Gulve",
- "flt.cat.room": "Rum"
+ "flt.cat.room": "Rum",
+ "hint.mirror.second": "Spejl: vælg aksens slut · Esc: annullér"
 }

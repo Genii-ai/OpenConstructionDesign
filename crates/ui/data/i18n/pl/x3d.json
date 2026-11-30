@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Kliknij linię siatki lub ścianę jako oś · Alt+klik na dwóch punktach płaszczyzny roboczej dla osi dowolnej · Esc kończy",
+ "e3d.hint.mirror": "Kliknij linię siatki lub ścianę jako oś albo dwa punkty dla osi dowolnej (Alt nad ścianą lub linią) · Esc kończy",
  "e3d.hint.array": "Kliknij punkt bazowy, potem przesuń lub wpisz: wartość, albo liczbę i wartość (6 2.5; 4;300, gdy krok ma trzy cyfry, bo 4 300 czyta się jako 4300) · Enter stosuje · Esc wychodzi",
  "e3d.err.array_max": "Tablica może zawierać najwyżej 200 umieszczeń.",
  "x3d.op.mirror": "Odbicie lustrzane",

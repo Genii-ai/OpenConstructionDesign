@@ -663,6 +663,16 @@ pub(super) struct Fx<'a> {
 }
 
 impl Edit3d {
+    /// Work plane of the Mirror and Array tools: past the first point it is the horizontal plane
+    /// through that point, so the next click lands under the cursor, not on the level behind it.
+    pub(super) fn ma_plane(&self) -> super::plane::WorkPlane {
+        let mut wp = self.plane;
+        if let (true, Some(a)) = (matches!(self.tool, Tool::Mirror | Tool::Array) && wp.is_horizontal(), self.ma.pts.first()) {
+            wp.origin.z = a.z;
+        }
+        wp
+    }
+
     fn ma_op_name(&self) -> String {
         tr(
             self.ru,
@@ -831,7 +841,9 @@ impl Edit3d {
         } else {
             (pointer, pt, click)
         };
-        let cur = pt.map(|p| self.plane.project(p));
+        // the first point keeps the height it was picked at (a face, an edge), the next ones its plane
+        let wp = self.ma_plane();
+        let cur = pt.map(|p| if self.ma.pts.is_empty() { p } else { wp.project(p) });
         if cur.is_some() {
             self.ma.last = cur;
         }
@@ -1055,6 +1067,23 @@ pub fn start(a: &mut EditorApp, tool: Tool) {
 mod tests {
     use super::super::xform::tests::{base, column, wall};
     use super::*;
+
+    /// Array and Mirror: the second point of a first point picked on an element 4.8 m up lands
+    /// under the cursor, not where the ray meets the level plane.
+    #[test]
+    fn second_point_lies_on_the_plane_through_the_first() {
+        let mut e = Edit3d::default();
+        let at = Vec3::new(2.0, 1.0, 4.8);
+        let r = ddc_render::Ray { origin: Vec3::new(10.0, -6.0, 20.0), dir: (at - Vec3::new(10.0, -6.0, 20.0)).normalize() };
+        for tool in [Tool::Array, Tool::Mirror] {
+            e.tool = tool;
+            e.ma.pts = vec![Vec3::new(0.0, 0.0, 4.8)];
+            let p = e.ma_plane().hit(&r).expect("a hit");
+            assert!((p - at).length() < 1e-3, "{tool:?}: {p:?}");
+            e.ma.pts.clear();
+            assert_eq!(e.ma_plane().origin.z, e.plane.origin.z);
+        }
+    }
 
     fn count(m: &Model, table: &str) -> i64 {
         m.sql()

@@ -11,7 +11,7 @@
  "hint.rotate.first": "Kierrä: valitse ensimmäinen säde · Välilyönti — uusi keskipiste · Esc — peru",
  "hint.rotate.second": "Kierrä: valitse toinen säde · numero — kulma · Esc — peru",
  "hint.mirror.select": "Peilaa: valitse elementit · Enter — valmis",
- "hint.mirror.pick": "Peilaa: valitse akseli, seinä tai viiva · kaksi pistettä: käytä “Peilaa viivalla” · Esc: peru",
+ "hint.mirror.pick": "Peilaa: valitse akseliksi seinä tai viiva tai napsauta vapaan akselin ensimmäistä pistettä · Esc: peru",
  "hint.mirror_draw.select": "Peilaa: valitse elementit · Enter — valmis",
  "hint.mirror_draw.first": "Peilaa: valitse akselin alku · Esc — peru",
  "hint.mirror_draw.second": "Peilaa: valitse akselin loppu · Esc — peru",
@@ -57,5 +57,6 @@
  "flt.cat.window": "Ikkunat",
  "flt.cat.curtain": "Verhoseinät",
  "flt.cat.floor": "Lattiat",
- "flt.cat.room": "Huoneet"
+ "flt.cat.room": "Huoneet",
+ "hint.mirror.second": "Peilaa: valitse akselin loppu · Esc: peru"
 }

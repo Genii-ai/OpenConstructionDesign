@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Klikk på en rutenettlinje eller en vegg som akse · Alt+klikk på to punkter i arbeidsplanet for en fri akse · Esc avslutter",
+ "e3d.hint.mirror": "Klikk på en rutenettlinje eller en vegg som akse, eller på to punkter for en fri akse (Alt over en vegg eller linje) · Esc avslutter",
  "e3d.hint.array": "Klikk basispunktet, og flytt eller skriv: verdi, eller antall og verdi (6 2.5; 4;300 når trinnet har tre sifre, siden 4 300 leses som 4300) · Enter bruker · Esc avslutter",
  "e3d.err.array_max": "En matrise kan ha høyst 200 plasseringer.",
  "x3d.op.mirror": "Speil",

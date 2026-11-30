@@ -1,4 +1,4 @@
 {
- "v3d.box.handle.tip": "Drag to move this face. Shift moves both opposite faces. Esc cancels.",
+ "v3d.box.handle.tip": "Drag to move this face, or press the arrow keys. Shift moves both opposite faces. Esc cancels.",
  "hist.section_box": "Section box changed"
 }

@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Kattintson egy rácsvonalra vagy falra tengelyként · Alt+kattintás a munkasík két pontján szabad tengelyhez · Esc kilép",
+ "e3d.hint.mirror": "Kattintson egy rácsvonalra vagy falra tengelyként, vagy két pontra szabad tengelyhez (Alt fal vagy vonal felett) · Esc kilép",
  "e3d.hint.array": "Kattintson az alappontra, majd mozgasson vagy írjon: érték, vagy darabszám és érték (6 2.5; 4;300, ha a lépés három számjegyű, mert a 4 300 4300-nak olvasódik) · Enter alkalmaz · Esc kilép",
  "e3d.err.array_max": "A tömb legfeljebb 200 elhelyezést tartalmazhat.",
  "x3d.op.mirror": "Tükrözés",

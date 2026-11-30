@@ -11,7 +11,7 @@
  "hint.rotate.first": "Döndür: ilk ışını seç · Boşluk — yeni merkez · Esc — iptal",
  "hint.rotate.second": "Döndür: ikinci ışını seç · sayı — açı · Esc — iptal",
  "hint.mirror.select": "Aynala: elemanları seç · Enter — bitti",
- "hint.mirror.pick": "Aynala: bir eksen seç, duvar veya çizgi · iki nokta: “Çizgiye göre aynala” kullan · Esc: iptal",
+ "hint.mirror.pick": "Aynala: eksen olarak bir duvar veya çizgi seç, ya da serbest eksenin ilk noktasına tıkla · Esc: iptal",
  "hint.mirror_draw.select": "Aynala: elemanları seç · Enter — bitti",
  "hint.mirror_draw.first": "Aynala: eksen başlangıcını seç · Esc — iptal",
  "hint.mirror_draw.second": "Aynala: eksen bitişini seç · Esc — iptal",
@@ -57,5 +57,6 @@
  "flt.cat.window": "Pencereler",
  "flt.cat.curtain": "Perde duvarlar",
  "flt.cat.floor": "Döşemeler",
- "flt.cat.room": "Odalar"
+ "flt.cat.room": "Odalar",
+ "hint.mirror.second": "Aynala: eksen bitişini seç · Esc: iptal"
 }

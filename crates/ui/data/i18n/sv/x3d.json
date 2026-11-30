@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Klicka på en rutnätslinje eller en vägg som axel · Alt+klicka på två punkter i arbetsplanet för en fri axel · Esc avslutar",
+ "e3d.hint.mirror": "Klicka på en rutnätslinje eller en vägg som axel, eller på två punkter för en fri axel (Alt över en vägg eller linje) · Esc avslutar",
  "e3d.hint.array": "Klicka på baspunkten, flytta sedan eller skriv: värde, eller antal och värde (6 2.5; 4;300 när steget har tre siffror, eftersom 4 300 läses som 4300) · Enter tillämpar · Esc avslutar",
  "e3d.err.array_max": "En matris får högst innehålla 200 placeringar.",
  "x3d.op.mirror": "Spegla",

@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Rasterlinie oder Wand als Achse anklicken · Alt+Klick auf zwei Punkte der Arbeitsebene für eine freie Achse · Esc beendet",
+ "e3d.hint.mirror": "Rasterlinie oder Wand als Achse anklicken, oder zwei Punkte für eine freie Achse (Alt über Wand oder Linie) · Esc beendet",
  "e3d.hint.array": "Klicken Sie auf den Basispunkt, dann bewegen oder eingeben: Wert oder Anzahl und Wert (6 2.5; 4;300, wenn der Schritt drei Stellen hat, da 4 300 als 4300 gelesen wird) · Enter übernimmt · Esc beendet",
  "e3d.err.array_max": "Eine Anordnung umfasst höchstens 200 Platzierungen.",
  "x3d.op.mirror": "Spiegeln",

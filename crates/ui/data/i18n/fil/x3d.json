@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "I-click ang grid line o pader bilang axis · Alt+click sa dalawang punto sa work plane para sa libreng axis · Esc para lumabas",
+ "e3d.hint.mirror": "I-click ang grid line o pader bilang axis, o dalawang punto para sa libreng axis (Alt sa ibabaw ng pader o linya) · Esc para lumabas",
  "e3d.hint.array": "I-click ang base point, saka ilipat o i-type: value, o count at value (6 2.5; 4;300 kapag may tatlong digit ang step, dahil ang 4 300 ay binabasang 4300) · Enter para ilapat · Esc para lumabas",
  "e3d.err.array_max": "Hanggang 200 placement lang ang array.",
  "x3d.op.mirror": "Salamin",

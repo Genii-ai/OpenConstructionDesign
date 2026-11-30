@@ -11,7 +11,7 @@
  "hint.rotate.first": "Girar: elija el primer rayo · Espacio — nuevo centro · Esc — cancelar",
  "hint.rotate.second": "Girar: elija el segundo rayo · número — ángulo · Esc — cancelar",
  "hint.mirror.select": "Reflejar: seleccione elementos · Intro — terminar",
- "hint.mirror.pick": "Reflejar: elija un eje, muro o línea · dos puntos: use «Simetría por línea» · Esc: cancelar",
+ "hint.mirror.pick": "Reflejar: elija un muro o línea como eje, o haga clic en el primer punto de un eje libre · Esc: cancelar",
  "hint.mirror_draw.select": "Reflejar: seleccione elementos · Intro — terminar",
  "hint.mirror_draw.first": "Reflejar: elija el inicio del eje · Esc — cancelar",
  "hint.mirror_draw.second": "Reflejar: elija el final del eje · Esc — cancelar",
@@ -57,5 +57,6 @@
  "flt.cat.window": "Ventanas",
  "flt.cat.curtain": "Muros cortina",
  "flt.cat.floor": "Forjados",
- "flt.cat.room": "Espacios"
+ "flt.cat.room": "Espacios",
+ "hint.mirror.second": "Reflejar: elija el final del eje · Esc: cancelar"
 }

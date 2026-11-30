@@ -1,5 +1,5 @@
 {
- "e3d.hint.mirror": "Eksen olarak bir ızgara çizgisine veya duvara tıklayın · Serbest eksen için çalışma düzleminde iki noktaya Alt+tıklayın · Esc çıkar",
+ "e3d.hint.mirror": "Eksen olarak bir ızgara çizgisine veya duvara tıklayın, ya da serbest eksen için iki noktaya tıklayın (duvar veya çizgi üzerinde Alt) · Esc çıkar",
  "e3d.hint.array": "Taban noktasına tıklayın, sonra taşıyın veya yazın: değer, ya da adet ve değer (6 2.5; 4;300 adım üç basamaklıysa, çünkü 4 300 4300 gibi okunur) · Enter uygular · Esc çıkar",
  "e3d.err.array_max": "Dizi en fazla 200 yerleştirme alabilir.",
  "x3d.op.mirror": "Simetri",

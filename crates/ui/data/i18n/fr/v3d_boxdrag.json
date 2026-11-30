@@ -1,4 +1,4 @@
 {
- "v3d.box.handle.tip": "Faites glisser pour déplacer cette face. Maj déplace les deux faces opposées. Échap annule.",
+ "v3d.box.handle.tip": "Faites glisser ou utilisez les flèches pour déplacer cette face. Maj déplace les deux faces opposées. Échap annule.",
  "hist.section_box": "Boîte de coupe modifiée"
 }

@@ -811,7 +811,7 @@ impl Edit3d {
         self.snap = None;
         let mut snap_list: Vec<Snap> = vec![];
         if let (true, Some(p)) = (want_snap, pointer) {
-            let wp = self.plane;
+            let wp = self.ma_plane();
             let step = wp.hit(&cam.ray(p)).map_or(0.1, step_at);
             let mask = if self.snaps_off {
                 snap::Mask(SnapKind::Plane.bit())

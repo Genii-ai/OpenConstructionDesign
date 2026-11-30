@@ -8,12 +8,14 @@
 use crate::viewport::Viewport;
 use ddc_render::glam::Vec3;
 use ddc_render::{Aabb, OrbitCamera, Ray, Scene};
-use egui::{self, Pos2, Rect, Sense, Vec2};
+use egui::{self, Key, Modifiers, Pos2, Rect, Sense, Vec2};
 
 /// Minimum box size along any axis, m.
 pub const MIN_SIZE: f32 = 0.05;
 /// Snap radius to model bounds, screen px.
 pub const SNAP_PX: f32 = 8.0;
+/// One arrow-key step of a section box face, metres.
+pub const NUDGE_M: f32 = 0.1;
 
 /// Box face: axis 0..3 and the upper (max) face flag.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -222,6 +224,15 @@ impl BoxEditor {
         Some(d.start)
     }
 
+    /// Keyboard step of `face` by `delta` (metres along its axis), recorded like a finished drag.
+    pub fn nudge(&mut self, now: &Aabb, face: Face, delta: f32, both: bool) {
+        let nb = moved(now, face, delta, both, &[], 0.0);
+        if nb != *now {
+            let before = self.step.map_or(*now, |s| s.0);
+            self.step = Some((before, nb));
+        }
+    }
+
     /// The finished drag, once.
     pub fn take_step(&mut self) -> Option<(Aabb, Aabb)> {
         self.step.take()
@@ -320,6 +331,27 @@ pub fn gizmo(v: &mut Viewport, ui: &mut egui::Ui, rect: Rect, aspect: f32, scene
     }
     if !any_drag {
         v.boxed.suppress = false;
+    }
+    // arrows nudge the face under the cursor one step, Shift both faces; each press is one undo step
+    if let (None, Some(face)) = (v.boxed.active(), hover) {
+        let n = ui.input_mut(|i| {
+            let mut n = 0i32;
+            for (k, d) in [(Key::ArrowUp, 1), (Key::ArrowRight, 1), (Key::ArrowDown, -1), (Key::ArrowLeft, -1)] {
+                for m in [Modifiers::NONE, Modifiers::SHIFT] {
+                    if i.consume_key(m, k) {
+                        n += d;
+                    }
+                }
+            }
+            n
+        });
+        if n != 0 {
+            let cur = v.section_box.unwrap_or(b);
+            v.boxed.nudge(&cur, face, n as f32 * NUDGE_M, shift);
+            if let Some((_, now)) = v.boxed.step {
+                v.section_box = Some(now);
+            }
+        }
     }
     if let Some(face) = v.boxed.active() {
         busy = true;
@@ -517,6 +549,22 @@ mod tests {
         let b = unit_box();
         let m = moved(&b, Face { axis: 0, hi: true }, 3.97, false, &[8.0], 0.1);
         assert_eq!(m.max.x, 8.0);
+    }
+
+    #[test]
+    fn arrow_nudge_moves_the_face_and_is_one_undo_step() {
+        let b0 = unit_box();
+        let f = Face { axis: 2, hi: true };
+        let mut e = BoxEditor::default();
+        e.nudge(&b0, f, NUDGE_M, false);
+        let (before, after) = e.step.expect("a step");
+        assert_eq!(before, b0);
+        assert!((after.max.z - b0.max.z - NUDGE_M).abs() < 1e-6 && after.min.z == b0.min.z);
+        // a second press before the step is taken keeps the first start
+        e.nudge(&after, f, -2.0 * NUDGE_M, true);
+        let (before, now) = e.take_step().unwrap();
+        assert_eq!(before, b0);
+        assert!((now.max.z - b0.max.z + NUDGE_M).abs() < 1e-6 && (now.min.z - b0.min.z + 2.0 * NUDGE_M).abs() < 1e-6);
     }
 
     #[test]

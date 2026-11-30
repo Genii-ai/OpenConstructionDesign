@@ -31,6 +31,8 @@
 "draw_quality.revert_off": "1fa88a2a",
 "dwg_edit.close_off": "e4f0398a",
 "dwg_edit.finish_off": "19a45acc",
+"e3d.hint.mirror": "c09c835d",
+"e3d.hint.mirror_second": "99c94c40",
 "empty.families.hint": "bef5aef0",
 "empty.families.title": "2eecbfed",
 "empty.plan_above.action": "2f4ac505",
@@ -62,6 +64,8 @@
 "help_sample.section_1": "4b0e9be8",
 "help_sample.study": "1be8199d",
 "help_sample.supply_s1": "dc2dda29",
+"hint.mirror.pick": "8e945f2e",
+"hint.mirror.second": "db12796f",
 "mat.aluminium": "f9f8fe5e",
 "mat.asphalt": "988b7332",
 "mat.bark": "e0e43536",
@@ -100,6 +104,7 @@
 "query.pal.save_filter": "c1c16296",
 "query.pal.select": "83ba0aea",
 "query.pal.view": "77f6b73e",
+"scl.unsupported": "6dc2ccb2",
 "sheets.std.iso.approver": "cef37a93",
 "sheets.std.iso.creator": "2d8974a2",
 "sheets.std.iso.department": "2a2d64a7",
@@ -150,7 +155,5 @@
 "unit_fmt.unit.kg": "88d8a89a",
 "unit_fmt.unit.m": "7eb19209",
 "unit_fmt.unit.t": "85969618",
-"e3d.hint.mirror": "e932435e",
-"e3d.hint.mirror_second": "99c94c40",
-"scl.unsupported": "6dc2ccb2"
+"v3d.box.handle.tip": "e1e8ff6a"
 }
