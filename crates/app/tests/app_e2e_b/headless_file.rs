@@ -94,7 +94,10 @@ fn args_file_report_parse() {
     assert!(d.report.is_none() && d.screenshot.is_none());
     // malformed flags are errors, not silent defaults
     assert!(hf::parse(&argv(&["--file"])).is_err());
-    assert!(hf::parse(&argv(&["--file", "m.ifc", "--view", "section:1"])).is_err());
+    // a named view (section:N, elevation:S) needs its key, and only those kinds take one
+    assert!(hf::parse(&argv(&["--file", "m.ifc", "--view", "section:1"])).is_ok());
+    assert!(hf::parse(&argv(&["--file", "m.ifc", "--view", "section:"])).is_err());
+    assert!(hf::parse(&argv(&["--file", "m.ifc", "--view", "plan:1"])).is_err());
     assert!(hf::parse(&argv(&["--file", "m.ifc", "--size", "800"])).is_err());
 }
 
@@ -573,17 +576,20 @@ fn headless_pdf_and_sheet_exports() {
     for f in &files {
         assert!(std::fs::metadata(dir.join(f)).unwrap().len() > 0, "{f}");
     }
-    // no sheets: a clear failure, and the exports that ran before it are in the report
+    // no sheets: the PDF is skipped with a reason in the report, the other exports still run
     let ifc = ifc_fixture();
     let csv = temp_file("before.csv");
     let none = temp_file("none.pdf");
     let (code, r) = run_args(&[
         "--file", p(&ifc), "--report-json", p(&rep), "--export", p(&csv), "--export", p(&none),
     ]);
-    assert_eq!(code, 1);
-    assert_eq!(r["ok"], false);
-    assert!(r["error"].as_str().unwrap().contains("no sheets"), "{r}");
+    assert_eq!(code, 0, "{r}");
+    assert_eq!(r["ok"], true, "{r}");
+    let skipped = r["skipped"].as_array().unwrap();
+    assert_eq!(skipped.len(), 1, "{r}");
+    assert_eq!(skipped[0]["why"], "the project has no sheets", "{r}");
     assert_eq!(r["exports"].as_array().unwrap().len(), 1, "{r}");
+    assert!(csv.is_file());
     assert!(!none.exists());
 }
 
