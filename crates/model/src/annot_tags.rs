@@ -111,6 +111,8 @@ struct HostInfo {
     anchor: V2,
     normal: V2,
     along: V2,
+    /// Side of the wall normal that faces outside (+1 / -1), 0 when the wall has no exterior face.
+    outward: f64,
     text: TagText,
 }
 
@@ -171,6 +173,7 @@ fn host_info(cx: &mut Ctx, h: TagHost) -> Result<Option<HostInfo>, Error> {
                 anchor: p,
                 normal: n,
                 along: d,
+                outward: exterior_side(cx, level, wall)?,
                 text: TagText {
                     mark: mark_of(db, id)?,
                     ..Default::default()
@@ -197,6 +200,7 @@ fn host_info(cx: &mut Ctx, h: TagHost) -> Result<Option<HostInfo>, Error> {
                 anchor: p,
                 normal: n,
                 along: d,
+                outward: 0.0,
                 text: TagText {
                     mark: name,
                     ..Default::default()
@@ -225,6 +229,7 @@ fn host_info(cx: &mut Ctx, h: TagHost) -> Result<Option<HostInfo>, Error> {
                 level,
                 anchor: v2(x, y),
                 normal: v2(0.0, 1.0),
+                outward: 0.0,
                 along: v2(1.0, 0.0),
                 text: TagText {
                     mark: number,
@@ -249,6 +254,7 @@ fn host_info(cx: &mut Ctx, h: TagHost) -> Result<Option<HostInfo>, Error> {
                 level,
                 anchor: v2(wx.unwrap_or(x), wy.unwrap_or(y)),
                 normal: v2(0.0, 1.0),
+                outward: 0.0,
                 along: v2(1.0, 0.0),
                 text: TagText {
                     mark: name,
@@ -333,10 +339,12 @@ fn auto_offset(info: &HostInfo, obs: &bins::Obstacles) -> (P, (V2, V2), bool) {
         TagCat::Door | TagCat::Window => {
             let k = 0.2 + h / 2.0 + w.max(h) * 0.25;
             let mut v = vec![];
-            for s in [1.0, -1.0] {
+            // the outside of the wall first: its tag reads from there, the room side is the fallback
+            let sides = if info.outward < 0.0 { [-1.0, 1.0] } else { [1.0, -1.0] };
+            for s in sides {
                 v.push(n * (k * s));
             }
-            for s in [1.0, -1.0] {
+            for s in sides {
                 for a in [0.9, -0.9] {
                     v.push(n * (k * s) + d * a);
                 }
@@ -612,6 +620,18 @@ fn plan_tags(
 
 /// Exterior face of a straight wall: a ray outward from the face midpoint hits no other walls.
 pub(super) fn exterior_face(cx: &mut Ctx, level: i64, id: i64) -> Result<u8, Error> {
+    Ok(exterior_face_of(cx, level, id)?.unwrap_or(1))
+}
+
+/// Side of the wall's left normal that faces outside: +1 / -1; 0 when neither face is exterior.
+fn exterior_side(cx: &mut Ctx, level: i64, id: i64) -> Result<f64, Error> {
+    let Some(face) = exterior_face_of(cx, level, id)? else {
+        return Ok(0.0);
+    };
+    Ok(cx.wall(id)?.map_or(0.0, |w| if w.face(face) >= w.face(1 - face) { 1.0 } else { -1.0 }))
+}
+
+fn exterior_face_of(cx: &mut Ctx, level: i64, id: i64) -> Result<Option<u8>, Error> {
     let ids: Vec<i64> = {
         let mut st = cx.db.prepare("SELECT id FROM wall WHERE level=?1")?;
         let v = st
@@ -630,7 +650,7 @@ pub(super) fn exterior_face(cx: &mut Ctx, level: i64, id: i64) -> Result<u8, Err
         }
     }
     let Some(w) = cx.wall(id)? else {
-        return Ok(1);
+        return Ok(None);
     };
     let l = w.len();
     for face in [1u8, 0] {
@@ -638,10 +658,10 @@ pub(super) fn exterior_face(cx: &mut Ctx, level: i64, id: i64) -> Result<u8, Err
         let d = m - oth;
         let n = d * (1.0 / d.len().max(1e-12));
         if feet.iter().all(|f| !dim::ray_hits(m + n * 1e-4, n, f, 0.0)) {
-            return Ok(face);
+            return Ok(Some(face));
         }
     }
-    Ok(1)
+    Ok(None)
 }
 
 impl Model {

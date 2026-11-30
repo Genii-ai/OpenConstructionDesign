@@ -327,3 +327,46 @@ fn two_thousand_openings_are_tagged_fast_and_clear() {
         }
     }
 }
+
+/// A basement box with a window in each of its four walls: whatever way the walls are drawn,
+/// each window tag stands on the outside of its wall.
+#[test]
+fn window_tags_of_a_basement_stand_outside_for_either_wall_direction() {
+    use crate::{LayerSpec, OpeningSpec, WallSpec};
+    for ccw in [true, false] {
+        let mut m = Model::open(":memory:").unwrap();
+        let lv = m.add_level("Basement", -3.0).unwrap();
+        let ls = [LayerSpec { material: "Concrete".into(), thickness: 0.3 }];
+        let wt = m.add_wall_type("W", &ls).unwrap();
+        let mut c = vec![(0.0, 0.0), (8.0, 0.0), (8.0, 6.0), (0.0, 6.0)];
+        if !ccw {
+            c.reverse();
+        }
+        let specs: Vec<WallSpec> = (0..4)
+            .map(|k| WallSpec {
+                a: c[k],
+                b: c[(k + 1) % 4],
+                level: lv,
+                base_offset: 0.0,
+                height: 2.6,
+                wall_type: wt,
+                offset0: Some(0.0),
+            })
+            .collect();
+        let walls = m.add_walls(&specs).unwrap();
+        let win = |along: f64| OpeningSpec { along, width: 1.0, sill: 1.0, height: 1.0, kind: "window".into() };
+        for (k, w) in walls.iter().enumerate() {
+            let len = if k % 2 == 0 { 8.0 } else { 6.0 };
+            m.add_opening(*w, &win(len / 2.0 - 0.5)).unwrap();
+        }
+        for h in hosts(m.sql(), lv, &[TagCat::Window]).unwrap() {
+            m.tag_element(lv, h, false).unwrap();
+        }
+        let tags = m.tags(lv).unwrap();
+        assert_eq!(tags.len(), 4);
+        for t in tags {
+            let inside = |p: P| p.0 > 0.0 && p.0 < 8.0 && p.1 > 0.0 && p.1 < 6.0;
+            assert!(!inside(t.head), "ccw={ccw}: window tag at {:?} is inside the basement", t.head);
+        }
+    }
+}

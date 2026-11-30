@@ -167,9 +167,18 @@ pub(super) fn settle_tags(
         }
         let step = th * 1.2;
         let mut best = None;
+        // a door or window tag keeps the side its head was given (the outside of the wall):
+        // the ring is walked from that direction outwards to both sides
+        let hosted = matches!(t.cat, TagCat::Door | TagCat::Window);
+        let a0 = if hosted && (head[0] - at[0]).hypot(head[1] - at[1]) > 1e-9 {
+            (head[1] - at[1]).atan2(head[0] - at[0])
+        } else {
+            0.0
+        };
         'rings: for r in 1..=RINGS {
-            for k in 0..PER_RING {
-                let a = std::f64::consts::TAU * k as f64 / PER_RING as f64;
+            for j in 0..PER_RING {
+                let k = if hosted { ((j + 1) / 2) as f64 * if j % 2 == 1 { 1.0 } else { -1.0 } } else { j as f64 };
+                let a = if hosted { a0 } else { 0.0 } + std::f64::consts::TAU * k / PER_RING as f64;
                 let c = [
                     at[0] + r as f64 * step * a.cos(),
                     at[1] + r as f64 * step * a.sin(),
