@@ -585,6 +585,38 @@ mod tests {
     }
 
     #[test]
+    fn composite_target_parts_snap_without_panic() {
+        use ddc_render::SceneMesh;
+        let base = crate::scene_ids::EXT_BASE;
+        let mesh = |e: u32, o: Vec3| {
+            let (pos, tris) = bar(o, o + Vec3::Z, 1.0, 1.0, Vec3::X);
+            SceneMesh { element: e, tag: 0, positions: pos.iter().map(|p| p.to_array()).collect(), triangles: tris }
+        };
+        // three parts of one terrain element, plus a second mesh of the first part
+        let s = Scene::new(vec![
+            mesh(base, Vec3::ZERO),
+            mesh(base + 1, Vec3::new(1.0, 0.0, 0.0)),
+            mesh(base + 2, Vec3::new(2.0, 0.0, 0.0)),
+            mesh(base, Vec3::new(0.0, 1.0, 0.0)),
+        ]);
+        let t = Target::new(Cat::Column, 7);
+        let ts = vec![t, t, t];
+        let ed = crate::editor::Editor::new_in_memory().unwrap();
+        let ix = crate::spatial::Index::build(&s);
+        let (_, cam) = setup();
+        for index in [None, Some(&ix)] {
+            let mut b = Bodies::build_with(&ed, &s, &ts);
+            let v = b.feature(0, &s).verts[0];
+            let at = cam.to_screen(v).unwrap() + vec2(2.0, 1.0);
+            let mut inp = input(&cam, at, None);
+            inp.query = Query { index, clip: None, full: true };
+            let got = candidates(&mut b, &s, &inp);
+            let first = got.first().expect("a snap point");
+            assert!(first.px <= RADIUS);
+        }
+    }
+
+    #[test]
     fn grid_body_not_snap_target() {
         let code = crate::editor::structx::code_of("grid").unwrap();
         let (pos, tris) = bar(Vec3::new(-2.0, 0.0, 0.0), Vec3::new(2.0, 0.0, 0.0), 0.5, 0.5, Vec3::Z);
