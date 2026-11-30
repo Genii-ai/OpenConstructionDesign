@@ -1,0 +1,21 @@
+{
+ "fam_params.title": "Family parameters",
+ "fam_params.types": "Types",
+ "fam_params.tip_type": "Type parameter: every instance of this type follows. Start with = for a formula, e.g. = Width / 2 - 50 mm",
+ "fam_params.tip_instance": "Instance parameter: this instance only. Start with = for a formula",
+ "fam_params.show_if": "Show if",
+ "fam_params.body": "Body",
+ "fam_params.condition": "Condition",
+ "fam_params.tip_condition": "The body shows while the condition holds, e.g. Width > 1200 mm; empty shows it always",
+ "fam_params.dim": "Dimension to parameter",
+ "fam_params.from": "From plane",
+ "fam_params.to": "To plane",
+ "fam_params.name": "Parameter",
+ "fam_params.tip_name": "Name of the new length parameter; it starts at the measured distance, so nothing moves",
+ "fam_params.instance": "Instance parameter",
+ "fam_params.make": "Make parameter",
+ "fam_params.type": "Type",
+ "fam_params.copy": "Copy table",
+ "fam_params.paste_hint": "Paste cells from a spreadsheet: first row parameter names, first column type names",
+ "fam_params.paste": "Apply pasted table"
+}
