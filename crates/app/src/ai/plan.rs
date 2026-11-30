@@ -2255,7 +2255,24 @@ fn replay_with(
         ed.set_units(units);
     }
     st.slots = slots;
+    skip_failed(st);
     Ok(())
+}
+
+/// With at least one item that applies, ticked items that failed, were held or lost a
+/// dependency are left out with their reason (unticked) instead of blocking the plan. An item
+/// whose compiled steps stand on the copy keeps blocking: the copy and the Apply would differ.
+/// When no item applies the conflicts stay and block, as the person has to decide.
+fn skip_failed(st: &mut PlanState) {
+    if !st.items.iter().any(|i| i.checked && i.conflict.is_none()) {
+        return;
+    }
+    let on_copy: HashSet<u32> = st.steps.iter().map(|s| s.0).collect();
+    for i in st.items.iter_mut() {
+        if i.checked && i.conflict.is_some() && !on_copy.contains(&i.id) {
+            i.checked = false;
+        }
+    }
 }
 
 fn primary(r: &ddc_model::RowDiff, key: &ElKey) -> bool {

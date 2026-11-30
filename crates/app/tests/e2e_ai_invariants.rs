@@ -342,6 +342,35 @@ fn a_named_element_deleted_meanwhile_becomes_a_conflict() {
 }
 
 #[test]
+fn a_failed_item_is_left_out_with_its_reason_and_the_rest_applies() {
+    let (mut ed, gone) = one_wall();
+    let level = ed.level;
+    let kept = add_wall(&mut ed, level, (0.0, 5.0), (5.0, 5.0));
+    let del = |w: i64| {
+        tool(
+            "delete_elements",
+            json!({"title": "Delete it", "target": {"refs": [format!("wall:{w}")]}}),
+        )
+    };
+    let (mut s, _p) = run(&mut ed, vec![del(gone), del(kept)]);
+    assert!(s.can_apply());
+    ed.run_op(OpFn(Arc::new(move |m: &mut Model| {
+        m.apply_edits(&[Edit::Delete { table: "wall", id: gone }])
+    })))
+    .unwrap();
+    assert!(s.wait_idle(&mut ed, WAIT));
+    let plan = plan_of(&s);
+    assert!(!plan.items[0].checked && plan.items[0].conflict.is_some());
+    assert!(plan.items[1].checked && plan.items[1].conflict.is_none());
+    assert!(!plan.blocked() && s.can_apply());
+    let pushes = ed.pushes;
+    s.apply(&mut ed).unwrap();
+    assert_eq!(count(&ed.model, "wall"), 0, "the independent item applied");
+    assert_eq!(ed.pushes, pushes + 1, "one undo step");
+    let _ = kept;
+}
+
+#[test]
 fn a_project_in_a_file_goes_the_same_way_and_the_audit_is_written() {
     let path = temp_file("ai_project.db");
     let mut ed = Editor::new_in_memory().unwrap();
