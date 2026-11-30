@@ -119,3 +119,29 @@ fn instance_dim_writes_every_instance() {
     assert!(a.contains(&("Reach".into(), Value::Num(0.4))), "{a:?}");
     assert!(b.contains(&("Reach".into(), Value::Num(0.6))), "{b:?}");
 }
+
+#[test]
+fn formula_takes_over_stored_values_in_one_step() {
+    let mut fx = fx();
+    let before = fx.m.family(fx.fid).unwrap();
+    // Depth has a stored value on type Deep; a formula replaces it
+    fx.m.family_set_param(fx.fid, "Depth", Kind::Length, false, "= Width / 2 - 50mm").unwrap();
+    assert!((plane(&fx.m, fx.b, "Back") - 0.45).abs() < 1e-9);
+    let t = fx.m.component(fx.b).unwrap().ctype;
+    assert!(fx.m.comp_type_values(t).unwrap().iter().all(|v| v.0 != "Depth"));
+    fx.m.undo().unwrap();
+    assert_eq!(fx.m.family(fx.fid).unwrap(), before);
+    assert!((plane(&fx.m, fx.b, "Back") - 0.6).abs() < 1e-9);
+}
+
+#[test]
+fn scope_change_moves_values_and_nothing_moves() {
+    let mut fx = fx();
+    fx.m.family_set_param(fx.fid, "Depth", Kind::Length, true, "400mm").unwrap();
+    assert!((plane(&fx.m, fx.b, "Back") - 0.6).abs() < 1e-9);
+    assert!(fx.m.component(fx.b).unwrap().values.contains(&("Depth".into(), Value::Num(0.6))));
+    fx.m.family_set_param(fx.fid, "Depth", Kind::Length, false, "400mm").unwrap();
+    assert!((plane(&fx.m, fx.b, "Back") - 0.6).abs() < 1e-9);
+    let e = fx.m.family_set_param(fx.fid, "Depth", Kind::Angle, false, "10deg").unwrap_err();
+    assert!(e.to_string().contains("kind"), "{e}");
+}

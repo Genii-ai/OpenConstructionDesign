@@ -432,4 +432,103 @@ impl Model {
         }
         Ok(plan)
     }
+
+    /// Value or formula of a family parameter (`tail`: `600mm`, `"Oak"`, `= Width / 2 - 50mm`),
+    /// and its scope; a new name adds the parameter. A formula takes over the stored values of
+    /// the parameter; a scope change moves them between types and instances, so nothing moves.
+    pub fn family_set_param(
+        &mut self,
+        fid: i64,
+        name: &str,
+        kind: Kind,
+        instance: bool,
+        tail: &str,
+    ) -> Result<(), Error> {
+        let def = self.family_def(fid)?;
+        let f = Family::parse(&def).map_err(fam_err)?;
+        let name = name.trim();
+        let tail = tail.trim();
+        if tail.is_empty() {
+            return invalid(format!("{name}: give a value or a formula (= …)"));
+        }
+        let mut doc = FamDoc::new(def.clone());
+        let old = f.param(name).cloned();
+        // `type` lines of the text may only set type parameters that take a value
+        let leaves_types = tail.starts_with('=') || instance;
+        if old.is_some() && leaves_types && f.types.iter().any(|t| get_val(&t.values, name).is_some()) {
+            let mut tt = f.types.clone();
+            for t in &mut tt {
+                t.values.retain(|x| x.0 != name);
+            }
+            doc.set_types(&f, &tt).map_err(fam_err)?;
+        }
+        match &old {
+            Some(p) if p.kind != kind => {
+                return invalid(format!(
+                    "{name} is a {} parameter; to change the kind, add a new parameter",
+                    p.kind.name()
+                ))
+            }
+            Some(_) => doc.set_param(name, kind, instance, tail).map_err(fam_err)?,
+            None => {
+                if !ident(name) {
+                    return invalid(format!(
+                        "parameter name '{name}': letters, digits and _ only, not starting with a digit"
+                    ));
+                }
+                doc.add_param(name, kind, instance, tail).map_err(fam_err)?
+            }
+        }
+        let nf = Family::parse(doc.text()).map_err(fam_err)?;
+        let s = self.stored(fid, &f)?;
+        let settable =
+            |x: &Family| x.param(name).is_some_and(|p| p.formula.is_none()) && !x.ext.has_text_formula(name);
+        let mut plan = Plan {
+            text: doc.text().to_string(),
+            types: s.types.iter().map(|t| (t.0, t.2.clone())).collect(),
+            insts: s.insts.iter().map(|t| (t.0, t.2.clone())).collect(),
+        };
+        if !settable(&nf) {
+            for v in plan.types.iter_mut().map(|x| &mut x.1).chain(plan.insts.iter_mut().map(|x| &mut x.1)) {
+                v.retain(|x| x.0 != name);
+            }
+        } else if let Some(p) = old.filter(|_| settable(&f)) {
+            if !p.instance && instance {
+                // type value moves onto every instance of the type
+                for (k, (_, t, _)) in s.insts.iter().enumerate() {
+                    let v = get_val(s.type_vals(*t), name).cloned().unwrap_or(p.default.clone());
+                    if get_val(&plan.insts[k].1, name).is_none() {
+                        set_val(&mut plan.insts[k].1, name, v);
+                    }
+                }
+                for t in &mut plan.types {
+                    t.1.retain(|x| x.0 != name);
+                }
+            } else if p.instance && !instance {
+                for (k, (tid, tname, _)) in s.types.iter().enumerate() {
+                    let mut seen: Option<Value> = None;
+                    for (_, _, iv) in s.insts.iter().filter(|x| x.1 == *tid) {
+                        let v = get_val(iv, name).cloned().unwrap_or(p.default.clone());
+                        match &seen {
+                            Some(w) if *w != v => {
+                                return invalid(format!(
+                                    "instances of type {tname} have different {name}; \
+                                     make them equal first, or keep it an instance parameter"
+                                ))
+                            }
+                            _ => seen = Some(v),
+                        }
+                    }
+                    if let Some(v) = seen {
+                        set_val(&mut plan.types[k].1, name, v);
+                    }
+                }
+                for t in &mut plan.insts {
+                    t.1.retain(|x| x.0 != name);
+                }
+            }
+        }
+        self.apply_family_plan("comp_family_param", fid, plan)
+    }
+
 }
