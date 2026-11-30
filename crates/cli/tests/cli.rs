@@ -598,6 +598,33 @@ for i = 1, 21000 do part('p'..i, extrude(p, vec3(0, 0, 0), vec3(1, 0, 0))) end
 }
 
 #[test]
+fn damaged_project_gets_a_plain_error() {
+    let d = tmp("damaged");
+    let (proj, _) = fixture(&d);
+    let junk = d.join("junk.ddc");
+    std::fs::write(
+        &junk,
+        b"this is not a database, just some text that is long enough",
+    )
+    .unwrap();
+    let cut = d.join("cut.ddc");
+    let b = std::fs::read(&proj).unwrap();
+    std::fs::write(&cut, &b[..b.len() / 2]).unwrap();
+    for f in [&junk, &cut] {
+        let o = ddc(&["info", s(f)]);
+        assert_eq!(o.status.code(), Some(2));
+        let t = format!(
+            "{}{}",
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        assert!(t.contains("damaged or not a .ddc project"), "{t}");
+        assert!(!t.contains("not a database"), "{t}");
+        assert!(!t.contains("panicked"), "{t}");
+    }
+}
+
+#[test]
 fn run_refuses_to_overwrite_the_input() {
     let d = tmp("run_same");
     let (proj, _) = fixture(&d);

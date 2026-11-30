@@ -61,7 +61,13 @@ fn load_project(path: &Path) -> Result<Loaded, String> {
     let work = std::env::temp_dir().join(format!("ddc-cli-{}-{n}.ddc", std::process::id()));
     let guard = Work(work.clone());
     let opened = ddc_model::open_project_copy(path, &work, false, &mut |_, _| Ok(()))
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| match e {
+            ddc_model::ProjectError::Damaged(_)
+            | ddc_model::ProjectError::Model(ddc_model::Error::Corrupt(_) | ddc_model::Error::Db(_)) => {
+                format!("{} is damaged or not a .ddc project", path.display())
+            }
+            e => e.to_string(),
+        })?;
     let mut warnings = vec![];
     if let Some(v) = opened.upgraded_from {
         warnings.push(format!("project format v{v} upgraded in memory only"));
