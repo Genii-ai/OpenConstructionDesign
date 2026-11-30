@@ -356,6 +356,7 @@ pub fn turn_limit_key(what: &str) -> &'static str {
         "output" => "ai.err.limit_output",
         "filtered" => "ai.err.limit_filtered",
         "empty" => "ai.err.limit_empty",
+        "repeat" => "ai.err.limit_repeat",
         _ => "ai.err.limit_steps",
     }
 }
@@ -370,6 +371,7 @@ pub fn turn_limit_name(what: &str) -> &'static str {
         "output" => "ai.limit.name_output",
         "filtered" => "ai.limit.name_filtered",
         "empty" => "ai.limit.name_empty",
+        "repeat" => "ai.limit.name_repeat",
         _ => "ai.limit.name_steps",
     }
 }

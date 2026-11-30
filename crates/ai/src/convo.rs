@@ -70,6 +70,9 @@ fn with_note(text: String, note: &str, cap: usize) -> String {
 const REPEAT_NOTE: u32 = 2;
 /// ...and this many stops that tool for the rest of the turn (seen live: one refusal 27 times).
 const REPEAT_STOP: u32 = 4;
+/// Calls of a stopped tool the model still makes before the turn ends: each one is a paid
+/// provider round trip that only learns the same refusal.
+const STOPPED_ENDS: u32 = 2;
 /// How many times one turn asks a reply that the output limit cut off to go on.
 const MAX_CONTINUES: u32 = crate::limits::CONTINUES.u32v();
 const CONTINUE_NUDGE: &str = "Your last reply was cut off by the output limit. Continue exactly where it stopped, without repeating what you already wrote. If a script or call was cut, send it again in smaller parts.";
@@ -295,6 +298,8 @@ struct OpenTurn {
     cut_replies: u32,
     /// per tool: the last refusal's signature and how many times in a row it came back
     repeats: std::collections::HashMap<String, (String, u32)>,
+    /// calls answered "not run" because their tool is stopped
+    stopped_calls: u32,
 }
 
 fn schemas_for(mode: Mode, images: bool, loaded: &std::collections::BTreeSet<String>) -> (Vec<ToolSchema>, u64) {
@@ -850,6 +855,7 @@ impl Conversation {
             empty_replies: 0,
             cut_replies: 0,
             repeats: Default::default(),
+            stopped_calls: 0,
         };
         self.drive(st, host, ev)
     }
@@ -874,6 +880,7 @@ impl Conversation {
             mut empty_replies,
             mut cut_replies,
             mut repeats,
+            mut stopped_calls,
         } = st;
         loop {
             deadline = self.refresh_limits(deadline);
@@ -924,6 +931,7 @@ impl Conversation {
                         empty_replies,
                         cut_replies,
                         repeats,
+                        stopped_calls,
                     });
                     return Err(e);
                 }
@@ -1055,6 +1063,9 @@ impl Conversation {
                     name: label.to_string(),
                 });
                 let stopped = repeats.get(&c.name).filter(|r| r.1 >= REPEAT_STOP).map(|r| r.1);
+                if stopped.is_some() {
+                    stopped_calls += 1;
+                }
                 let outcome = if let Some(n) = stopped {
                     ToolOutcome::error(format!(
                         "[not run: {label} was refused {n} times in a row for the same reason in this turn. \
@@ -1119,6 +1130,9 @@ impl Conversation {
                 role: Role::Tool,
                 parts: results,
             });
+            if end.is_none() && stopped_calls >= STOPPED_ENDS {
+                end = Some(TurnEnd::LimitHit("repeat"));
+            }
             if end.is_none() && tool_calls >= self.limits.max_tool_calls {
                 end = Some(TurnEnd::LimitHit("tool_calls"));
             }
@@ -2051,6 +2065,27 @@ mod tests {
                 self.calls
             ))
         }
+    }
+
+    #[test]
+    fn a_model_that_keeps_calling_a_stopped_tool_ends_the_turn_early() {
+        let p = ScriptedProvider::new(
+            (0..12)
+                .map(|_| vec![tool("get_context", json!({}))])
+                .chain([vec![text("blocked")]])
+                .collect(),
+        );
+        let mut c = conv(&p, Limits::default());
+        let mut host = Refuser::default();
+        let end = c.run_turn("go".to_string(), String::new(), Mode::ReadOnly, &mut host, &mut |_| {});
+        assert!(matches!(end, Ok(TurnEnd::LimitHit("repeat"))), "{end:?}");
+        assert_eq!(host.calls, REPEAT_STOP);
+        assert_eq!(
+            p.requests().len() as u32,
+            REPEAT_STOP + STOPPED_ENDS,
+            "no provider round trip after the repeats are stopped"
+        );
+        assert_every_call_answered(c.messages());
     }
 
     #[test]

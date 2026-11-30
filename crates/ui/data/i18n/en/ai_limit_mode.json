@@ -19,6 +19,7 @@
  "ai.limit.name_output": "the answer length limit",
  "ai.limit.name_filtered": "the model service filter",
  "ai.limit.name_empty": "an empty answer",
+ "ai.limit.name_repeat": "a repeated refused call",
  "ai.plan.cut": "Plan incomplete: the turn stopped at {what}. Everything finished before is here, but parts are missing.",
  "ai.plan.cut_first": "The plan is incomplete. Continue from here, or tick “Apply the plan as it is”.",
  "ai.plan.cut_accept": "Apply the plan as it is",
