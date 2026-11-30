@@ -14,7 +14,7 @@ use ddc_model::{
 use super::output::{builtin_table, section_marks, stamp_from_project};
 use super::table::{draw_split, Layout, Room, Table};
 use super::{
-    arc_pts, compose_styled, data, err, num, pdf, text_w, LengthUnits, Mark, Pen, SheetDrawing,
+    arc_pts, compose_styled, data, err, num, pdf, text_w, weights, LengthUnits, Mark, Pen, SheetDrawing,
     SheetError, SheetSpec, ViewStyle, Viewport, LEVELS, SCHED, STAMP, TITLES,
 };
 
@@ -159,6 +159,34 @@ pub fn extent(d: &PlanView) -> [f64; 4] {
     } else {
         [-5.0, -5.0, 5.0, 5.0]
     }
+}
+
+/// [`extent`] with the level marks' labels: a level line ends in a tick and its labels stand to the
+/// right of the end, so the viewport at `scale` must reach past the line by the widest label.
+pub fn extent_with_labels(d: &PlanView, scale: f64, standard: &str) -> [f64; 4] {
+    let mut bb = extent(d);
+    let Ok(wt) = weights(standard, scale) else {
+        return bb;
+    };
+    let th = wt.tag;
+    for p in &d.prims {
+        if let ViewPrim::Level { name, b, .. } = p {
+            // the elevation label is "+0.000" wide at most: sign, digits, separator
+            let widest = [name.as_str(), "+000.000"]
+                .iter()
+                .map(|s| super::dset::mark_box(&Mark::Text {
+                    pos: [0.0, 0.0],
+                    h: th,
+                    rot: 0.0,
+                    s: (*s).to_string(),
+                    layer: LEVELS,
+                })[2])
+                .fold(0.0, f64::max);
+            let reach_mm = th * 0.8 + 1.0 + widest;
+            bb[2] = bb[2].max(b.0 + reach_mm * scale / 1000.0);
+        }
+    }
+    bb
 }
 
 /// Viewport rectangle on the sheet from its model box `bx`.
@@ -754,7 +782,7 @@ pub fn compose_sheet(m: &Model, id: i64, ctx: &Ctx) -> Result<Composed, SheetErr
     let mut warnings = vec![];
     for (_, v) in &vps {
         let mut d = view_drawing(m, v)?;
-        d.bbox = v.crop.unwrap_or_else(|| extent(&d));
+        d.bbox = v.crop.unwrap_or_else(|| extent_with_labels(&d, v.scale, &s.standard));
         let typical = match v.view {
             ViewRef::Plan { level, .. } => typical_of(&s, level),
             ViewRef::View(_) => None,

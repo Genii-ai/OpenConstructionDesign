@@ -1004,3 +1004,30 @@ fn stamp_options_reach_every_sheet_of_the_set() {
     // the project information stays untouched
     assert_ne!(r.m.project_fields().unwrap().get("name").map(String::as_str), Some("House, working drawings"));
 }
+
+/// Level marks of sections and elevations keep their labels inside the viewport: a long level
+/// name ("Attic", "Basement") reaches past the line end by more than the plain margin.
+#[test]
+fn level_labels_stay_inside_their_viewport() {
+    let r = run("ru", 3, &DsetOptions::default());
+    let cat = catalog("ru");
+    let text = |k: &str| cat.get(k).cloned().unwrap_or_else(|| k.to_string());
+    let (made, ctx_t) = (tables(&r.made), &text);
+    let ctx = ctx_for(ctx_t, &made);
+    let mut seen = 0;
+    for id in &r.ids {
+        let c = super::set::compose_sheet(&r.m, *id, &ctx).unwrap();
+        for (k, p) in c.placed.iter().enumerate() {
+            let q = p.rect;
+            for (vp, m) in &c.drawing.marks {
+                if *vp != Some(k) || !matches!(m, super::Mark::Text { layer, .. } if *layer == super::LEVELS) {
+                    continue;
+                }
+                seen += 1;
+                let b = super::dset::mark_box(m);
+                assert!(b[2] <= q[0] + q[2] + 1e-6, "label {m:?} ends at {} past viewport {q:?}", b[2]);
+            }
+        }
+    }
+    assert!(seen > 0, "no level labels on the sheets");
+}

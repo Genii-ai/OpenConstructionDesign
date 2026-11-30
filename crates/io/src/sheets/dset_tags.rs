@@ -9,7 +9,7 @@
 use ddc_model::{PlanView, SectionSpec, TagCat, TagSpec, ViewPrim};
 
 use super::dset::mark_box;
-use super::set::{area_unit, clip_seg, extent, Ctx, PlanMarks};
+use super::set::{area_unit, clip_seg, extent_with_labels, Ctx, PlanMarks};
 use super::{data, tag_half, tag_lines, text, weights, Mark, SheetError, CUT, DIMS, GRID, TAGS};
 
 /// Gap a tag keeps from other texts and marks, mm.
@@ -126,7 +126,7 @@ pub(super) fn settle_tags(
     super::dset_area::localize_finish(&mut shown, ctx.text);
     let d = &shown;
     let mut bare = d.clone();
-    bare.bbox = extent(d);
+    bare.bbox = extent_with_labels(d, scale, standard);
     let mut tags: Vec<&ddc_model::Tag> = d
         .prims
         .iter()

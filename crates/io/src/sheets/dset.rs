@@ -19,7 +19,7 @@ use super::output::stamp_from_project;
 use super::dset_rooms::{room_note, room_numbers, show_rooms, typical_rooms, Numbers};
 use super::dset_tags::settle_tags;
 use super::set::{
-    area_unit, extent, plan_annotations, title_rect, view_drawing, view_title, Ctx, PlanMarks,
+    area_unit, extent_with_labels, plan_annotations, title_rect, view_drawing, view_title, Ctx, PlanMarks,
     PAD,
 };
 use super::table::{continued_title, Layout, Table};
@@ -309,7 +309,7 @@ pub fn footprint(
     marks: &PlanMarks,
 ) -> Result<Foot, SheetError> {
     let mut d = d.clone();
-    d.bbox = extent(&d);
+    d.bbox = extent_with_labels(&d, scale, standard);
     let (dr, rect) = lone_view(&d, scale, standard, ctx, title, views, marks)?;
     let c = [rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0];
     let mut bb = [rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]];
