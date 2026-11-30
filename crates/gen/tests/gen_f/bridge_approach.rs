@@ -72,7 +72,7 @@ fn the_approach_ramps_keep_the_rule_slope_and_landings() {
         assert!((end.0 - top_x).abs() < 1e-6 && (end.2 - 6.0).abs() < 1e-6 && [0.3, 3.7].iter().any(|y| (end.1 - y).abs() < 1e-9), "{end:?}");
     }
     // a gentler slope rule lengthens the ramp
-    let long = build_frame(&json!({"kind": "arch_bridge", "span": 90.0, "deck_z": 6.0, "width": 4.0, "rules": {"steel.bridge.ramp_slope": 0.05}}), 0).unwrap().1;
+    let long = build_frame(&json!({"kind": "arch_bridge", "span": 90.0, "deck_z": 6.0, "width": 4.0, "approach": "ramps", "rules": {"steel.bridge.ramp_slope": 0.05}}), 0).unwrap().1;
     assert!(metric(&long, "ramp_length_m") > metric(&m, "ramp_length_m"));
     // landings every 0.5 m of rise: twice as many
     let lands = build_frame(&json!({"kind": "arch_bridge", "span": 90.0, "deck_z": 6.0, "width": 4.0, "rules": {"steel.bridge.ramp_rise_max": 0.5}}), 0).unwrap().1;
