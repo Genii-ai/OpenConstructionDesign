@@ -675,3 +675,32 @@ fn fitting_the_sheet_to_a_smaller_paper_scales_the_logo_with_it() {
     assert!((after[2] - before[2] / 2.0).abs() < 1e-9);
     assert!((after[0] - before[0] / 2.0).abs() < 1e-9);
 }
+
+/// A view edge that repeats another or has no length is not drawn twice or as a dot.
+#[test]
+fn repeated_and_zero_length_edges_are_not_drawn() {
+    let edge = |a: (f64, f64), b: (f64, f64)| ViewPrim::Edge {
+        table: "wall",
+        element: 1,
+        class: ddc_model::LineClass::Projection,
+        a,
+        b,
+    };
+    let view = PlanView {
+        prims: vec![
+            edge((0.0, 0.0), (4.0, 0.0)),
+            edge((4.0, 0.0), (0.0, 0.0)),
+            edge((0.0, 0.0), (4.0, 0.0)),
+            edge((2.0, 1.0), (2.0, 1.0)),
+            edge((0.0, 0.0), (0.0, 3.0)),
+        ],
+        bbox: [0.0, 0.0, 4.0, 3.0],
+    };
+    let s = sheet(&view, "gost", 50.0, gost_fields(), LengthUnits::Metric);
+    let n = s
+        .marks
+        .iter()
+        .filter(|(vp, m)| vp.is_some() && matches!(m, Mark::Line { weight, .. } if *weight > 0.3))
+        .count();
+    assert_eq!(n, 2, "two distinct edges are drawn once each");
+}

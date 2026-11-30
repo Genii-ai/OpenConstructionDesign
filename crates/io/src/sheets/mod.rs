@@ -762,6 +762,8 @@ pub fn compose_styled(
         };
         let mut pending = vec![];
         let mut inner = vec![];
+        // an edge twice in the view (two bodies share it) or without length draws once, or not at all
+        let mut seen_edges = std::collections::HashSet::new();
         let style = styles.get(k).and_then(|s| s.as_ref());
         for p in &vp.view.prims {
             let first_mark = pen.out.len();
@@ -949,7 +951,14 @@ pub fn compose_styled(
                         LineClass::Projection => (wt.outline, PROJ),
                         LineClass::Beyond | LineClass::Overhead => (wt.thin, BEYOND),
                     };
-                    pen.line(vec![tf(*a), tf(*b)], false, w, l);
+                    let (pa, pb) = (tf(*a), tf(*b));
+                    let q = |v: [f64; 2]| {
+                        ((v[0] * 100.0).round() as i64, (v[1] * 100.0).round() as i64)
+                    };
+                    let (qa, qb) = (q(pa), q(pb));
+                    if qa != qb && seen_edges.insert((qa.min(qb), qa.max(qb), l)) {
+                        pen.line(vec![pa, pb], false, w, l);
+                    }
                 }
                 ViewPrim::Level {
                     name,
