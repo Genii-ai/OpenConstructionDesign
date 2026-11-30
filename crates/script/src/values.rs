@@ -90,10 +90,10 @@ pub(crate) const UP: V3 = V3 {
     z: 1.0,
 };
 
-/// Profile x of a member along `z`: to the right for someone looking along the member with up
-/// above, so the profile is never mirrored, whichever way the member runs. Vertical: +x.
+/// Profile x of a member along `z`: up cross z. Saved scripts depend on it: changing it turns
+/// every asymmetric profile they place. Vertical: +x.
 pub(crate) fn member_x(z: V3) -> V3 {
-    z.cross(UP).unit().unwrap_or(V3::new(1.0, 0.0, 0.0))
+    UP.cross(z).unit().unwrap_or(V3::new(1.0, 0.0, 0.0))
 }
 
 impl V3 {

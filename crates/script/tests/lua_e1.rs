@@ -58,15 +58,16 @@ fn extrude_x(r: &ScriptRun) -> [f64; 3] {
 }
 
 #[test]
-fn profile_is_never_mirrored_in_any_direction() {
-    // looking along the member with up above, profile x points to the right: z cross up
-    let dirs: [([f64; 3], [f64; 3]); 7] = [
-        ([0.0, 1.0, 0.0], [1.0, 0.0, 0.0]),
-        ([0.0, -1.0, 0.0], [-1.0, 0.0, 0.0]),
-        ([1.0, 0.0, 0.0], [0.0, -1.0, 0.0]),
-        ([-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
-        ([1.0, 1.0, 0.0], [std::f64::consts::FRAC_1_SQRT_2, -std::f64::consts::FRAC_1_SQRT_2, 0.0]),
-        ([0.0, 1.0, 0.3], [1.0, 0.0, 0.0]),
+fn profile_x_is_up_cross_the_member_in_every_direction() {
+    let r = std::f64::consts::FRAC_1_SQRT_2;
+    let dirs: [([f64; 3], [f64; 3]); 8] = [
+        ([0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]),
+        ([0.0, -1.0, 0.0], [1.0, 0.0, 0.0]),
+        ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
+        ([-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]),
+        ([1.0, 1.0, 0.0], [-r, r, 0.0]),
+        ([0.0, 1.0, 0.3], [-1.0, 0.0, 0.0]),
+        ([0.0, 0.01, 2.0], [-1.0, 0.0, 0.0]),
         ([0.0, 0.0, 1.0], [1.0, 0.0, 0.0]),
     ];
     for (z, want) in dirs {
@@ -79,9 +80,6 @@ fn profile_is_never_mirrored_in_any_direction() {
             assert!((x[i] - want[i]).abs() < 1e-6, "direction {z:?}: x {x:?}, want {want:?}");
         }
     }
-    // a member that leans a little off vertical keeps the vertical frame (no half turn)
-    let x = extrude_x(&run("part('a', extrude(profile.rect(0.1, 0.2), vec3(0,0,0), vec3(0,0.01,2)))").unwrap());
-    assert!(x[0] > 0.99, "{x:?}");
 }
 
 #[test]
