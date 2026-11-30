@@ -227,7 +227,7 @@ fn must_checks_are_semantic() {
         check(&f, m).unwrap_or_else(|e| panic!("{e}"));
     }
     // renaming a body and adding a comment changes the text, not the meaning
-    let renamed = good.replace("extrude Casing", "extrude Shell # the box").replace("connector Power", "connector Mains");
+    let renamed = good.replace("extrude Casing", "# the box\nextrude Shell").replace("connector Power", "connector Mains");
     let f2 = Family::parse(&renamed).unwrap();
     for m in &t.musts {
         check(&f2, m).unwrap_or_else(|e| panic!("{e}"));
