@@ -403,4 +403,113 @@ mod tests {
         m.undo().unwrap();
         assert_eq!(m.mep_run(r).unwrap().points[0], (0., 0., 1.));
     }
+
+    /// Bodies of two runs sharing an end point must form one connected solid at the corner.
+    fn corner_components(b: Vec<(Section, Section)>, ends: [(f64, f64, f64); 2], from: (f64, f64, f64), slope: f64) -> Vec<usize> {
+        let mut out = vec![];
+        for (sa, sb) in b {
+            let (mut m, l, s) = model();
+            let s = if sa.domain == Domain::Pipe {
+                m.add_mep_system("Water", SystemKind::ColdWater).unwrap()
+            } else {
+                s
+            };
+            let c = (4.0, 0.0, 3.0);
+            let mut ra = RunSpec::new(s, l, sa, vec![from, c]);
+            let mut rb = RunSpec::new(s, l, sb, vec![c, ends[0]]);
+            (ra.slope, rb.slope) = (slope, slope);
+            m.add_mep_run(&ra).unwrap();
+            m.add_mep_run(&rb).unwrap();
+            let bodies: Vec<_> = m
+                .mep_bodies(None)
+                .unwrap()
+                .into_iter()
+                .filter(|x| matches!(x.part, MepPart::Run | MepPart::Fitting(_)))
+                .collect();
+            let n = bodies.len();
+            let mut grp: Vec<usize> = (0..n).collect();
+            for i in 0..n {
+                for j in i + 1..n {
+                    let near = bodies[i].mesh.positions.iter().any(|p| {
+                        bodies[j]
+                            .mesh
+                            .positions
+                            .iter()
+                            .any(|q| (*p - *q).len() < 0.02)
+                    });
+                    if near {
+                        let (gi, gj) = (grp[i], grp[j]);
+                        for g in grp.iter_mut() {
+                            if *g == gj {
+                                *g = gi;
+                            }
+                        }
+                    }
+                }
+            }
+            grp.sort();
+            grp.dedup();
+            out.push(grp.len());
+        }
+        out
+    }
+
+    #[test]
+    fn corner_of_two_runs_leaves_no_gap_in_3d() {
+        let round = |d| Section::new(Domain::Pipe, Shape::Round { d });
+        let rect = |w, h| Section::new(Domain::Duct, Shape::Rect { w, h });
+        let right = (4.0, 4.0, 3.0);
+        let oblique = (6.0, 3.0, 3.0);
+        let origin = (0., 0., 3.);
+        for (ends, from, sets) in [
+            (
+                [right, right],
+                origin,
+                vec![
+                    (round(0.05), round(0.05)),
+                    (round(0.05), round(0.1)),
+                    (rect(0.4, 0.3), rect(0.4, 0.3)),
+                    (rect(0.4, 0.3), rect(0.3, 0.2)),
+                ],
+            ),
+            (
+                [oblique, oblique],
+                origin,
+                vec![
+                    (round(0.05), round(0.05)),
+                    (round(0.1), round(0.05)),
+                    (rect(0.4, 0.3), rect(0.4, 0.3)),
+                ],
+            ),
+            (
+                [(8.0, 0.2, 3.0); 2],
+                origin,
+                vec![(round(0.05), round(0.1)), (rect(0.4, 0.3), rect(0.3, 0.2))],
+            ),
+            (
+                [(4.0, 0.0, 6.0); 2],
+                origin,
+                vec![(round(0.05), round(0.1)), (rect(0.4, 0.3), rect(0.4, 0.3))],
+            ),
+            (
+                [(4.0, 0.3, 3.0); 2],
+                (3.7, 0.0, 3.0),
+                vec![(round(0.05), round(0.05)), (round(0.05), round(0.1))],
+            ),
+        ] {
+            let n = sets.len();
+            assert_eq!(corner_components(sets, ends, from, 0.0), vec![1; n], "{ends:?} {from:?}");
+        }
+    }
+
+    #[test]
+    fn sloped_runs_sharing_a_corner_still_meet_in_3d() {
+        let round = |d| Section::new(Domain::Pipe, Shape::Round { d });
+        let ends = [(4.0, 4.0, 3.0); 2];
+        let sets = vec![(round(0.05), round(0.05)), (round(0.1), round(0.05))];
+        assert_eq!(
+            corner_components(sets, ends, (0., 0., 3.), 2.0),
+            vec![1, 1]
+        );
+    }
 }

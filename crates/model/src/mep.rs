@@ -743,7 +743,49 @@ impl Model {
             .map(|&i| read_run(&self.db, i))
             .collect::<Result<_, _>>()?;
         // consecutive coinciding points give zero-length segments: the direction is NaN in all fittings
-        let pts: Vec<Vec<V3>> = specs.iter().map(|s| dedup_pts(s.pts())).collect();
+        let mut pts: Vec<Vec<V3>> = specs.iter().map(|s| dedup_pts(s.pts())).collect();
+        // ends one over the other in plan are one joint: a slope drops the end of the first run,
+        // so the later run moves in z by the same amount instead of leaving a gap at the corner
+        {
+            let q = |p: V3| ((p.x / TOL).round() as i64, (p.y / TOL).round() as i64);
+            let drops: Vec<f64> = pts
+                .iter()
+                .zip(&specs)
+                .map(|(p, s)| {
+                    let run: f64 = p.windows(2).map(|w| v2(w[1].x - w[0].x, w[1].y - w[0].y).len()).sum();
+                    s.slope.abs() / 100.0 * run
+                })
+                .collect();
+            let mut at: HashMap<(i64, i64), Vec<(usize, bool)>> = HashMap::new();
+            for i in 0..pts.len() {
+                let ends = [(false, pts[i][0]), (true, *pts[i].last().unwrap())];
+                let mut dz = 0.0;
+                for (end, mine) in ends {
+                    for &(k, e) in at.get(&q(mine)).into_iter().flatten() {
+                        let o = if e { *pts[k].last().unwrap() } else { pts[k][0] };
+                        let d = o.z - mine.z;
+                        let bound = drops[i].max(drops[k]) + TOL;
+                        if dz == 0.0
+                            && specs[k].system == specs[i].system
+                            && (o.x - mine.x).abs() < TOL
+                            && (o.y - mine.y).abs() < TOL
+                            && d.abs() >= TOL
+                            && d.abs() <= bound
+                        {
+                            dz = d;
+                        }
+                    }
+                }
+                if dz != 0.0 {
+                    for p in pts[i].iter_mut() {
+                        p.z += dz;
+                    }
+                }
+                for (end, p) in [(false, pts[i][0]), (true, *pts[i].last().unwrap())] {
+                    at.entry(q(p)).or_default().push((i, end));
+                }
+            }
+        }
         // taps: an end of one run at the middle of another in the same system; candidates are
         // ends from grid cells along the run (order j, end as in a full scan)
         let mut splits: Vec<Vec<(usize, V3)>> = vec![vec![]; ids.len()];
