@@ -1003,7 +1003,11 @@ impl Roof {
         ts.sort_by(f64::total_cmp);
         ts.dedup_by(|x, y| (*x - *y).abs() < 1e-12);
         let l = (b - a).len();
-        let dir = if l > 1e-12 { d * (1.0 / l) } else { v2(1.0, 0.0) };
+        let dir = if l > 1e-12 {
+            d * (1.0 / l)
+        } else {
+            v2(1.0, 0.0)
+        };
         let side = v2(-dir.y, dir.x) * 1e-6;
         let off = |f: &RoofFace| {
             let n = newell(&f.pts);
@@ -1040,11 +1044,21 @@ impl Roof {
                     (Some(fp), None, true) if !std::ptr::eq(fp, f) => {
                         let q = p + dir * 1e-4;
                         let (zp, zn) = (plane_z(fp, p) - off(fp), plane_z(f, p) - off(f));
-                        let zj = if plane_z(fp, q) >= plane_z(f, q) { zp.min(zn) } else { zp.max(zn) };
+                        let zj = if plane_z(fp, q) >= plane_z(f, q) {
+                            zp.min(zn)
+                        } else {
+                            zp.max(zn)
+                        };
                         // the offset planes meet at `delta` from the seam, not on it: the kink of
                         // the underside is there (the lower plane runs on past the seam)
-                        let gd = ((plane_z(fp, q) - plane_z(f, q)) - (plane_z(fp, p) - plane_z(f, p))) / 1e-4;
-                        let delta = if gd.abs() > 1e-9 { -(zp - zn) / gd } else { 0.0 };
+                        let gd = ((plane_z(fp, q) - plane_z(f, q))
+                            - (plane_z(fp, p) - plane_z(f, p)))
+                            / 1e-4;
+                        let delta = if gd.abs() > 1e-9 {
+                            -(zp - zn) / gd
+                        } else {
+                            0.0
+                        };
                         let next_len = (w[1] - w[0]) * l;
                         let prev_len = (w[0] - prev_s0) * l;
                         if delta > 1e-9 && delta < next_len - 1e-9 {
@@ -1098,16 +1112,20 @@ impl Roof {
         runs
     }
 
-    /// Roof body of thickness `t` along the normal: top, bottom (offset by t/cos θ), ends along the outline.
-    /// Closed when adjacent faces have equal slopes.
+    /// Roof body of thickness `t` along the normal: top, bottom (each face dropped by t/cos θ), and
+    /// vertical walls over every plan edge where the two sides differ in thickness (outline ends, and
+    /// hips/valleys between faces of different slope), so the body is closed for any slopes.
     pub fn mesh(&self, t: f64) -> Mesh {
         let mut m = Mesh::default();
+        let key = |p: V3| {
+            let k = |v: f64| (v * 1e7).round() as i64;
+            (k(p.x), k(p.y), k(p.z))
+        };
         // shared vertices by coordinates: the mesh is welded
         let mut ids: HashMap<(i64, i64, i64), u32> = HashMap::new();
         let mut push = |m: &mut Mesh, tri: [V3; 3], face: u32| {
             let t = tri.map(|p| {
-                let k = |v: f64| (v * 1e7).round() as i64;
-                *ids.entry((k(p.x), k(p.y), k(p.z))).or_insert_with(|| {
+                *ids.entry(key(p)).or_insert_with(|| {
                     m.positions.push(p);
                     (m.positions.len() - 1) as u32
                 })
@@ -1125,40 +1143,80 @@ impl Roof {
             let n = newell(&f.pts);
             t * n.len() / n.z.abs()
         };
-        for &(fi, f) in &sloped {
+        // faces of one slope share the identical drop (no sliver walls from rounding)
+        let mut drops: Vec<f64> = vec![];
+        for f in &sloped {
+            let d = dz(f.1);
+            let same = drops
+                .iter()
+                .find(|&&e: &&f64| (e - d).abs() < 1e-9 * t.max(1.0));
+            drops.push(same.copied().unwrap_or(d));
+        }
+        for (&(fi, f), &d) in sloped.iter().zip(&drops) {
             let pl = plan(f);
-            let d = v3(0.0, 0.0, -dz(f));
+            let d = v3(0.0, 0.0, -d);
             for tr in poly::triangulate(&pl) {
                 let p = tr.map(|i| f.pts[i]);
                 push(&mut m, p, fi as u32);
                 push(&mut m, [p[0] + d, p[2] + d, p[1] + d], fi as u32);
             }
         }
-        // ends: edges belonging to a single sloped face
-        let key = |p: V3| {
-            let k = |v: f64| (v * 1e7).round() as i64;
-            (k(p.x), k(p.y), k(p.z))
-        };
-        let mut count: HashMap<_, usize> = HashMap::new();
-        for &(_, f) in &sloped {
-            for i in 0..f.pts.len() {
-                let (a, b) = (key(f.pts[i]), key(f.pts[(i + 1) % f.pts.len()]));
-                *count
-                    .entry(if a <= b { (a, b) } else { (b, a) })
-                    .or_default() += 1;
-            }
-        }
-        for &(fi, f) in &sloped {
-            let d = v3(0.0, 0.0, -dz(f));
+        // per undirected edge: drop of the face on its left (a→b counter-clockwise) and on its right;
+        // per vertex: every drop met there (0 is the top itself, for the outside)
+        type K = (i64, i64, i64);
+        let mut sides: HashMap<(K, K), (V3, V3, [Option<(usize, f64)>; 2])> = HashMap::new();
+        let mut column: HashMap<K, Vec<f64>> = HashMap::new();
+        for (&(fi, f), &d) in sloped.iter().zip(&drops) {
             for i in 0..f.pts.len() {
                 let (a, b) = (f.pts[i], f.pts[(i + 1) % f.pts.len()]);
                 let (ka, kb) = (key(a), key(b));
-                if count[&if ka <= kb { (ka, kb) } else { (kb, ka) }] != 1 {
-                    continue;
+                let (e, side) = if ka <= kb {
+                    ((ka, kb), 0)
+                } else {
+                    ((kb, ka), 1)
+                };
+                let (p, q) = if side == 0 { (a, b) } else { (b, a) };
+                sides.entry(e).or_insert((p, q, [None, None])).2[side] = Some((fi, d));
+                column.entry(ka).or_insert_with(|| vec![0.0]).push(d);
+            }
+        }
+        for c in column.values_mut() {
+            c.sort_by(|a, b| a.total_cmp(b));
+            c.dedup_by(|a, b| (*a - *b).abs() < 1e-12);
+        }
+        let mut es: Vec<_> = sides.into_iter().collect();
+        es.sort_by(|a, b| a.0.cmp(&b.0));
+        for (_, (a, b, s)) in es {
+            let dl = s[0].map_or(0.0, |x| x.1);
+            let dr = s[1].map_or(0.0, |x| x.1);
+            if (dl - dr).abs() < 1e-12 {
+                continue;
+            }
+            // the thicker side lies to the left of p→q; the wall faces the thinner side
+            let (p, q, lo, hi, fi) = if dl > dr {
+                (a, b, dr, dl, s[0].unwrap().0)
+            } else {
+                (b, a, dl, dr, s[1].unwrap().0)
+            };
+            let chain = |v: V3| -> Vec<V3> {
+                column[&key(v)]
+                    .iter()
+                    .filter(|&&d| d >= lo - 1e-12 && d <= hi + 1e-12)
+                    .map(|&d| v - v3(0.0, 0.0, d))
+                    .collect()
+            };
+            let (ca, cb) = (chain(p), chain(q));
+            let (mut i, mut j) = (0, 0);
+            while i + 1 < ca.len() || j + 1 < cb.len() {
+                let adv_b = i + 1 >= ca.len()
+                    || (j + 1 < cb.len() && p.z - ca[i + 1].z > q.z - cb[j + 1].z);
+                if adv_b {
+                    push(&mut m, [ca[i], cb[j + 1], cb[j]], fi as u32);
+                    j += 1;
+                } else {
+                    push(&mut m, [ca[i], ca[i + 1], cb[j]], fi as u32);
+                    i += 1;
                 }
-                // face traversed counter-clockwise: outward is to the right of a→b
-                push(&mut m, [a, a + d, b + d], fi as u32);
-                push(&mut m, [a, b + d, b], fi as u32);
             }
         }
         m
@@ -1485,3 +1543,7 @@ mod tests {
         near(p[0].1, 3.0 - 0.1 * 2f64.sqrt(), "underside at eave");
     }
 }
+
+#[cfg(test)]
+#[path = "roof_plan_tests.rs"]
+mod plan_tests;
