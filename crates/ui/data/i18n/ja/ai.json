@@ -334,5 +334,6 @@
  "start.ai.title": "プロジェクトを説明",
  "start.ai.sub": "平易な言葉でAIに、モデルの作成、変更、チェックを依頼します。",
  "start.ai.hint": "例: 3 階建てのオフィス、20 x 40 m、RC ラーメン構造",
- "start.ai.go": "AIに質問"
+ "start.ai.go": "AIに質問",
+ "ai.export.path": "ファイル: {path}"
 }

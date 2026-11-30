@@ -1,0 +1,7 @@
+{
+ "fam_type.not_kind": "der Typ ist kein Tür- oder Fenstertyp dieser Öffnung",
+ "fam_type.pick": "Typ",
+ "fam_type.pick_tip": "Tür- oder Fenstertyp der geladenen Familien: die nächste platzierte Öffnung übernimmt ihn",
+ "fam_type.custom": "Eigene Größe",
+ "fam_type.props_tip": "Typ der gewählten Öffnung: ihre Größe und der Wandausschnitt folgen dem Typ"
+}

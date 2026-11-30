@@ -334,5 +334,6 @@
  "start.ai.title": "Projekt beschreiben",
  "start.ai.sub": "Den KI-Assistenten in einfachen Worten bitten, ein Modell zu bauen, zu ändern oder zu prüfen.",
  "start.ai.hint": "z. B. 3-geschossiges Bürogebäude, 20 × 40 m, Betonskelett",
- "start.ai.go": "KI fragen"
+ "start.ai.go": "KI fragen",
+ "ai.export.path": "Datei: {path}"
 }
