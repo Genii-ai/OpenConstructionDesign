@@ -223,6 +223,7 @@ pub fn category_key(c: &str) -> &'static str {
         "comp" => "xl.cat.comp",
         "shaft" => "xl.cat.shaft",
         "ramp" => "xl.cat.ramp",
+        "group" => "xl.cat.group",
         _ => "xl.cat.other",
     }
 }
