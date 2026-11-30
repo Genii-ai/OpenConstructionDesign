@@ -41,5 +41,6 @@
  "ai.step.made_by": "Samm {n}: {tool}",
  "ai.step.other": "Muud muudatused",
  "ai.step.jump": "Sammud",
- "ai.step.jump.tip": "Mine sammu algusesse"
+ "ai.step.jump.tip": "Mine sammu algusesse",
+ "ai.step.why.unknown_tool": "Assistent kutsus tööriista, mida pole olemas"
 }

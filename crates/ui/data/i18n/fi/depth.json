@@ -1,6 +1,6 @@
 {
  "depth.chip": "Syvyys {level}",
- "depth.chip_tip": "Kuinka pitkälle seuraava ajo viedään projektia: D1 konsepti – D5 valmistus, tekniikkalajeittain",
+ "depth.chip_tip": "Seuraavan ajon yksityiskohtataso, D1 konseptista D5 valmistukseen. Perässä olevat nimet ovat mukana olevat osa-alueet; oman tasonsa saanut nimi (Struct D4) menee syvemmälle kuin muut. Suurempi syvyys tarkoittaa enemmän elementtejä, enemmän tokeneita, pidempää ajoa ja korkeampaa hintaa. Vaihda klikkaamalla ja katso arvio.",
  "depth.all_off": "kaikki tekniikkalajit pois",
  "depth.disc.arch": "Arkk.",
  "depth.disc.struct": "Rak.",

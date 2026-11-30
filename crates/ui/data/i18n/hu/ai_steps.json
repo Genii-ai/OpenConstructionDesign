@@ -41,5 +41,6 @@
  "ai.step.made_by": "Lépés {n}: {tool}",
  "ai.step.other": "Egyéb módosítások",
  "ai.step.jump": "Lépések",
- "ai.step.jump.tip": "Ugrás a lépés elejére"
+ "ai.step.jump.tip": "Ugrás a lépés elejére",
+ "ai.step.why.unknown_tool": "Az asszisztens egy nem létező eszközt hívott meg"
 }

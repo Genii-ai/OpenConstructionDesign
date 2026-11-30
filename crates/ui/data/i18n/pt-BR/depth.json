@@ -1,6 +1,6 @@
 {
  "depth.chip": "Profundidade {level}",
- "depth.chip_tip": "Até onde a próxima execução desenvolve o projeto: D1 conceito a D5 fabrico, por disciplina",
+ "depth.chip_tip": "Nível de detalhe da próxima execução, de D1 conceito a D5 fabricação. Os nomes depois são as disciplinas incluídas; um nome com nível próprio (Struct D4) vai mais fundo que os demais. Maior profundidade significa mais elementos, mais tokens, execução mais longa e custo maior. Clique para alterar e ver a estimativa.",
  "depth.all_off": "todas as disciplinas desligadas",
  "depth.disc.arch": "Arq",
  "depth.disc.struct": "Estr",

@@ -1,6 +1,6 @@
 {
  "depth.chip": "Độ sâu {level}",
- "depth.chip_tip": "Mức triển khai mà lần chạy tiếp theo sẽ thực hiện: D1 phác ý đến D5 chế tạo, theo từng bộ môn",
+ "depth.chip_tip": "Mức chi tiết của lần chạy tiếp theo, từ D1 ý tưởng đến D5 chế tạo. Các tên phía sau là bộ môn được đưa vào; tên có mức riêng (Struct D4) đi sâu hơn phần còn lại. Độ sâu cao hơn nghĩa là nhiều phần tử và token hơn, chạy lâu hơn và chi phí cao hơn. Nhấp để đổi và xem ước tính.",
  "depth.all_off": "tắt tất cả bộ môn",
  "depth.disc.arch": "KT",
  "depth.disc.struct": "KC",

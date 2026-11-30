@@ -11,6 +11,7 @@
  "ai.cost.export_project": "صادر کردن همه نوبت‌ها",
  "ai.settings.from_list": "اندازه زمینه، طولانی‌ترین پاسخ و قیمت‌ها از فهرست مدل‌های سرور می‌آیند. آن‌ها را در بخش پیشرفته تغییر دهید.",
  "ai.cost.plan_tokens": "این طرح: {n} توکن",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} دقیقه {s} ثانیه",
  "ai.cost.plan_elements": "{n} عنصر",
  "ai.cost.plan_each": "{cost} برای هر عنصر",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} تا {b}",
  "ai.cost.estimate": "معمولاً {what} (از {n} درخواست قبلی)",
  "ai.cost.key_left": "حد باقی‌مانده کلید: {v}",
- "ai.cost.account_left": "حساب: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "حساب: {v}"
 }

@@ -41,5 +41,6 @@
  "ai.step.made_by": "Adım {n}: {tool}",
  "ai.step.other": "Diğer değişiklikler",
  "ai.step.jump": "Adımlar",
- "ai.step.jump.tip": "Adımın başına git"
+ "ai.step.jump.tip": "Adımın başına git",
+ "ai.step.why.unknown_tool": "Asistan var olmayan bir aracı çağırdı"
 }

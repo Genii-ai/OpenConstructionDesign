@@ -1,6 +1,6 @@
 {
  "depth.chip": "Tiefe {level}",
- "depth.chip_tip": "Wie weit der nächste Lauf das Projekt ausarbeitet: D1 Konzept bis D5 Fertigung, je Fachbereich",
+ "depth.chip_tip": "Detailstufe des nächsten Laufs, von D1 Konzept bis D5 Fertigung. Die Namen danach sind die enthaltenen Disziplinen; ein Name mit eigener Stufe (Struct D4) geht tiefer als die übrigen. Höhere Tiefe bedeutet mehr Elemente, mehr Tokens, längeren Lauf und höhere Kosten. Klicken zum Ändern und für die Schätzung.",
  "depth.all_off": "alle Fachbereiche aus",
  "depth.disc.arch": "Arch",
  "depth.disc.struct": "Tragwerk",

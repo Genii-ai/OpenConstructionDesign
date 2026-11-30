@@ -42,5 +42,6 @@
  "ai.step.made_by": "Krok {n}: {tool}",
  "ai.step.other": "Další změny",
  "ai.step.jump": "Kroky",
- "ai.step.jump.tip": "Přejít na začátek kroku"
+ "ai.step.jump.tip": "Přejít na začátek kroku",
+ "ai.step.why.unknown_tool": "Asistent zavolal nástroj, který neexistuje"
 }

@@ -53,6 +53,16 @@ fn chip_text_names_depth_and_disciplines_in_both_languages() {
     }
 }
 
+/// The chip tip says what the chip is, what the names after the level mean and what a higher
+/// depth costs.
+#[test]
+fn chip_tip_explains_depth_disciplines_and_cost() {
+    let tip = Catalog::new(Lang::En).t("depth.chip_tip");
+    for word in ["disciplines", "cost", "tokens", "estimate"] {
+        assert!(tip.contains(word), "no `{word}` in: {tip}");
+    }
+}
+
 #[test]
 fn every_depth_text_exists_in_both_languages() {
     let mut keys = vec![

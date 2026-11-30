@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Експортувати всі ходи",
  "ai.settings.from_list": "Розмір контексту, найдовша відповідь і ціни беруться зі списку моделей сервера. Змініть їх у розділі «Додатково».",
  "ai.cost.plan_tokens": "Цей план: токенів {n}",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} хв {s} с",
  "ai.cost.plan_elements": "елементів: {n}",
  "ai.cost.plan_each": "{cost} за елемент",
@@ -18,6 +19,5 @@
  "ai.cost.range": "від {a} до {b}",
  "ai.cost.estimate": "зазвичай {what} (за {n} попередніми запитами)",
  "ai.cost.key_left": "залишок ліміту ключа: {v}",
- "ai.cost.account_left": "рахунок: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "рахунок: {v}"
 }

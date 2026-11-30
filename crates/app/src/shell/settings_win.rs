@@ -1446,6 +1446,23 @@ pub fn step_scale(cur: f32, up: bool) -> f32 {
 mod tests {
     use super::*;
 
+    /// A limit's reason says what happens when it is raised, not what the limit protects.
+    #[test]
+    fn limit_reasons_say_what_raising_does() {
+        let c = ddc_ui::Catalog::new(ddc_ui::Lang::En);
+        let mut n = 0;
+        for l in ddc_ai::limits::settings() {
+            let (_, desc) = limit_keys(l);
+            let t = c.t(&desc);
+            if t == desc {
+                continue;
+            }
+            n += 1;
+            assert!(t.starts_with("Raise it"), "{desc}: {t}");
+        }
+        assert!(n >= 10, "only {n} reasons checked");
+    }
+
     #[test]
     fn scale_steps_clamp() {
         assert_eq!(step_scale(1.0, true), 1.1);

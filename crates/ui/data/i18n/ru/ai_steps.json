@@ -43,5 +43,6 @@
  "ai.step.made_by": "Шаг {n}: {tool}",
  "ai.step.other": "Прочие изменения",
  "ai.step.jump": "Шаги",
- "ai.step.jump.tip": "К началу шага"
+ "ai.step.jump.tip": "К началу шага",
+ "ai.step.why.unknown_tool": "Ассистент вызвал несуществующий инструмент"
 }

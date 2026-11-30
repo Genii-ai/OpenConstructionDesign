@@ -41,5 +41,6 @@
  "ai.step.made_by": "Krok {n}: {tool}",
  "ai.step.other": "Inne zmiany",
  "ai.step.jump": "Kroki",
- "ai.step.jump.tip": "Przejdź do początku kroku"
+ "ai.step.jump.tip": "Przejdź do początku kroku",
+ "ai.step.why.unknown_tool": "Asystent wywołał narzędzie, które nie istnieje"
 }

@@ -41,5 +41,6 @@
  "ai.step.made_by": "Schritt {n}: {tool}",
  "ai.step.other": "Weitere Änderungen",
  "ai.step.jump": "Schritte",
- "ai.step.jump.tip": "Zum Anfang des Schritts"
+ "ai.step.jump.tip": "Zum Anfang des Schritts",
+ "ai.step.why.unknown_tool": "Der Assistent hat ein Tool aufgerufen, das nicht existiert"
 }

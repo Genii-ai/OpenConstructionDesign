@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Xuất tất cả lượt",
  "ai.settings.from_list": "Kích thước ngữ cảnh, câu trả lời dài nhất và giá lấy từ danh sách mô hình của máy chủ. Thay đổi trong Nâng cao.",
  "ai.cost.plan_tokens": "Kế hoạch này: {n} token",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} phút {s} giây",
  "ai.cost.plan_elements": "{n} phần tử",
  "ai.cost.plan_each": "{cost} mỗi phần tử",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} đến {b}",
  "ai.cost.estimate": "thường là {what} (từ {n} yêu cầu trước)",
  "ai.cost.key_left": "hạn mức khóa còn lại: {v}",
- "ai.cost.account_left": "tài khoản: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "tài khoản: {v}"
 }

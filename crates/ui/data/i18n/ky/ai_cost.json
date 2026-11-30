@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Бардык кезектерди экспорттоо",
  "ai.settings.from_list": "Контекст өлчөмү, эң узун жооп жана баалар сервердин моделдер тизмесинен алынат. Аларды Кошумча бөлүмүндө өзгөртүңүз.",
  "ai.cost.plan_tokens": "Бул план: {n} токен",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} мин {s} с",
  "ai.cost.plan_elements": "{n} элемент",
  "ai.cost.plan_each": "ар бир элементке {cost}",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} баштап {b} чейин",
  "ai.cost.estimate": "адатта {what} (мурунку {n} сурамдан)",
  "ai.cost.key_left": "ачкычтын калган лимити: {v}",
- "ai.cost.account_left": "аккаунт: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "аккаунт: {v}"
 }

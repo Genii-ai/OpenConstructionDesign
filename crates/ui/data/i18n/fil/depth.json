@@ -1,6 +1,6 @@
 {
  "depth.chip": "Lalim {level}",
- "depth.chip_tip": "Hanggang saan iniaayos ng susunod na run ang proyekto: D1 konsepto hanggang D5 fabrication, ayon sa disiplina",
+ "depth.chip_tip": "Antas ng detalye ng susunod na takbo, mula D1 concept hanggang D5 fabrication. Ang mga pangalan pagkatapos nito ay ang mga kasamang disiplina; ang pangalang may sariling antas (Struct D4) ay mas malalim kaysa sa iba. Ang mas mataas na depth ay mas maraming elemento, mas maraming token, mas mahabang takbo at mas mataas na gastos. I-click para baguhin at makita ang estimate.",
  "depth.all_off": "naka-off ang lahat ng disiplina",
  "depth.disc.arch": "Arkitektura",
  "depth.disc.struct": "Istruktura",

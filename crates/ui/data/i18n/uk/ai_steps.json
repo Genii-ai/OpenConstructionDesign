@@ -43,5 +43,6 @@
  "ai.step.made_by": "Крок {n}: {tool}",
  "ai.step.other": "Інші зміни",
  "ai.step.jump": "Кроки",
- "ai.step.jump.tip": "До початку кроку"
+ "ai.step.jump.tip": "До початку кроку",
+ "ai.step.why.unknown_tool": "Асистент викликав неіснуючий інструмент"
 }

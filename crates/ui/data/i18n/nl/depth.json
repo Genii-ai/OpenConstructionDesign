@@ -1,6 +1,6 @@
 {
  "depth.chip": "Diepte {level}",
- "depth.chip_tip": "Hoe ver de volgende run het project uitwerkt: D1 concept tot D5 fabricage, per discipline",
+ "depth.chip_tip": "Detailniveau van de volgende run, van D1 concept tot D5 fabricage. De namen erna zijn de opgenomen disciplines; een naam met een eigen niveau (Struct D4) gaat dieper dan de rest. Meer diepte betekent meer elementen, meer tokens, een langere run en hogere kosten. Klik om te wijzigen en de schatting te zien.",
  "depth.all_off": "alle disciplines uit",
  "depth.disc.arch": "Architectuur",
  "depth.disc.struct": "Constr",

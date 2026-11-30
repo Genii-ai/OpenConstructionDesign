@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Εξαγωγή όλων των γύρων",
  "ai.settings.from_list": "Το μέγεθος περιβάλλοντος, η μεγαλύτερη απάντηση και οι τιμές προέρχονται από τη λίστα μοντέλων του διακομιστή. Αλλάξτε τα στις Σύνθετες ρυθμίσεις.",
  "ai.cost.plan_tokens": "Αυτό το πλάνο: {n} tokens",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} λ {s} δ",
  "ai.cost.plan_elements": "{n} στοιχεία",
  "ai.cost.plan_each": "{cost} ανά στοιχείο",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} έως {b}",
  "ai.cost.estimate": "συνήθως {what} (από {n} προηγούμενα αιτήματα)",
  "ai.cost.key_left": "υπολειπόμενο όριο κλειδιού: {v}",
- "ai.cost.account_left": "λογαριασμός: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "λογαριασμός: {v}"
 }

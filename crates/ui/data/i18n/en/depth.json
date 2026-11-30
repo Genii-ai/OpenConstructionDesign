@@ -1,6 +1,6 @@
 {
  "depth.chip": "Depth {level}",
- "depth.chip_tip": "How far the next run works the project out: D1 concept to D5 fabrication, by discipline",
+ "depth.chip_tip": "Detail level of the next run, from D1 concept to D5 fabrication. The names after it are the disciplines included; a name with its own level (Struct D4) goes deeper than the rest. A higher depth means more elements, more tokens, a longer run and a higher cost. Click to change it and see the estimate.",
  "depth.all_off": "all disciplines off",
  "depth.disc.arch": "Arch",
  "depth.disc.struct": "Struct",

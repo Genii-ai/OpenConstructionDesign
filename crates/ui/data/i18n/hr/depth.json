@@ -1,6 +1,6 @@
 {
  "depth.chip": "Dubina {level}",
- "depth.chip_tip": "Koliko daleko sljedeće pokretanje razrađuje projekt: od D1 koncepta do D5 izrade, po disciplini",
+ "depth.chip_tip": "Razina detalja sljedećeg izvođenja, od D1 koncepta do D5 izrade. Imena iza toga su uključene discipline; ime s vlastitom razinom (Struct D4) ide dublje od ostalih. Veća dubina znači više elemenata, više tokena, dulje izvođenje i veći trošak. Kliknite za promjenu i procjenu.",
  "depth.all_off": "sve discipline isključene",
  "depth.disc.arch": "Arh",
  "depth.disc.struct": "Kon",

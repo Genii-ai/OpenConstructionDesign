@@ -11,6 +11,7 @@
  "ai.cost.export_project": "모든 턴 내보내기",
  "ai.settings.from_list": "컨텍스트 크기, 가장 긴 응답, 가격은 서버의 모델 목록에서 가져옵니다. 고급에서 변경할 수 있습니다.",
  "ai.cost.plan_tokens": "이 계획: 토큰 {n}개",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m}분 {s}초",
  "ai.cost.plan_elements": "요소 {n}개",
  "ai.cost.plan_each": "요소당 {cost}",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a}에서 {b}",
  "ai.cost.estimate": "보통 {what} (이전 요청 {n}건 기준)",
  "ai.cost.key_left": "키 남은 한도: {v}",
- "ai.cost.account_left": "계정: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "계정: {v}"
 }

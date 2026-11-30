@@ -1,6 +1,6 @@
 {
  "depth.chip": "Hloubka {level}",
- "depth.chip_tip": "Jak daleko další běh propracuje projekt: D1 koncept až D5 výroba, podle oboru",
+ "depth.chip_tip": "Úroveň detailu příštího běhu, od D1 koncept po D5 výroba. Jména za ní jsou zahrnuté profese; jméno s vlastní úrovní (Struct D4) jde hlouběji než ostatní. Vyšší hloubka znamená více prvků, více tokenů, delší běh a vyšší cenu. Kliknutím ji změníte a uvidíte odhad.",
  "depth.all_off": "všechny obory vypnuty",
  "depth.disc.arch": "Arch.",
  "depth.disc.struct": "Kon",

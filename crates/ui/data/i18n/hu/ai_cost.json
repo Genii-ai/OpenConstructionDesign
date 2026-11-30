@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Minden kör exportálása",
  "ai.settings.from_list": "A kontextus mérete, a leghosszabb válasz és az árak a szerver modelllistájából származnak. Módosítsa őket a Speciális résznél.",
  "ai.cost.plan_tokens": "Ez a terv: {n} token",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} perc {s} mp",
  "ai.cost.plan_elements": "{n} elem",
  "ai.cost.plan_each": "{cost} elemenként",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} és {b} között",
  "ai.cost.estimate": "általában {what} ({n} korábbi kérés alapján)",
  "ai.cost.key_left": "a kulcs hátralévő limitje: {v}",
- "ai.cost.account_left": "fiók: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "fiók: {v}"
 }

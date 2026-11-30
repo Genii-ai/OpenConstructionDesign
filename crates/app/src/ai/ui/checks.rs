@@ -146,6 +146,24 @@ pub fn tab(
     acts: &mut Vec<Action>,
     hot: &mut Option<Vec<ElKey>>,
 ) {
+    if !shares_with_findings(&st.checks) {
+        // nothing but a note below the sections: one scroll, so no section header is cut off
+        let run = egui::ScrollArea::vertical()
+            .id_salt("ai.checks.all")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                super::requirements::section(ui, &mut st.checks.reqs, cx, acts, hot);
+                ui.separator();
+                super::norms::section(ui, &mut st.checks.norms, cx, acts, hot);
+                ui.separator();
+                view(ui, &st.checks, cx.th, cx.cat, units::active_units(), acts, hot)
+            })
+            .inner;
+        if run {
+            st.checks.run(&cx.ed.model);
+        }
+        return;
+    }
     // the requirements report scrolls on its own, so the findings below stay reachable
     egui::ScrollArea::vertical()
         .id_salt("ai.checks.req")
@@ -168,6 +186,11 @@ pub fn tab(
     ) {
         st.checks.run(&cx.ed.model);
     }
+}
+
+/// Findings get their own list under the sections only when there are some to list.
+fn shares_with_findings(ch: &Checks) -> bool {
+    ch.ran && !ch.failed && !ch.findings.is_empty()
 }
 
 /// The tab without the editor: true when the user asked for a run.
@@ -548,6 +571,18 @@ mod tests {
                 assert!(!run && acts.is_empty(), "{lang:?}: nothing clicked");
             }
         }
+    }
+
+    #[test]
+    fn an_empty_state_never_shares_the_tab_with_a_cut_section() {
+        let mut with = Checks::default();
+        with.ran = true;
+        with.findings = vec![finding(Severity::Info, None)];
+        with.total = 1;
+        assert!(shares_with_findings(&with));
+        assert!(!shares_with_findings(&Checks::default()), "never run");
+        assert!(!shares_with_findings(&Checks { ran: true, ..Checks::default() }), "clean");
+        assert!(!shares_with_findings(&Checks { ran: true, failed: true, ..Checks::default() }));
     }
 
     #[test]

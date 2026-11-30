@@ -41,5 +41,6 @@
  "ai.step.made_by": "Langkah {n}: {tool}",
  "ai.step.other": "Perubahan lain",
  "ai.step.jump": "Langkah",
- "ai.step.jump.tip": "Ke awal langkah"
+ "ai.step.jump.tip": "Ke awal langkah",
+ "ai.step.why.unknown_tool": "Asisten memanggil alat yang tidak ada"
 }

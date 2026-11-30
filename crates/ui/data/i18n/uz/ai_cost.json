@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Barcha navbatlarni eksport qilish",
  "ai.settings.from_list": "Kontekst hajmi, eng uzun javob va narxlar serverning modellar ro'yxatidan olinadi. Ularni Qo'shimcha bo'limida o'zgartiring.",
  "ai.cost.plan_tokens": "Bu reja: {n} token",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} daq {s} s",
  "ai.cost.plan_elements": "{n} element",
  "ai.cost.plan_each": "har bir element uchun {cost}",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} dan {b} gacha",
  "ai.cost.estimate": "odatda {what} (oldingi {n} ta so‘rov asosida)",
  "ai.cost.key_left": "kalitning qolgan limiti: {v}",
- "ai.cost.account_left": "hisob: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "hisob: {v}"
 }

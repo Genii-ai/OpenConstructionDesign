@@ -1,6 +1,6 @@
 {
  "depth.chip": "Dybde {level}",
- "depth.chip_tip": "Hvor langt næste kørsel udarbejder projektet: D1 koncept til D5 fabrikation, pr. disciplin",
+ "depth.chip_tip": "Detaljeniveau for næste kørsel, fra D1 koncept til D5 fremstilling. Navnene efter er de medtagne discipliner; et navn med eget niveau (Struct D4) går dybere end de andre. Større dybde betyder flere elementer, flere tokens, længere kørsel og højere pris. Klik for at ændre det og se overslaget.",
  "depth.all_off": "alle discipliner fra",
  "depth.disc.arch": "Arkitektur",
  "depth.disc.struct": "Konstr",

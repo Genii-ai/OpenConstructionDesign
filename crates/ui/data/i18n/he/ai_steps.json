@@ -42,5 +42,6 @@
  "ai.step.made_by": "שלב {n}: {tool}",
  "ai.step.other": "שינויים אחרים",
  "ai.step.jump": "שלבים",
- "ai.step.jump.tip": "מעבר לתחילת השלב"
+ "ai.step.jump.tip": "מעבר לתחילת השלב",
+ "ai.step.why.unknown_tool": "העוזר קרא לכלי שאינו קיים"
 }

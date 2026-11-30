@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Exporter tous les tours",
  "ai.settings.from_list": "La taille du contexte, la réponse la plus longue et les prix viennent de la liste des modèles du serveur. Modifiez-les dans Avancé.",
  "ai.cost.plan_tokens": "Ce plan : {n} jetons",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} min {s} s",
  "ai.cost.plan_elements": "{n} éléments",
  "ai.cost.plan_each": "{cost} par élément",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} à {b}",
  "ai.cost.estimate": "généralement {what} (d'après {n} requêtes précédentes)",
  "ai.cost.key_left": "limite restante de la clé : {v}",
- "ai.cost.account_left": "compte : {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "compte : {v}"
 }

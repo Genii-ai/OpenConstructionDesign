@@ -1,6 +1,6 @@
 {
  "depth.chip": "Kedalaman {level}",
- "depth.chip_tip": "Seberapa jauh proses berikutnya mengerjakan proyek: D1 konsep sampai D5 fabrikasi, per disiplin",
+ "depth.chip_tip": "Tingkat detail proses berikutnya, dari konsep D1 hingga fabrikasi D5. Nama setelahnya adalah disiplin yang disertakan; nama dengan tingkatnya sendiri (Struct D4) lebih dalam dari yang lain. Kedalaman lebih tinggi berarti lebih banyak elemen, token, proses lebih lama, dan biaya lebih tinggi. Klik untuk mengubah dan melihat perkiraan.",
  "depth.all_off": "semua disiplin nonaktif",
  "depth.disc.arch": "Arsitektur",
  "depth.disc.struct": "Struktur",

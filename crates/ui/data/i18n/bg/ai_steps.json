@@ -41,5 +41,6 @@
  "ai.step.made_by": "Стъпка {n}: {tool}",
  "ai.step.other": "Други промени",
  "ai.step.jump": "Стъпки",
- "ai.step.jump.tip": "Към началото на стъпката"
+ "ai.step.jump.tip": "Към началото на стъпката",
+ "ai.step.why.unknown_tool": "Асистентът извика инструмент, който не съществува"
 }

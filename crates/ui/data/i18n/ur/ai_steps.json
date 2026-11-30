@@ -41,5 +41,6 @@
  "ai.step.made_by": "مرحلہ {n}: {tool}",
  "ai.step.other": "دیگر تبدیلیاں",
  "ai.step.jump": "مراحل",
- "ai.step.jump.tip": "مرحلے کے آغاز پر جائیں"
+ "ai.step.jump.tip": "مرحلے کے آغاز پر جائیں",
+ "ai.step.why.unknown_tool": "اسسٹنٹ نے ایسے ٹول کو کال کیا جو موجود نہیں"
 }

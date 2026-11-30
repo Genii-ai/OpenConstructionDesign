@@ -11,6 +11,7 @@
  "ai.cost.export_project": "すべてのターンをエクスポート",
  "ai.settings.from_list": "コンテキストサイズ、最長の返信、料金はサーバーのモデル一覧から取得されます。変更は詳細設定で行えます。",
  "ai.cost.plan_tokens": "この計画: {n} トークン",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} 分 {s} 秒",
  "ai.cost.plan_elements": "{n} 個の要素",
  "ai.cost.plan_each": "要素あたり {cost}",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a}から{b}",
  "ai.cost.estimate": "通常 {what}(過去 {n} 件のリクエストより)",
  "ai.cost.key_left": "キーの残り上限: {v}",
- "ai.cost.account_left": "アカウント: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "アカウント: {v}"
 }

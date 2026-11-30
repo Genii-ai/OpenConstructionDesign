@@ -1,6 +1,6 @@
 {
  "depth.chip": "Mélység {level}",
- "depth.chip_tip": "Milyen mélyen dolgozza ki a projektet a következő futtatás: D1 koncepció D5 gyártásig, szakáganként",
+ "depth.chip_tip": "A következő futtatás részletességi szintje, a D1 koncepciótól a D5 gyártásig. A utána következő nevek a bevont szakágak; az önálló szintű név (Struct D4) mélyebbre megy a többinél. A nagyobb mélység több elemet, több tokent, hosszabb futást és magasabb költséget jelent. Kattintson a módosításhoz és a becslés megtekintéséhez.",
  "depth.all_off": "minden szakág kikapcsolva",
  "depth.disc.arch": "Épít.",
  "depth.disc.struct": "Szerk.",

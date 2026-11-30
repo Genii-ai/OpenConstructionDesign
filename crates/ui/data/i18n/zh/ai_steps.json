@@ -41,5 +41,6 @@
  "ai.step.made_by": "步骤 {n}：{tool}",
  "ai.step.other": "其他更改",
  "ai.step.jump": "步骤",
- "ai.step.jump.tip": "转到步骤开头"
+ "ai.step.jump.tip": "转到步骤开头",
+ "ai.step.why.unknown_tool": "助手调用了不存在的工具"
 }

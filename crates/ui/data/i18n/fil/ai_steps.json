@@ -41,5 +41,6 @@
  "ai.step.made_by": "Hakbang {n}: {tool}",
  "ai.step.other": "Iba pang pagbabago",
  "ai.step.jump": "Mga hakbang",
- "ai.step.jump.tip": "Pumunta sa simula ng hakbang"
+ "ai.step.jump.tip": "Pumunta sa simula ng hakbang",
+ "ai.step.why.unknown_tool": "Tumawag ang assistant ng tool na hindi umiiral"
 }

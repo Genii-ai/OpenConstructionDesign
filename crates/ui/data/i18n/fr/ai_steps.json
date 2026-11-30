@@ -41,5 +41,6 @@
  "ai.step.made_by": "Étape {n} : {tool}",
  "ai.step.other": "Autres modifications",
  "ai.step.jump": "Étapes",
- "ai.step.jump.tip": "Aller au début de l'étape"
+ "ai.step.jump.tip": "Aller au début de l'étape",
+ "ai.step.why.unknown_tool": "L'assistant a appelé un outil qui n'existe pas"
 }

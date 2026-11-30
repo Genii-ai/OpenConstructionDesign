@@ -1,6 +1,6 @@
 {
  "depth.chip": "Detaliu {level}",
- "depth.chip_tip": "Cât de departe elaborează următoarea rulare proiectul: D1 concept până la D5 fabricație, pe discipline",
+ "depth.chip_tip": "Nivelul de detaliu al următoarei rulări, de la D1 concept la D5 fabricație. Numele de după sunt disciplinele incluse; un nume cu nivel propriu (Struct D4) merge mai adânc decât restul. O adâncime mai mare înseamnă mai multe elemente, mai multe tokenuri, rulare mai lungă și cost mai mare. Faceți clic pentru a schimba și a vedea estimarea.",
  "depth.all_off": "toate disciplinele dezactivate",
  "depth.disc.arch": "Arh",
  "depth.disc.struct": "Struct.",

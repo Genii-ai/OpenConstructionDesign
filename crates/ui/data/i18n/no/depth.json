@@ -1,6 +1,6 @@
 {
  "depth.chip": "Dybde {level}",
- "depth.chip_tip": "Hvor langt neste kjøring arbeider prosjektet ut: D1 konsept til D5 fabrikasjon, per fag",
+ "depth.chip_tip": "Detaljnivå for neste kjøring, fra D1 konsept til D5 produksjon. Navnene etter er fagområdene som er med. Et navn med eget nivå (Struct D4) går dypere enn resten. Høyere dybde betyr flere elementer, flere tokens, lengre kjøring og høyere kostnad. Klikk for å endre og se estimatet.",
  "depth.all_off": "alle fag av",
  "depth.disc.arch": "Arkit.",
  "depth.disc.struct": "Konstr.",

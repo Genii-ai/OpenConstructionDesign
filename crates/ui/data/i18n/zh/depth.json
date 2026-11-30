@@ -1,6 +1,6 @@
 {
  "depth.chip": "深度 {level}",
- "depth.chip_tip": "下一次运行将把项目深化到何种程度：D1 概念至 D5 加工，按专业划分",
+ "depth.chip_tip": "下一次运行的详细程度，从 D1 概念到 D5 制造。后面的名称是包含的专业；带有自身等级的名称（Struct D4）比其余更深入。深度越高，元素和 token 越多，运行越久，费用越高。点击可更改并查看估算。",
  "depth.all_off": "所有专业均已关闭",
  "depth.disc.arch": "建筑",
  "depth.disc.struct": "结构",

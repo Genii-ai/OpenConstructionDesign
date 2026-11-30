@@ -1,6 +1,6 @@
 {
  "depth.chip": "Derinlik {level}",
- "depth.chip_tip": "Bir sonraki çalıştırmanın projeyi disiplin bazında ne kadar derine götüreceği: D1 konseptten D5 imalata",
+ "depth.chip_tip": "Sonraki çalıştırmanın ayrıntı düzeyi, D1 konseptten D5 imalata kadar. Sonraki adlar dahil edilen disiplinlerdir; kendi düzeyi olan bir ad (Struct D4) diğerlerinden daha derine iner. Daha yüksek derinlik daha çok öğe ve token, daha uzun çalışma ve daha yüksek maliyet demektir. Değiştirmek ve tahmini görmek için tıklayın.",
  "depth.all_off": "tüm disiplinler kapalı",
  "depth.disc.arch": "Mimari",
  "depth.disc.struct": "Taşıyıcı",

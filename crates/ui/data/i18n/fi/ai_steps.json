@@ -41,5 +41,6 @@
  "ai.step.made_by": "Vaihe {n}: {tool}",
  "ai.step.other": "Muut muutokset",
  "ai.step.jump": "Vaiheet",
- "ai.step.jump.tip": "Siirry vaiheen alkuun"
+ "ai.step.jump.tip": "Siirry vaiheen alkuun",
+ "ai.step.why.unknown_tool": "Avustaja kutsui työkalua, jota ei ole olemassa"
 }

@@ -1,6 +1,6 @@
 {
  "depth.chip": "Sügavus {level}",
- "depth.chip_tip": "Kui kaugele järgmine käivitus projekti viib: D1 kontseptsioonist D5 valmistamiseni, erialade kaupa",
+ "depth.chip_tip": "Järgmise käivituse detailsustase, D1 kontseptsioonist D5 tootmiseni. Selle järel olevad nimed on kaasatud erialad; oma tasemega nimi (Struct D4) läheb sügavamale kui teised. Suurem sügavus tähendab rohkem elemente, rohkem tokeneid, pikemat käivitust ja suuremat hinda. Klõpsa, et muuta ja näha hinnangut.",
  "depth.all_off": "kõik erialad väljas",
  "depth.disc.arch": "Arh",
  "depth.disc.struct": "Kand",

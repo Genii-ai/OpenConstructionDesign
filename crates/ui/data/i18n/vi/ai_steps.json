@@ -41,5 +41,6 @@
  "ai.step.made_by": "Bước {n}: {tool}",
  "ai.step.other": "Thay đổi khác",
  "ai.step.jump": "Các bước",
- "ai.step.jump.tip": "Đi tới đầu bước"
+ "ai.step.jump.tip": "Đi tới đầu bước",
+ "ai.step.why.unknown_tool": "Trợ lý đã gọi một công cụ không tồn tại"
 }

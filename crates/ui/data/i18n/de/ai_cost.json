@@ -11,6 +11,7 @@
  "ai.cost.export_project": "Alle Runden exportieren",
  "ai.settings.from_list": "Kontextgröße, längste Antwort und Preise stammen aus der Modellliste des Servers. Ändern Sie sie unter Erweitert.",
  "ai.cost.plan_tokens": "Dieser Plan: {n} Token",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} Min. {s} s",
  "ai.cost.plan_elements": "{n} Elemente",
  "ai.cost.plan_each": "{cost} pro Element",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} bis {b}",
  "ai.cost.estimate": "meist {what} (aus {n} früheren Anfragen)",
  "ai.cost.key_left": "Restlimit des Schlüssels: {v}",
- "ai.cost.account_left": "Konto: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "Konto: {v}"
 }

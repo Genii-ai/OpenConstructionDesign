@@ -41,5 +41,6 @@
  "ai.step.made_by": "Stap {n}: {tool}",
  "ai.step.other": "Overige wijzigingen",
  "ai.step.jump": "Stappen",
- "ai.step.jump.tip": "Naar het begin van de stap"
+ "ai.step.jump.tip": "Naar het begin van de stap",
+ "ai.step.why.unknown_tool": "De assistent riep een tool aan die niet bestaat"
 }

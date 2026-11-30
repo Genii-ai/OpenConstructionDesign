@@ -1,6 +1,6 @@
 {
  "depth.chip": "Chuqurlik {level}",
- "depth.chip_tip": "Keyingi ishga tushirish loyihani qanchalik chuqur ishlashini ko'rsatadi: D1 kontseptsiyadan D5 tayyorlashgacha, sohalar bo'yicha",
+ "depth.chip_tip": "Keyingi ishga tushirishning tafsilot darajasi, D1 konseptdan D5 ishlab chiqarishgacha. Undan keyingi nomlar kiritilgan yo'nalishlar; o'z darajasi bor nom (Struct D4) qolganidan chuqurroq ishlanadi. Chuqurlik oshsa elementlar va tokenlar ko'payadi, ishga tushirish uzayadi va narx oshadi. O'zgartirish va smetani ko'rish uchun bosing.",
  "depth.all_off": "barcha sohalar o'chirilgan",
  "depth.disc.arch": "Arx.",
  "depth.disc.struct": "Konstr.",

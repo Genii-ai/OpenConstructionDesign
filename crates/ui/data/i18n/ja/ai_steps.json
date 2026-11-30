@@ -41,5 +41,6 @@
  "ai.step.made_by": "ステップ {n}: {tool}",
  "ai.step.other": "その他の変更",
  "ai.step.jump": "ステップ",
- "ai.step.jump.tip": "ステップの先頭へ移動"
+ "ai.step.jump.tip": "ステップの先頭へ移動",
+ "ai.step.why.unknown_tool": "アシスタントが存在しないツールを呼び出しました"
 }

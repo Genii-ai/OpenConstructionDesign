@@ -341,6 +341,18 @@ pub fn why(text: &str) -> Why {
 /// Longest piece of an unclassified failure text shown beside the generic reason.
 const DETAIL_CHARS: usize = 160;
 
+/// The catalog name the host gives a call whose tool name it does not know.
+const UNKNOWN_TOOL: &str = "unknown_tool";
+
+/// The reason line of a failed step. A call to a tool that does not exist carries no text of its
+/// own (it would echo the model's words), so the name of the step says why it failed.
+pub fn step_reason(cat: &Catalog, s: &Step) -> String {
+    if s.err.is_none() && s.name == UNKNOWN_TOOL {
+        return cat.t("ai.step.why.unknown_tool");
+    }
+    reason_line(cat, s.err.as_deref())
+}
+
 /// The reason line of a failed step: the classified reason, or, when none fits, the tool's own
 /// text, so a failure is never reduced to "did not finish".
 pub fn reason_line(cat: &Catalog, err: Option<&str>) -> String {
@@ -609,7 +621,7 @@ fn row(
     if state != State::Failed {
         return;
     }
-    let reason = reason_line(cat, s.err.as_deref());
+    let reason = step_reason(cat, s);
     // the reason and its details start under the step's name, past both icons
     let pad = 2.0 * (th.d().icon + ICON_GAP);
     ui.horizontal(|ui| {
@@ -953,6 +965,21 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_unknown_tool_says_it_does_not_exist() {
+        let c = cat(Lang::En);
+        let s = failed("unknown_tool", 0, "unknown tool: x");
+        let mut bare = s.clone();
+        bare.err = None;
+        assert_eq!(bare.state(), State::Failed, "never a green tick");
+        assert_eq!(step_reason(&c, &bare), c.t("ai.step.why.unknown_tool"));
+        assert_ne!(step_reason(&c, &bare), why_text(&c, Why::Other));
+        let other = failed("clash", 5, "x");
+        let mut other = other;
+        other.err = None;
+        assert_eq!(step_reason(&c, &other), why_text(&c, Why::Other));
+    }
+
+    #[test]
     fn unknown_tool_names_are_generic() {
         let en = cat(Lang::En);
         let generic = en.t("ai.step.unknown");
@@ -989,6 +1016,7 @@ mod tests {
     fn every_key_exists_in_en_and_ru() {
         let mut keys = vec![
             "ai.step.unknown",
+            "ai.step.why.unknown_tool",
             "ai.step.title_read",
             "ai.step.title_draft",
             "ai.step.failed",

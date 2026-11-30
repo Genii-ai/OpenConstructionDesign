@@ -41,5 +41,6 @@
  "ai.step.made_by": "चरण {n}: {tool}",
  "ai.step.other": "अन्य बदलाव",
  "ai.step.jump": "चरण",
- "ai.step.jump.tip": "चरण की शुरुआत पर जाएँ"
+ "ai.step.jump.tip": "चरण की शुरुआत पर जाएँ",
+ "ai.step.why.unknown_tool": "सहायक ने ऐसा टूल कॉल किया जो मौजूद नहीं है"
 }

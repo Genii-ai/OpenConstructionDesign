@@ -11,6 +11,7 @@
  "ai.cost.export_project": "تصدير كل الأدوار",
  "ai.settings.from_list": "يأتي حجم السياق وأطول رد والأسعار من قائمة نماذج الخادم. غيّرها ضمن الإعدادات المتقدمة.",
  "ai.cost.plan_tokens": "هذه الخطة: {n} رمز",
+ "ai.cost.plan_cost": "≈ {cost}",
  "ai.cost.plan_time": "{m} د {s} ث",
  "ai.cost.plan_elements": "{n} عنصر",
  "ai.cost.plan_each": "{cost} لكل عنصر",
@@ -18,6 +19,5 @@
  "ai.cost.range": "{a} إلى {b}",
  "ai.cost.estimate": "عادةً {what} (من {n} طلبات سابقة)",
  "ai.cost.key_left": "الحد المتبقي للمفتاح: {v}",
- "ai.cost.account_left": "الحساب: {v}",
- "ai.cost.plan_cost": "≈ {cost}"
+ "ai.cost.account_left": "الحساب: {v}"
 }
