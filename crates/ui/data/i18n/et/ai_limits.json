@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elemente plaani eelvaates",
  "ai_limits.preview_elements_desc": "Suurenda, et näha eelvaates rohkem plaanist. Eelvaadet joonistatakse igal kaadril uuesti, seega suur arv võib redaktorit aeglustada; ülejäänu jääb kaardil loetellu.",
  "ai_limits.critic_cycles": "Ülevaatustsükleid vastuse kohta",
- "ai_limits.critic_cycles_desc": "Suurenda, et assistent vaataks oma vastuse üle ja parandaks seda rohkem kordi. Iga tsükkel on üks mudelisamm juurde, seega läheb kallimaks ja võtab kauem aega.",
+ "ai_limits.critic_cycles_desc": "Suurenda, et tehisintellekt vaataks oma vastuse üle ja parandaks seda rohkem kordi. Iga tsükkel on üks mudelisamm juurde, seega läheb kallimaks ja võtab kauem aega.",
  "ai_limits.variants": "Variante päringu kohta",
  "ai_limits.variants_desc": "Suurenda, et saada võrdlemiseks rohkem alternatiive. Iga variant on täielik generaatori käivitus, seega kulu ja aeg kasvavad.",
  "ai_limits.http_read_timeout": "Pilvemudeli ooteaeg",

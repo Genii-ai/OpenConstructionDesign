@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elemen dalam pratinjau denah",
  "ai_limits.preview_elements_desc": "Naikkan untuk melihat lebih banyak denah di pratinjau. Pratinjau digambar ulang setiap frame, jadi angka besar dapat memperlambat editor; sisanya tetap tercantum di kartu.",
  "ai_limits.critic_cycles": "Siklus peninjauan per jawaban",
- "ai_limits.critic_cycles_desc": "Naikkan agar asisten memeriksa dan memperbaiki jawabannya lebih sering. Setiap siklus adalah satu langkah model lagi, jadi lebih mahal dan lebih lama.",
+ "ai_limits.critic_cycles_desc": "Naikkan agar AI memeriksa dan memperbaiki jawabannya lebih sering. Setiap siklus adalah satu langkah model lagi, jadi lebih mahal dan lebih lama.",
  "ai_limits.variants": "Varian per permintaan",
  "ai_limits.variants_desc": "Naikkan untuk mendapat lebih banyak alternatif untuk dibandingkan. Setiap varian adalah satu proses generator penuh, jadi biaya dan waktu naik.",
  "ai_limits.http_read_timeout": "Waktu tunggu model cloud",

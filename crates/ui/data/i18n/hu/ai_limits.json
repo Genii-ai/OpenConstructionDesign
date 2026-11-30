@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elemek a terv előnézetében",
  "ai_limits.preview_elements_desc": "Növelje, hogy az előnézetben többet lásson a tervből. Az előnézet minden képkockán újrarajzolódik, ezért nagy szám lassíthatja a szerkesztőt; a többi a kártyán listázva marad.",
  "ai_limits.critic_cycles": "Ellenőrzési ciklusok válaszonként",
- "ai_limits.critic_cycles_desc": "Növelje, hogy az asszisztens többször átnézze és javítsa a válaszát. Minden ciklus egy újabb modelllépés, ezért drágább és tovább tart.",
+ "ai_limits.critic_cycles_desc": "Növelje, hogy a mesterséges intelligencia többször átnézze és javítsa a válaszát. Minden ciklus egy újabb modelllépés, ezért drágább és tovább tart.",
  "ai_limits.variants": "Változatok kérésenként",
  "ai_limits.variants_desc": "Növelje, hogy több alternatívát kapjon az összehasonlításhoz. Minden variáns egy teljes generátorfuttatás, ezért nő a költség és az idő.",
  "ai_limits.http_read_timeout": "Felhőmodell várakozási ideje",

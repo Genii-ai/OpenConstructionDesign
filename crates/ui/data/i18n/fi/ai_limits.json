@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementtejä suunnitelman esikatselussa",
  "ai_limits.preview_elements_desc": "Nosta tätä nähdäksesi enemmän suunnitelmasta esikatselussa. Esikatselu piirretään uudelleen joka ruudulla, joten suuri luku voi hidastaa editoria; loput pysyvät listattuna kortissa.",
  "ai_limits.critic_cycles": "Tarkistuskierroksia vastausta kohti",
- "ai_limits.critic_cycles_desc": "Nosta tätä, jotta avustaja tarkistaa ja korjaa vastauksensa useammin. Jokainen kierros on yksi mallivaihe lisää, joten se maksaa enemmän ja kestää kauemmin.",
+ "ai_limits.critic_cycles_desc": "Nosta tätä, jotta tekoäly tarkistaa ja korjaa vastauksensa useammin. Jokainen kierros on yksi mallivaihe lisää, joten se maksaa enemmän ja kestää kauemmin.",
  "ai_limits.variants": "Vaihtoehtoja pyyntöä kohti",
  "ai_limits.variants_desc": "Nosta tätä saadaksesi enemmän vaihtoehtoja vertailtavaksi. Jokainen vaihtoehto on täysi generaattoriajo, joten kustannus ja aika kasvavat.",
  "ai_limits.http_read_timeout": "Pilvimallin odotusaika",

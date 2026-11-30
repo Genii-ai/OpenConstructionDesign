@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementer i planforhåndsvisningen",
  "ai_limits.preview_elements_desc": "Hæv den for at se mere af planen i forhåndsvisningen. Forhåndsvisningen tegnes om hver frame, så et stort tal kan gøre editoren langsom; resten står stadig på kortet.",
  "ai_limits.critic_cycles": "Gennemgangscyklusser pr. svar",
- "ai_limits.critic_cycles_desc": "Hæv den, så assistenten gennemgår og retter sit svar flere gange. Hver cyklus er endnu et modeltrin, så det koster mere og tager længere tid.",
+ "ai_limits.critic_cycles_desc": "Hæv den, så AI'en gennemgår og retter sit svar flere gange. Hver cyklus er endnu et modeltrin, så det koster mere og tager længere tid.",
  "ai_limits.variants": "Varianter pr. forespørgsel",
  "ai_limits.variants_desc": "Hæv den for at få flere alternativer at sammenligne. Hver variant er en fuld generatorkørsel, så pris og tid stiger med.",
  "ai_limits.http_read_timeout": "Ventetid på skymodel",

@@ -42,5 +42,5 @@
  "ai.step.other": "Övriga ändringar",
  "ai.step.jump": "Steg",
  "ai.step.jump.tip": "Gå till stegets början",
- "ai.step.why.unknown_tool": "Assistenten anropade ett verktyg som inte finns"
+ "ai.step.why.unknown_tool": "AI:n anropade ett verktyg som inte finns"
 }

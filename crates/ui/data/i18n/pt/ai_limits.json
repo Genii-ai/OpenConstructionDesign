@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementos na pré-visualização da planta",
  "ai_limits.preview_elements_desc": "Aumente para ver mais do plano na pré-visualização. A pré-visualização é redesenhada a cada frame, por isso um número grande pode atrasar o editor. O resto continua listado no cartão.",
  "ai_limits.critic_cycles": "Ciclos de revisão por resposta",
- "ai_limits.critic_cycles_desc": "Aumente para o assistente rever e corrigir a resposta mais vezes. Cada ciclo é mais um passo do modelo, por isso custa mais e demora mais.",
+ "ai_limits.critic_cycles_desc": "Aumente para a IA rever e corrigir a resposta mais vezes. Cada ciclo é mais um passo do modelo, por isso custa mais e demora mais.",
  "ai_limits.variants": "Variantes por pedido",
  "ai_limits.variants_desc": "Aumente para obter mais alternativas para comparar. Cada variante é uma execução completa do gerador, por isso o custo e o tempo crescem.",
  "ai_limits.http_read_timeout": "Espera do modelo na nuvem",

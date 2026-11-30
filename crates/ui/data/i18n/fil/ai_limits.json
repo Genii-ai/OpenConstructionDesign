@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Mga elemento sa preview ng plano",
  "ai_limits.preview_elements_desc": "Taasan ito para makita ang mas marami sa plano sa preview. Ini-redraw ang preview sa bawat frame, kaya maaaring bumagal ang editor sa malaking halaga; ang natira ay nakalista pa rin sa card.",
  "ai_limits.critic_cycles": "Mga cycle ng review bawat sagot",
- "ai_limits.critic_cycles_desc": "Taasan ito para mas maraming beses suriin at ayusin ng assistant ang sagot nito. Dagdag na hakbang ng modelo ang bawat cycle, kaya mas mahal at mas matagal.",
+ "ai_limits.critic_cycles_desc": "Taasan ito para mas maraming beses suriin at ayusin ng AI ang sagot nito. Dagdag na hakbang ng modelo ang bawat cycle, kaya mas mahal at mas matagal.",
  "ai_limits.variants": "Mga variant bawat kahilingan",
  "ai_limits.variants_desc": "Taasan ito para makakuha ng mas maraming alternatibong ihahambing. Buong takbo ng generator ang bawat variant, kaya tumataas ang gastos at oras.",
  "ai_limits.http_read_timeout": "Paghihintay sa cloud model",

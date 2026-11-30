@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Plan önizlemesindeki öğeler",
  "ai_limits.preview_elements_desc": "Önizlemede planın daha fazlasını görmek için artırın. Önizleme her karede yeniden çizilir, bu yüzden büyük sayı editörü yavaşlatabilir. Kalanı kartta listelenmeye devam eder.",
  "ai_limits.critic_cycles": "Yanıt başına inceleme döngüsü",
- "ai_limits.critic_cycles_desc": "Asistanın yanıtı daha çok kez gözden geçirip düzeltmesi için artırın. Her döngü bir model adımı daha demektir, bu yüzden daha pahalı ve daha uzun sürer.",
+ "ai_limits.critic_cycles_desc": "Yapay zekânın yanıtı daha çok kez gözden geçirip düzeltmesi için artırın. Her döngü bir model adımı daha demektir, bu yüzden daha pahalı ve daha uzun sürer.",
  "ai_limits.variants": "İstek başına varyant",
  "ai_limits.variants_desc": "Karşılaştırmak için daha fazla alternatif almak üzere artırın. Her varyant tam bir üretici çalıştırmasıdır, bu yüzden maliyet ve süre artar.",
  "ai_limits.http_read_timeout": "Bulut modeli bekleme süresi",

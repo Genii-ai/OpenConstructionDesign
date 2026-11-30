@@ -43,5 +43,5 @@
  "ai.step.other": "Další změny",
  "ai.step.jump": "Kroky",
  "ai.step.jump.tip": "Přejít na začátek kroku",
- "ai.step.why.unknown_tool": "Asistent zavolal nástroj, který neexistuje"
+ "ai.step.why.unknown_tool": "Umělá inteligence zavolala nástroj, který neexistuje"
 }

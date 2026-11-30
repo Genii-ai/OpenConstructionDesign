@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementer i planforhåndsvisningen",
  "ai_limits.preview_elements_desc": "Øk for å se mer av planen i forhåndsvisningen. Forhåndsvisningen tegnes på nytt hver ramme, så et stort tall kan gjøre editoren tregere. Resten vises fortsatt i listen på kortet.",
  "ai_limits.critic_cycles": "Gjennomgangssykluser per svar",
- "ai_limits.critic_cycles_desc": "Øk for at assistenten skal gjennomgå og rette svaret oftere. Hver syklus er ett modelltrinn til, så det koster mer og tar lengre tid.",
+ "ai_limits.critic_cycles_desc": "Øk for at AI-en skal gjennomgå og rette svaret oftere. Hver syklus er ett modelltrinn til, så det koster mer og tar lengre tid.",
  "ai_limits.variants": "Varianter per forespørsel",
  "ai_limits.variants_desc": "Øk for å få flere alternativer å sammenligne. Hver variant er en full generatorkjøring, så kostnad og tid øker med den.",
  "ai_limits.http_read_timeout": "Ventetid for skymodell",

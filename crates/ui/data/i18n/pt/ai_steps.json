@@ -42,5 +42,5 @@
  "ai.step.other": "Outras alterações",
  "ai.step.jump": "Passos",
  "ai.step.jump.tip": "Ir para o início do passo",
- "ai.step.why.unknown_tool": "O assistente chamou uma ferramenta que não existe"
+ "ai.step.why.unknown_tool": "A IA chamou uma ferramenta que não existe"
 }

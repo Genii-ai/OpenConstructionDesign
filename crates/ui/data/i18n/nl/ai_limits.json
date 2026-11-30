@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementen in de planvoorbeeldweergave",
  "ai_limits.preview_elements_desc": "Verhoog dit om meer van het plan in de voorvertoning te zien. De voorvertoning wordt elk frame opnieuw getekend, dus een hoog aantal kan de editor vertragen; de rest blijft vermeld op de kaart.",
  "ai_limits.critic_cycles": "Beoordelingscycli per antwoord",
- "ai_limits.critic_cycles_desc": "Verhoog dit zodat de assistent zijn antwoord vaker nakijkt en verbetert. Elke cyclus is een extra modelstap, dus het kost meer en duurt langer.",
+ "ai_limits.critic_cycles_desc": "Verhoog dit zodat de AI zijn antwoord vaker nakijkt en verbetert. Elke cyclus is een extra modelstap, dus het kost meer en duurt langer.",
  "ai_limits.variants": "Varianten per verzoek",
  "ai_limits.variants_desc": "Verhoog dit voor meer alternatieven om te vergelijken. Elke variant is een volledige generatorrun, dus kosten en tijd nemen toe.",
  "ai_limits.http_read_timeout": "Wachttijd cloudmodel",

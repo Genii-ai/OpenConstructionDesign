@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Éléments dans l'aperçu du plan",
  "ai_limits.preview_elements_desc": "Augmentez pour voir plus du plan dans l'aperçu. L'aperçu est redessiné à chaque image : une valeur élevée peut ralentir l'éditeur ; le reste reste listé sur la fiche.",
  "ai_limits.critic_cycles": "Cycles de relecture par réponse",
- "ai_limits.critic_cycles_desc": "Augmentez pour que l'assistant relise et corrige sa réponse plus souvent. Chaque cycle est une étape de modèle en plus : coût et durée augmentent.",
+ "ai_limits.critic_cycles_desc": "Augmentez pour que l'IA relise et corrige sa réponse plus souvent. Chaque cycle est une étape de modèle en plus : coût et durée augmentent.",
  "ai_limits.variants": "Variantes par requête",
  "ai_limits.variants_desc": "Augmentez pour obtenir plus d'alternatives à comparer. Chaque variante est une exécution complète du générateur : coût et durée augmentent.",
  "ai_limits.http_read_timeout": "Attente du modèle cloud",

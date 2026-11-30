@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elemente în previzualizarea planului",
  "ai_limits.preview_elements_desc": "Măriți pentru a vedea mai mult din plan în previzualizare. Previzualizarea se redesenează la fiecare cadru, deci un număr mare poate încetini editorul. Restul rămâne listat pe card.",
  "ai_limits.critic_cycles": "Cicluri de revizuire pe răspuns",
- "ai_limits.critic_cycles_desc": "Măriți pentru ca asistentul să verifice și să corecteze răspunsul de mai multe ori. Fiecare ciclu e încă un pas al modelului, deci costă mai mult și durează mai mult.",
+ "ai_limits.critic_cycles_desc": "Măriți pentru ca IA să verifice și să corecteze răspunsul de mai multe ori. Fiecare ciclu e încă un pas al modelului, deci costă mai mult și durează mai mult.",
  "ai_limits.variants": "Variante pe cerere",
  "ai_limits.variants_desc": "Măriți pentru a primi mai multe alternative de comparat. Fiecare variantă e o rulare completă a generatorului, deci costul și timpul cresc.",
  "ai_limits.http_read_timeout": "Așteptare model cloud",

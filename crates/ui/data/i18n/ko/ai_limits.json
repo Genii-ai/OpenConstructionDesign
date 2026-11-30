@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "계획 미리보기의 요소",
  "ai_limits.preview_elements_desc": "높이면 미리보기에서 계획을 더 많이 볼 수 있습니다. 미리보기는 매 프레임 다시 그려지므로 값이 크면 편집기가 느려질 수 있으며, 나머지는 카드에 목록으로 남습니다.",
  "ai_limits.critic_cycles": "답변당 검토 주기",
- "ai_limits.critic_cycles_desc": "높이면 어시스턴트가 답변을 더 여러 번 검토하고 고칩니다. 사이클마다 모델 단계가 하나 늘어 비용이 늘고 시간이 더 걸립니다.",
+ "ai_limits.critic_cycles_desc": "높이면 AI가 답변을 더 여러 번 검토하고 고칩니다. 사이클마다 모델 단계가 하나 늘어 비용이 늘고 시간이 더 걸립니다.",
  "ai_limits.variants": "요청당 변형",
  "ai_limits.variants_desc": "높이면 비교할 대안이 더 많아집니다. 각 변형은 생성기 전체 실행이므로 비용과 시간이 늘어납니다.",
  "ai_limits.http_read_timeout": "클라우드 모델 대기",

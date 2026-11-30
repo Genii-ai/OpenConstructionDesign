@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Element i planförhandsgranskningen",
  "ai_limits.preview_elements_desc": "Höj för att se mer av planen i förhandsvisningen. Förhandsvisningen ritas om varje bildruta, så ett stort tal kan göra editorn långsammare. Resten finns kvar i listan på kortet.",
  "ai_limits.critic_cycles": "Granskningscykler per svar",
- "ai_limits.critic_cycles_desc": "Höj för att assistenten ska granska och rätta svaret fler gånger. Varje cykel är ett modellsteg till, så det kostar mer och tar längre tid.",
+ "ai_limits.critic_cycles_desc": "Höj för att AI:n ska granska och rätta svaret fler gånger. Varje cykel är ett modellsteg till, så det kostar mer och tar längre tid.",
  "ai_limits.variants": "Varianter per begäran",
  "ai_limits.variants_desc": "Höj för att få fler alternativ att jämföra. Varje variant är en full generatorkörning, så kostnad och tid ökar.",
  "ai_limits.http_read_timeout": "Väntetid för molnmodell",

@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementy w podglądzie planu",
  "ai_limits.preview_elements_desc": "Zwiększ, aby zobaczyć więcej planu w podglądzie. Podgląd jest rysowany co klatkę, więc duża liczba może spowolnić edytor. Reszta pozostaje na liście na karcie.",
  "ai_limits.critic_cycles": "Cykle recenzji na odpowiedź",
- "ai_limits.critic_cycles_desc": "Zwiększ, aby asystent częściej sprawdzał i poprawiał odpowiedź. Każdy cykl to kolejny krok modelu, więc kosztuje więcej i trwa dłużej.",
+ "ai_limits.critic_cycles_desc": "Zwiększ, aby sztuczna inteligencja częściej sprawdzała i poprawiała odpowiedź. Każdy cykl to kolejny krok modelu, więc kosztuje więcej i trwa dłużej.",
  "ai_limits.variants": "Warianty na żądanie",
  "ai_limits.variants_desc": "Zwiększ, aby dostać więcej alternatyw do porównania. Każdy wariant to pełne uruchomienie generatora, więc rosną koszt i czas.",
  "ai_limits.http_read_timeout": "Oczekiwanie na model w chmurze",

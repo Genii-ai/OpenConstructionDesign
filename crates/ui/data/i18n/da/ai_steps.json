@@ -42,5 +42,5 @@
  "ai.step.other": "Andre ændringer",
  "ai.step.jump": "Trin",
  "ai.step.jump.tip": "Gå til trinnets start",
- "ai.step.why.unknown_tool": "Assistenten kaldte et værktøj, der ikke findes"
+ "ai.step.why.unknown_tool": "AI'en kaldte et værktøj, der ikke findes"
 }

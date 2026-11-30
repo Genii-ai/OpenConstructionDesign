@@ -42,5 +42,5 @@
  "ai.step.other": "অন্যান্য পরিবর্তন",
  "ai.step.jump": "ধাপ",
  "ai.step.jump.tip": "ধাপের শুরুতে যান",
- "ai.step.why.unknown_tool": "সহকারী এমন একটি টুল কল করেছে যা নেই"
+ "ai.step.why.unknown_tool": "এআই এমন একটি টুল কল করেছে যা নেই"
 }

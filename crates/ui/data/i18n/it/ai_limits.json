@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementi nell'anteprima della pianta",
  "ai_limits.preview_elements_desc": "Aumenta per vedere più piano nell'anteprima. L'anteprima viene ridisegnata a ogni fotogramma, quindi un valore alto può rallentare l'editor; il resto resta elencato nella scheda.",
  "ai_limits.critic_cycles": "Cicli di revisione per risposta",
- "ai_limits.critic_cycles_desc": "Aumenta perché l'assistente riveda e corregga la risposta più volte. Ogni ciclo è un passaggio del modello in più, quindi costa di più e richiede più tempo.",
+ "ai_limits.critic_cycles_desc": "Aumenta perché l'IA riveda e corregga la risposta più volte. Ogni ciclo è un passaggio del modello in più, quindi costa di più e richiede più tempo.",
  "ai_limits.variants": "Varianti per richiesta",
  "ai_limits.variants_desc": "Aumenta per avere più alternative da confrontare. Ogni variante è un'esecuzione completa del generatore, quindi costo e tempo crescono.",
  "ai_limits.http_read_timeout": "Attesa del modello cloud",

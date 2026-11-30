@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Prvků v náhledu plánu",
  "ai_limits.preview_elements_desc": "Zvyšte, abyste v náhledu viděli víc z plánu. Náhled se překresluje každý snímek, takže vysoké číslo může zpomalit editor; zbytek zůstává vypsaný na kartě.",
  "ai_limits.critic_cycles": "Kontrolních cyklů na odpověď",
- "ai_limits.critic_cycles_desc": "Zvyšte, aby asistent svou odpověď kontroloval a opravoval vícekrát. Každý cyklus je další krok modelu, takže stojí víc a trvá déle.",
+ "ai_limits.critic_cycles_desc": "Zvyšte, aby umělá inteligence svou odpověď kontrolovala a opravovala vícekrát. Každý cyklus je další krok modelu, takže stojí víc a trvá déle.",
  "ai_limits.variants": "Variant na požadavek",
  "ai_limits.variants_desc": "Zvyšte pro více variant k porovnání. Každá varianta je celý běh generátoru, takže cena a čas rostou.",
  "ai_limits.http_read_timeout": "Čekání na cloudový model",

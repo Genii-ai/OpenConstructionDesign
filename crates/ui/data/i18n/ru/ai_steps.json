@@ -44,5 +44,5 @@
  "ai.step.other": "Прочие изменения",
  "ai.step.jump": "Шаги",
  "ai.step.jump.tip": "К началу шага",
- "ai.step.why.unknown_tool": "Ассистент вызвал несуществующий инструмент"
+ "ai.step.why.unknown_tool": "ИИ вызвал несуществующий инструмент"
 }

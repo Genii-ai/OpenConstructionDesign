@@ -43,5 +43,5 @@
  "ai.step.other": "Alte modificări",
  "ai.step.jump": "Pași",
  "ai.step.jump.tip": "Mergi la începutul pasului",
- "ai.step.why.unknown_tool": "Asistentul a apelat o unealtă care nu există"
+ "ai.step.why.unknown_tool": "IA a apelat o unealtă care nu există"
 }

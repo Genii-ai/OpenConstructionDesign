@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elementos en la vista previa del plano",
  "ai_limits.preview_elements_desc": "Súbelo para ver más del plan en la vista previa. La vista previa se redibuja en cada fotograma, así que un número grande puede ralentizar el editor; el resto sigue listado en la tarjeta.",
  "ai_limits.critic_cycles": "Ciclos de revisión por respuesta",
- "ai_limits.critic_cycles_desc": "Súbelo para que el asistente revise y corrija su respuesta más veces. Cada ciclo es un paso más del modelo, así que cuesta más y tarda más.",
+ "ai_limits.critic_cycles_desc": "Súbelo para que la IA revise y corrija su respuesta más veces. Cada ciclo es un paso más del modelo, así que cuesta más y tarda más.",
  "ai_limits.variants": "Variantes por solicitud",
  "ai_limits.variants_desc": "Súbelo para obtener más alternativas que comparar. Cada variante es una ejecución completa del generador, así que el coste y el tiempo crecen.",
  "ai_limits.http_read_timeout": "Espera del modelo en la nube",

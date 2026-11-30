@@ -13,7 +13,7 @@
  "ai_limits.preview_elements": "Elemenata u pregledu plana",
  "ai_limits.preview_elements_desc": "Povećajte za više plana u pretpregledu. Pretpregled se iscrtava svaki okvir, pa velik broj može usporiti uređivač; ostatak ostaje na popisu na kartici.",
  "ai_limits.critic_cycles": "Ciklusa provjere po odgovoru",
- "ai_limits.critic_cycles_desc": "Povećajte da asistent više puta pregleda i ispravi svoj odgovor. Svaki ciklus je dodatni korak modela, pa košta više i traje dulje.",
+ "ai_limits.critic_cycles_desc": "Povećajte da umjetna inteligencija više puta pregleda i ispravi svoj odgovor. Svaki ciklus je dodatni korak modela, pa košta više i traje dulje.",
  "ai_limits.variants": "Varijanti po zahtjevu",
  "ai_limits.variants_desc": "Povećajte za više alternativa za usporedbu. Svaka varijanta je puno izvođenje generatora, pa rastu trošak i vrijeme.",
  "ai_limits.http_read_timeout": "Čekanje oblačnog modela",

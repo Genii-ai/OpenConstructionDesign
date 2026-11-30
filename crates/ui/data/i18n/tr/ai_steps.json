@@ -42,5 +42,5 @@
  "ai.step.other": "Diğer değişiklikler",
  "ai.step.jump": "Adımlar",
  "ai.step.jump.tip": "Adımın başına git",
- "ai.step.why.unknown_tool": "Asistan var olmayan bir aracı çağırdı"
+ "ai.step.why.unknown_tool": "Yapay zekâ var olmayan bir aracı çağırdı"
 }
