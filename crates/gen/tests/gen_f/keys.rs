@@ -88,8 +88,10 @@ fn one_more_floor_keeps_every_key_of_the_floors_below() {
         let mut w = v;
         merge_patch(&mut w, &json!({"floors": from + 1}));
         let new = set(&keys(&w));
-        // the old top floor may gain its stair; every key it had stays
-        let below: BTreeSet<String> = set(&old);
+        // the old top floor may gain its stair; every key it had stays, except the lift shaft
+        // head (overrun, machine), which moves up to the new top floor
+        let head = |k: &String| k.contains("/fx-lift-overrun") || k.contains("/fx-lift-machine");
+        let below: BTreeSet<String> = set(&old).into_iter().filter(|k| !head(k)).collect();
         let r = retained(&below, &new);
         eprintln!("keys M1 {t} floors {from}->{}: retained {:.4} of {}", from + 1, r, below.len());
         assert!((r - 1.0).abs() < 1e-12, "{t}: lost {:?}", below.difference(&new).take(5).collect::<Vec<_>>());
