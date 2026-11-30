@@ -997,7 +997,7 @@ fn repeated_fixture(dir: &Path) -> (PathBuf, usize, f64) {
     let lv = m.add_level("L0", 0.0).unwrap();
     let octagon = BulgeRing {
         pts: (0..8)
-            .map(|k| v2(0.2 * (k as f64 * 0.785398163397448).cos(), 0.2 * (k as f64 * 0.785398163397448).sin()))
+            .map(|k| v2(0.2 * (k as f64 * std::f64::consts::FRAC_PI_4).cos(), 0.2 * (k as f64 * std::f64::consts::FRAC_PI_4).sin()))
             .collect(),
         bulges: vec![0.0; 8],
     };
