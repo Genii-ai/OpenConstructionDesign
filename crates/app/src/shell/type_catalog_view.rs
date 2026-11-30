@@ -212,14 +212,12 @@ fn row(
             let hint = crate::tr_lang(ru, "type_cat.replace_hint", &[("n", n.as_str()), ("name", t.name.as_str())]);
             ui.label(RichText::new(hint).font(th.font(Role::Label)).color(th.c("text.secondary")));
             ui.horizontal(|ui| {
-                let cur = to
-                    .and_then(|i| all.iter().find(|o| o.id == i))
-                    .map_or_else(|| tr("type_cat.pick").to_string(), |o| o.name.clone());
-                egui::ComboBox::from_id_salt(("type_cat.to", t.id)).selected_text(cur).show_ui(ui, |ui| {
-                    for o in all.iter().filter(|o| o.id != t.id && same_group(o, t)) {
-                        ui.selectable_value(to, Some(o.id), &o.name);
-                    }
-                });
+                let opts: Vec<&TypeEntry> = all.iter().filter(|o| o.id != t.id && same_group(o, t)).collect();
+                let pick = tr("type_cat.pick");
+                let items: Vec<&str> = std::iter::once(pick).chain(opts.iter().map(|o| o.name.as_str())).collect();
+                let mut sel = to.and_then(|i| opts.iter().position(|o| o.id == i)).map_or(0, |k| k + 1);
+                widgets::dropdown(ui, th, ("type_cat.to", t.id), &mut sel, &items, None);
+                *to = sel.checked_sub(1).map(|k| opts[k].id);
                 let ok = to.is_some();
                 if small_btn(ui, th, tr("type_cat.replace"), true, ok).clicked() {
                     if let Some(b) = *to {

@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
 
 use ddc_model::{InPlace, Model};
+use ddc_ui::widgets::Button;
 
 use crate::editor::{OpFn, Sel};
 use crate::family_make::{refs, t};
@@ -150,21 +151,31 @@ pub fn frame(a: &mut EditorApp, ctx: &egui::Context) {
         return;
     }
     let mut act: Option<fn(&mut EditorApp)> = None;
+    let th = &a.sh.theme;
     egui::Area::new(egui::Id::new("fam_inplace.bar"))
         .anchor(egui::Align2::CENTER_TOP, [0.0, 96.0])
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(t("fam_inplace.bar_title"));
-                    if ui.button(t("cmd.mod.family_finish")).clicked() {
+                    if Button::primary(&t("cmd.mod.family_finish"))
+                        .show(ui, th)
+                        .clicked()
+                    {
                         act = Some(finish);
                     }
-                    if ui.button(t("cmd.mod.family_cancel")).clicked() {
+                    if Button::secondary(&t("cmd.mod.family_cancel"))
+                        .show(ui, th)
+                        .clicked()
+                    {
                         act = Some(|a| {
                             cancel(a);
                         });
                     }
-                    if ui.button(t("fam_inplace.advanced")).clicked() {
+                    if Button::quiet(&t("fam_inplace.advanced"))
+                        .show(ui, th)
+                        .clicked()
+                    {
                         act = Some(advanced);
                     }
                 });
