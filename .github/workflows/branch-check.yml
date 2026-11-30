@@ -11,6 +11,10 @@ on:
       branch:
         description: branch to check
         required: true
+      crates:
+        description: crates to test instead of the changed ones, space separated (e.g. a release check)
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -68,7 +72,9 @@ jobs:
         run: |
           for p in $pkgs; do
             case $p in
-              ddc-app|ddc-cli|ddc-web-editor) ;;
+              ddc-app|ddc-cli|ddc-web-editor) [ -n "${{ inputs.crates }}" ] || continue ;;
+            esac
+            case $p in
               *) echo "== cargo test -p $p" >> check.log
                  rc=0; cargo test -q -p "$p" --locked --no-fail-fast >> check.log 2>&1 || rc=$?; echo "[$p] exit $rc" >> check.log ;;
             esac
