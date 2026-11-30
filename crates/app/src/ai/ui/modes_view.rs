@@ -386,11 +386,15 @@ fn build(
     match step {
         BuildStep::Brief if busy => chat::dialog(ui, st, cx, icons, f, acts, hot, true, None),
         BuildStep::Brief => {
-            egui::ScrollArea::vertical()
+            let by_key = egui::ScrollArea::vertical()
                 .id_salt("aiux1.build.form")
                 .max_height(ui.available_height() * 0.6)
                 .auto_shrink([false, true])
-                .show(ui, |ui| brief_card(ui, st, cx, f, acts));
+                .show(ui, |ui| brief_card(ui, st, cx))
+                .inner;
+            // the primary stays in view when the brief is taller than its share and scrolls
+            ui.add_space(space::XS);
+            brief_send(ui, st, cx, f, by_key, acts);
             ui.add_space(space::SM);
             chat::dialog(ui, st, cx, icons, f, acts, hot, false, None);
         }
@@ -451,15 +455,14 @@ fn stepper(ui: &mut Ui, cx: &Cx<'_>, step: BuildStep) {
 }
 
 /// The brief: description, type, floors, floor height, the files to make (when the delivery
-/// tool is there), examples, and the one primary that sends it.
-fn brief_card(ui: &mut Ui, st: &mut PanelUi, cx: &Cx<'_>, f: &Facts, acts: &mut Vec<Action>) {
+/// tool is there) and examples. True when Ctrl+Enter in the description asks to send it.
+fn brief_card(ui: &mut Ui, st: &mut PanelUi, cx: &Cx<'_>) -> bool {
     let (th, cat) = (cx.th, cx.cat);
     let id = egui::Id::new(BRIEF_ID);
     if st.modes.focus_brief {
         ui.memory_mut(|m| m.request_focus(id));
         st.modes.focus_brief = false;
     }
-    let ready = st.active_ready() && !f.busy && !st.starting && st.consent.is_none();
     let mut send = false;
     let hint = RichText::new(cat.t("ai_modes.build.brief_hint")).color(th.c("text.secondary"));
     centered(ui, |ui| {
@@ -499,20 +502,31 @@ fn brief_card(ui: &mut Ui, st: &mut PanelUi, cx: &Cx<'_>, f: &Facts, acts: &mut 
             }
             ui.add_space(space::SM);
             kit::caption(ui, th, &cat.t("ai_modes.build.safe"));
-            ui.add_space(space::XS);
-            let has = !st.modes.brief.trim().is_empty();
-            if Button::primary(&cat.t("ai_modes.build.generate"))
-                .enabled(ready && has)
-                .tooltip(&cat.t("ai_modes.build.generate_tip"), "Ctrl+Enter")
-                .show(ui, th)
-                .clicked()
-            {
-                send = true;
-            }
-            send &= ready && has;
         });
     });
-    if send {
+    send
+}
+
+/// The one primary that sends the brief, under its card.
+fn brief_send(
+    ui: &mut Ui,
+    st: &mut PanelUi,
+    cx: &Cx<'_>,
+    f: &Facts,
+    by_key: bool,
+    acts: &mut Vec<Action>,
+) {
+    let (th, cat) = (cx.th, cx.cat);
+    let ready = st.active_ready() && !f.busy && !st.starting && st.consent.is_none();
+    let has = !st.modes.brief.trim().is_empty();
+    let clicked = centered(ui, |ui| {
+        Button::primary(&cat.t("ai_modes.build.generate"))
+            .enabled(ready && has)
+            .tooltip(&cat.t("ai_modes.build.generate_tip"), "Ctrl+Enter")
+            .show(ui, th)
+            .clicked()
+    });
+    if (by_key || clicked) && ready && has {
         let spec = st.modes.form.spec_line();
         let text = cat.tf(
             "ai_modes.build.prompt",
