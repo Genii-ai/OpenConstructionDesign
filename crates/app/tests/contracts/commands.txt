@@ -1,6 +1,7 @@
 # Command contracts: one row per registry command (gate: e2e_contracts).
 # id | routes | sel | undo | active | exec | note
-# routes: P palette + registry surfaces (R ribbon, C context bar, M radial, A app bar, D browser, ...).
+# routes: P palette + registry surfaces (R ribbon, C context bar, M radial, A app bar, D browser,
+#   T simple-mode rail, ...).
 # sel: "-" none, "*" any, else selection categories; a selection command run with nothing
 #   selected must change nothing and push no undo step.
 # undo: undo steps one run adds (0, 1, "?" = at most one). active: tool | once | ?.
@@ -179,7 +180,7 @@ mgr.level_rename | P D | - | 0 | once | run |
 mgr.level_delete | P D | - | ? | once | run | refused or one step, depending on hosted elements
 mgr.settings | P A | - | ? | ? | todo |
 ai.fix | P I J | - | ? | ? | todo |
-app.palette | P A | - | 0 | once | run |
+app.palette | P A T | - | 0 | once | run |
 app.where_is | P A | - | 0 | once | run |
 file.new | P A | - | ? | ? | todo |
 file.open | P A | - | ? | ? | skip | native file dialog
@@ -200,9 +201,9 @@ view.next | P A | - | ? | ? | todo |
 view.plan_here | P A | - | 0 | once | run |
 view.section_here | P A | - | ? | ? | todo |
 app.history | P A | - | ? | ? | todo |
-panel.browser | P A | - | ? | ? | todo |
-panel.properties | P A | - | ? | ? | todo |
-panel.issues | P A | - | ? | ? | todo |
+panel.browser | P A T | - | ? | ? | todo |
+panel.properties | P A T | - | ? | ? | todo |
+panel.issues | P A T | - | ? | ? | todo |
 ui.layout.set.1 | P A | - | ? | ? | todo |
 ui.layout.set.2 | P A | - | ? | ? | todo |
 ui.layout.set.3 | P A | - | ? | ? | todo |
@@ -372,6 +373,8 @@ view.style_xray | P R | - | ? | ? | todo |
 view.vg_3d | P R | - | ? | ? | todo |
 view.section_box_fit | P R | - | ? | ? | todo |
 view.section_plane | P R | - | 0 | once | run |
+view.orbit_center | P | - | 0 | once | run |
+view.orbit_auto | P | - | 0 | once | run |
 view.section_caps | P R | - | ? | ? | todo |
 view.level_3d | P R | - | ? | ? | todo |
 view.save_3d | P R | - | ? | ? | todo |
@@ -398,6 +401,7 @@ view.gfx_auto | P R | - | ? | ? | todo |
 view.gfx_speed | P R | - | ? | ? | todo |
 view.gfx_balanced | P R | - | ? | ? | todo |
 view.gfx_quality | P R | - | ? | ? | todo |
+view.gfx_lite | P R | - | 0 | once | run |
 file.import | P A | - | ? | ? | todo |
 file.import_review | P A | - | ? | ? | todo |
 file.save_ifc | P A | - | ? | ? | todo |
@@ -451,7 +455,7 @@ file.open_kept | P A | - | ? | ? | todo |
 ui.pane.next | P A | - | ? | ? | todo |
 ui.pane.prev | P A | - | ? | ? | todo |
 mgr.autosave_show | P A | - | ? | ? | todo |
-ai.home | P R | - | ? | ? | todo |
+ai.home | P R T | - | ? | ? | todo |
 data.export_ifc4 | P C | - | ? | ? | skip | opens a dialog needing input
 data.export_ifc4x3 | P C | - | ? | ? | skip | opens a dialog needing input
 data.export_ifc2x3 | P C | - | ? | ? | skip | opens a dialog needing input
@@ -467,6 +471,10 @@ ai.receipt_undo | P | - | ? | ? | todo |
 ai.mode_chat | P | - | ? | ? | todo |
 ai.mode_build | P | - | ? | ? | todo |
 ai.mode_review | P | - | ? | ? | todo |
+ai.limits.unlimited | P | - | ? | ? | skip | sets the process-wide default AI turn limits shared by parallel tests
+ai.limits.large | P | - | ? | ? | skip | sets the process-wide default AI turn limits shared by parallel tests
+ai.limits.normal | P | - | ? | ? | skip | sets the process-wide default AI turn limits shared by parallel tests
+ai.consent.grant | P | - | 0 | once | run |
 view.axes_full | P | - | ? | ? | todo |
 mod.divide | P R C | * | ? | ? | todo |
 mass.push_region | P R M | - | ? | ? | todo |
