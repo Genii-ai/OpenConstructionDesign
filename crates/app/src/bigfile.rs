@@ -396,15 +396,16 @@ impl BigFile {
 /// The ground level (the lowest at or above elevation 0) holding walls or meshes, else the lowest
 /// one with content: the one to show (and to load) first, so basements are not the first view.
 pub fn first_level(m: &Model) -> Option<i64> {
-    m.sql()
-        .query_row(
-            "SELECT l.id FROM level l WHERE EXISTS (SELECT 1 FROM wall w WHERE w.level=l.id) \
-             OR EXISTS (SELECT 1 FROM mesh s WHERE s.level=l.id) \
-             ORDER BY l.elevation < -0.05, l.elevation, l.id LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .ok()
+    let mesh = |l: i64| {
+        m.sql()
+            .query_row("SELECT EXISTS(SELECT 1 FROM mesh WHERE level=?1)", [l], |r| r.get(0))
+            .unwrap_or(false)
+    };
+    let mut v = m.level_list().ok()?;
+    v.retain(|l| mesh(l.0) || m.level_has_elements(l.0).unwrap_or(false));
+    // stable: levels above ground first, each group still by elevation
+    v.sort_by_key(|l| l.2 < -0.05);
+    v.first().map(|l| l.0)
 }
 
 /// The level a project opens on: the lowest with content above ground, else the one nearest
@@ -1127,6 +1128,23 @@ mod tests {
         assert_eq!(open_level(&m), Some(ground));
         let (m, a, _) = model();
         assert_eq!(open_level(&m), Some(a));
+    }
+
+    #[test]
+    fn a_ground_floor_of_slabs_opens_before_a_walled_basement() {
+        let mut m = Model::open(":memory:").unwrap();
+        let base = m.add_level("Basement", -3.0).unwrap();
+        let ground = m.add_level("Level 1", 0.0).unwrap();
+        let layer = [ddc_model::LayerSpec { material: "c".into(), thickness: 0.2 }];
+        let wall_type = m.add_wall_type("W", &layer).unwrap();
+        let (a, b) = ((0.0, 0.0), (5.0, 0.0));
+        let w = ddc_model::WallSpec { a, b, level: base, base_offset: 0.0, height: 2.7, wall_type, offset0: None };
+        m.add_wall(&w).unwrap();
+        let st = m.add_slab_type("S", &layer).unwrap();
+        let outer = vec![(0.0, 0.0), (6.0, 0.0), (6.0, 4.0), (0.0, 4.0)];
+        m.add_slab(&ddc_model::SlabSpec { level: ground, slab_type: st, offset: 0.0, outer, holes: vec![] }).unwrap();
+        assert_eq!(first_level(&m), Some(ground));
+        assert_eq!(open_level(&m), Some(ground));
     }
 
     fn echo(k: &str, a: &[(&str, &str)]) -> String {

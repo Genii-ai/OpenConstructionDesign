@@ -382,6 +382,21 @@ impl Model {
         referrers(&self.db, "level", id)
     }
 
+    /// True when any element has level `id` as its base level, of every kind; datums, top
+    /// attachments and sheet views do not count.
+    pub fn level_has_elements(&self, id: i64) -> Result<bool, Error> {
+        for (child, col, p) in REFS {
+            if p != "level" || col != "level" || OWNED.contains(&child) || child == "wall_attach_level" {
+                continue;
+            }
+            let q = format!("SELECT EXISTS(SELECT 1 FROM {child} WHERE level=?1)");
+            if self.db.query_row(&q, [id], |r| r.get::<_, bool>(0))? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// Pinned elements among the contents of level `id`: moving them to another level is refused.
     pub fn level_pinned(&self, id: i64) -> Result<Vec<(&'static str, i64)>, Error> {
         pinned_on(&self.db, id)
