@@ -205,6 +205,7 @@ mod struct_xf;
 mod struct_views;
 mod structure;
 mod topo;
+mod type_catalog;
 mod types;
 mod underlay_store;
 mod view_gfx;
@@ -538,6 +539,7 @@ pub use topo::{
     crs_code_valid, fill_site_in_batch, suggest_utm, PadReport, PadSpec, SiteProps, TopoBuilt,
     TopoPiece, TopoRegion, TopoSpec,
 };
+pub use type_catalog::TypeEntry;
 pub use types::{copy_type_data, MepResize, TypeInfo, TypeKind, TypeRef, TypeTable};
 pub use view_gfx::{
     prim_ref, rule_number, rule_quantity, CatGfx, DetailLevel, ElemPaint, FilterRule, FilterUse,

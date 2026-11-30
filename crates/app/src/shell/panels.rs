@@ -25,6 +25,8 @@ pub(crate) mod param_editor;
 pub(crate) mod replace_type;
 #[path = "tool_opts.rs"]
 mod tool_opts;
+#[path = "type_catalog_view.rs"]
+pub(crate) mod type_catalog_view;
 #[path = "type_dialog.rs"]
 pub(crate) mod type_dialog;
 #[path = "type_items.rs"]

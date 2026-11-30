@@ -4,6 +4,7 @@
 //! from another project file with a confirmed conflict rule, purge unused types into the
 //! archive (never deleted, restorable) and swap the type of the selected walls.
 use super::replace_type::{self, Inst};
+use super::type_catalog_view::{self as catalog, CatState};
 use super::wall_type_editor;
 use crate::editor::{Editor, OpFn, Sel};
 use crate::shell::EditorApp;
@@ -36,6 +37,8 @@ pub enum Mode {
     Import(Import),
     /// Unused types offered for the archive, each with its tick.
     Purge(Vec<(i64, String, bool)>),
+    /// Every type table in one list: search, rename, duplicate, replace type.
+    Catalog(CatState),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -98,7 +101,7 @@ pub fn windows(ctx: &egui::Context, app: &mut EditorApp) {
 }
 
 /// Runs `f` as one undo step and hands back what it returned.
-fn run<T: Send + 'static>(
+pub(super) fn run<T: Send + 'static>(
     ed: &mut Editor,
     f: impl Fn(&mut Model) -> Result<T, ddc_model::Error> + Send + Sync + 'static,
 ) -> Result<T, String> {
@@ -255,6 +258,7 @@ enum Ask {
     Edit(i64),
     Import,
     Purge,
+    Catalog,
     Restore(i64),
 }
 
@@ -295,6 +299,9 @@ fn list_view(
     ui.horizontal(|ui| {
         if widgets::Button::secondary(tr("wall_type.lib.import")).show(ui, th).clicked() {
             ask = Some(Ask::Import);
+        }
+        if widgets::Button::secondary(tr("type_cat.open")).show(ui, th).clicked() {
+            ask = Some(Ask::Catalog);
         }
         let b = widgets::Button::secondary(tr("wall_type.lib.purge"))
             .tooltip(tr("wall_type.lib.purge_tip"), "")
@@ -463,6 +470,7 @@ pub fn library_frame(
     let archive = ed.model.archived_wall_types().unwrap_or_default();
     let mut open = true;
     let (mut ask, mut confirm, mut back) = (None, false, false);
+    let mut cat_ask = None;
     kit::Dialog::new("wall_type_library", tr("wall_type.lib.title"), kit::DialogSize::Tool)
         .open(&mut open)
         .show(ctx, |ui| {
@@ -470,6 +478,11 @@ pub fn library_frame(
                 Mode::List => ask = list_view(ui, th, ru, ed, &used, &archive),
                 Mode::Import(im) => (confirm, back) = import_view(ui, th, ru, im),
                 Mode::Purge(list) => (confirm, back) = purge_view(ui, th, ru, list),
+                Mode::Catalog(cs) => match catalog::view(ui, th, ru, ed, cs) {
+                    Some(catalog::Ask::Back) => back = true,
+                    Some(a) => cat_ask = Some(a),
+                    None => {}
+                },
             }
             if let Some(n) = &lib.note {
                 muted(ui, th, n);
@@ -480,6 +493,15 @@ pub fn library_frame(
         });
     if back {
         lib.mode = Mode::List;
+    }
+    if let Some(a) = cat_ask {
+        match catalog::apply(ed, ru, &a) {
+            Ok(n) => {
+                lib.error = None;
+                lib.note = Some(n);
+            }
+            Err(e) => lib.error = Some(e),
+        }
     }
     if confirm {
         lib.error = None;
@@ -505,7 +527,7 @@ pub fn library_frame(
                     }
                 }
             }
-            Mode::List => {}
+            m @ (Mode::List | Mode::Catalog(_)) => lib.mode = m,
         }
     }
     match ask {
@@ -533,6 +555,7 @@ pub fn library_frame(
             let list = ed.model.archivable_wall_types().unwrap_or_default();
             lib.mode = Mode::Purge(list.into_iter().map(|(id, n)| (id, n, true)).collect());
         }
+        Some(Ask::Catalog) => lib.mode = Mode::Catalog(CatState::default()),
         Some(Ask::Restore(id)) => match run_restore(ed, id) {
             Ok(_) => lib.note = Some(tr("wall_type.lib.restored").into()),
             Err(e) => lib.error = Some(e),
