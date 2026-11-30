@@ -1303,6 +1303,11 @@ fn compile_assign(
             cx.declared.insert(k.el());
         }
     }
+    let (mats, fields): (Vec<&query::Assign>, Vec<&query::Assign>) =
+        fields.into_iter().partition(|a| a.key == "material");
+    for a in mats {
+        compile_material(cx, &keys, a, out)?;
+    }
     if !fields.is_empty() {
         let mut sels = Vec::with_capacity(keys.len());
         for k in &keys {
@@ -1363,6 +1368,162 @@ fn compile_assign(
         push(cx, out, ModelStep::Edits(edits))?;
     }
     Ok(())
+}
+
+/// `material=` on any element whose material lives in its type (walls, floors, roofs,
+/// ceilings, columns, beams, braces): each type used by the targets is replaced by one that
+/// differs only in the material of its main layer (the thickest; a member type has one). An
+/// existing type of that exact make is reused, otherwise one is created; the targets move to it
+/// and other users of the old type stay as they are.
+fn compile_material(
+    cx: &mut CompileCx<'_>,
+    keys: &[Key],
+    a: &query::Assign,
+    out: &mut Vec<ModelStep>,
+) -> Result<(), PlanError> {
+    use ddc_model::{TypeKind, TypeRef};
+    let query::Val::Lit(text) = &a.val else {
+        return Err(PlanError("material takes a material name, not a formula".to_string()));
+    };
+    if text.trim().is_empty() {
+        return Err(PlanError("material needs a name: see list_materials".to_string()));
+    }
+    let mat = super::materials::canon(&super::materials::names(&cx.ed.model), text.trim());
+    let mut groups: Vec<(TypeRef, Vec<(&'static str, i64)>)> = vec![];
+    for k in keys {
+        let table = k.table();
+        let Some(t) = cx.ed.model.type_ref(table, k.id)? else {
+            return Err(PlanError(format!(
+                "{} has no type to take a material from: use a parameter or its own fields",
+                k.cat
+            )));
+        };
+        if !matches!(t.kind, TypeKind::Wall | TypeKind::Slab | TypeKind::Member) {
+            return Err(PlanError(format!(
+                "the material of {} is not set by its {} type: use a parameter or replace_type",
+                k.cat,
+                t.kind.name()
+            )));
+        }
+        match groups.iter_mut().find(|g| g.0 == t) {
+            Some(g) => g.1.push((table, k.id)),
+            None => groups.push((t, vec![(table, k.id)])),
+        }
+        cx.declared.insert(k.el());
+    }
+    for (t, users) in groups {
+        let Some(to) = material_type(cx, t.kind.table(), t.id, &mat, out)? else {
+            continue;
+        };
+        let mut tables: Vec<&'static str> = users.iter().map(|u| u.0).collect();
+        tables.dedup();
+        tables.sort_unstable();
+        tables.dedup();
+        for table in tables {
+            let ids = users.iter().filter(|u| u.0 == table).map(|u| u.1).collect();
+            push(cx, out, ModelStep::Retype { table, ids, ty: TypeRef::new(t.kind, to) })?;
+        }
+    }
+    Ok(())
+}
+
+/// The type like `ty` of table `tt` with `mat` as its main material: None when it has it already.
+fn material_type(
+    cx: &mut CompileCx<'_>,
+    tt: &'static str,
+    ty: i64,
+    mat: &str,
+    out: &mut Vec<ModelStep>,
+) -> Result<Option<i64>, PlanError> {
+    let sql = |e: rusqlite::Error| PlanError(e.to_string());
+    let name: String = cx
+        .ed
+        .model
+        .sql()
+        .query_row(&format!("SELECT name FROM {tt} WHERE id=?1"), [ty], |r| r.get(0))
+        .map_err(sql)?;
+    let layers_of = |m: &ddc_model::Model, id: i64| -> Result<Vec<LayerSpec>, PlanError> {
+        let (lt, key) = if tt == "wall_type" { ("wall_type_layer", "wtype") } else { ("slab_type_layer", "stype") };
+        let mut st = m
+            .sql()
+            .prepare(&format!("SELECT material, thickness FROM {lt} WHERE {key}=?1 ORDER BY pos"))
+            .map_err(sql)?;
+        let rows = st
+            .query_map([id], |r| Ok(LayerSpec { material: r.get(0)?, thickness: r.get(1)? }))
+            .map_err(sql)?;
+        rows.collect::<Result<_, _>>().map_err(sql)
+    };
+    let member = |m: &ddc_model::Model, id: i64| -> Result<(String, String), PlanError> {
+        m.sql()
+            .query_row("SELECT shape, material FROM member_type WHERE id=?1", [id], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .map_err(sql)
+    };
+    let all_ids: Vec<i64> = {
+        let mut st = cx.ed.model.sql().prepare(&format!("SELECT id FROM {tt} ORDER BY id")).map_err(sql)?;
+        let rows = st.query_map([], |r| r.get(0)).map_err(sql)?;
+        rows.collect::<Result<_, _>>().map_err(sql)?
+    };
+    let free_name = |m: &ddc_model::Model| -> String {
+        let taken = |n: &str| {
+            m.sql()
+                .query_row(&format!("SELECT 1 FROM {tt} WHERE name=?1"), [n], |_| Ok(()))
+                .is_ok()
+        };
+        let base = format!("{name} {mat}");
+        (1..)
+            .map(|i| if i == 1 { base.clone() } else { format!("{base} {i}") })
+            .find(|n| !taken(n))
+            .unwrap_or(base)
+    };
+    if tt == "member_type" {
+        let (shape, cur) = member(&cx.ed.model, ty)?;
+        if cur == mat {
+            return Ok(None);
+        }
+        if let Some(id) = all_ids.iter().copied().find(|id| {
+            member(&cx.ed.model, *id).is_ok_and(|(s, m)| s == shape && m == mat)
+        }) {
+            return Ok(Some(id));
+        }
+        let shape = MemberShape::parse(&shape)
+            .ok_or_else(|| PlanError(format!("stored section does not parse: {}", super::fmt::text(&shape))))?;
+        let elem = NewResolved::MemberType { name: free_name(&cx.ed.model), shape, material: mat.to_string() };
+        let id = push(cx, out, ModelStep::Add { elem: Box::new(elem), expect: 0 })?;
+        return Ok(id.first().copied().inspect(|i| {
+            cx.declared.insert((tt.to_string(), *i));
+        }));
+    }
+    let mut layers = layers_of(&cx.ed.model, ty)?;
+    if layers.is_empty() {
+        return Err(PlanError(format!("type {} has no layers", super::fmt::text(&name))));
+    }
+    let mut main = 0;
+    for (i, l) in layers.iter().enumerate() {
+        if l.thickness > layers[main].thickness {
+            main = i;
+        }
+    }
+    if layers[main].material == mat {
+        return Ok(None);
+    }
+    layers[main].material = mat.to_string();
+    for id in all_ids {
+        if layers_of(&cx.ed.model, id)? == layers {
+            return Ok(Some(id));
+        }
+    }
+    let name = free_name(&cx.ed.model);
+    let elem = if tt == "wall_type" {
+        NewResolved::WallType { name, layers }
+    } else {
+        NewResolved::SlabType { name, layers }
+    };
+    let id = push(cx, out, ModelStep::Add { elem: Box::new(elem), expect: 0 })?;
+    Ok(id.first().copied().inspect(|i| {
+        cx.declared.insert((tt.to_string(), *i));
+    }))
 }
 
 fn compile_replace(

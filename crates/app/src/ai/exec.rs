@@ -111,6 +111,12 @@ pub enum ModelStep {
         table: &'static str,
         id: i64,
     },
+    /// Rows of one instance table moved to another type of their kind.
+    Retype {
+        table: &'static str,
+        ids: Vec<i64>,
+        ty: ddc_model::TypeRef,
+    },
     /// A wall let go of the roof trim for good: its top stays as built.
     Release {
         id: i64,
@@ -355,6 +361,10 @@ fn run(m: &mut Model, s: &ModelStep) -> Result<Vec<i64>, Error> {
         ModelStep::Add { elem, .. } => vec![add_one(m, elem)?],
         ModelStep::Delete { table, id } => {
             delete(m, table, *id)?;
+            vec![]
+        }
+        ModelStep::Retype { table, ids, ty } => {
+            m.set_instances_type(table, ids, *ty)?;
             vec![]
         }
         ModelStep::Release { id } => {
