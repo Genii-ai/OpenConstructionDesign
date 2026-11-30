@@ -24,6 +24,7 @@
 //!   sheet-demo canvas|active|print|props|sets     demo sheets with a title block
 //!   update-demo toast|dialog|news                 a newer release announced
 //!   open-sheet N      the project's N-th sheet (1-based) in the view area
+//!   error TEXT        an error toast with that text (a literal \n starts its details)
 //!   reset             a fresh editor on the same setup (scenes of one script stay apart)
 //!   key ctrl+K        a key with modifiers (ctrl, shift, alt), e.g. ctrl+k for the palette
 //!   zoom F            the 3D view F times closer (F < 1: farther)
@@ -432,6 +433,11 @@ pub fn run(
                 while let Some(&t) = app.sh.toasts.visible_idx().first() {
                     app.sh.toasts.dismiss(t);
                 }
+            }
+            "error" => {
+                let (text, details) = s.arg.split_once("\\n").unwrap_or((&s.arg, ""));
+                let details = details.replace("\\n", "\n");
+                app.sh.toasts.push_details(ddc_ui::notify::Level::Error, text, details);
             }
             "tab" => app.sh.ribbon.tab = s.arg.clone(),
             "run" => {
