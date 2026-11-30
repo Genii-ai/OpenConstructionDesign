@@ -518,7 +518,7 @@ impl Model {
         let mut why = String::new();
         for free in tries {
             match self.dim_plan(&f, &def, &s, (a, b, name, instance, default), free, (&type_d, &inst_d)) {
-                Ok(p) => return self.apply_family_plan("comp_family_dim", fid, p),
+                Ok(p) => return self.apply_family_plan("comp_family_edit", fid, p),
                 Err(e) => why = e,
             }
         }
@@ -704,7 +704,7 @@ impl Model {
                 }
             }
         }
-        self.apply_family_plan("comp_family_param", fid, plan)
+        self.apply_family_plan("comp_family_edit", fid, plan)
     }
 
     /// "Show if": the solid or nested family `target` shows only while `cond` holds
@@ -725,7 +725,7 @@ impl Model {
             types: s.types.into_iter().map(|t| (t.0, t.2)).collect(),
             insts: s.insts.into_iter().map(|t| (t.0, t.2)).collect(),
         };
-        self.apply_family_plan("comp_family_visible", fid, plan)
+        self.apply_family_plan("comp_family_edit", fid, plan)
     }
 
     /// The types table of a family: type parameters that take a value, one row per stored type.

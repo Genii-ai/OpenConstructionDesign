@@ -128,7 +128,9 @@ pub fn types_tsv(t: &TypesTable) -> String {
         out.push_str(&r.name);
         for (c, v) in t.columns.iter().zip(&r.values) {
             out.push('\t');
-            out.push_str(&value_text(c.kind, v).replace(' ', ""));
+            let t = value_text(c.kind, v);
+            // numbers read back without the space before the unit; text keeps its spaces
+            out.push_str(&if c.kind.is_text() { t } else { t.replace(' ', "") });
         }
     }
     out
@@ -151,16 +153,17 @@ pub fn props(ui: &mut egui::Ui, ed: &mut Editor, ru: bool) {
     let Some(Sel::Comp(id)) = ed.selection.first().copied() else {
         return;
     };
-    let rk = ed.revision;
+    // the model's change key: undo and edits from any panel refresh the section
+    let rk = ed.cache_key();
     let ck = egui::Id::new(("ddc.fam_params.view", id));
     let hit = ui
-        .data(|d| d.get_temp::<(u64, Option<View>)>(ck))
-        .filter(|c| c.0 == rk as u64);
+        .data(|d| d.get_temp::<((u64, u64), Option<View>)>(ck))
+        .filter(|c| c.0 == rk);
     let v = match hit {
         Some(c) => c.1,
         None => {
             let v = read(&ed.model, id);
-            ui.data_mut(|d| d.insert_temp(ck, (rk as u64, v.clone())));
+            ui.data_mut(|d| d.insert_temp(ck, (rk, v.clone())));
             v
         }
     };
@@ -168,21 +171,23 @@ pub fn props(ui: &mut egui::Ui, ed: &mut Editor, ru: bool) {
         return;
     };
     if ui_kit::heading(ui, tr_str(ru, "fam_params.title")) {
-        params(ui, ed, &v, id, rk as u64, ru);
+        params(ui, ed, &v, id, rk, ru);
     }
     if ui_kit::heading(ui, tr_str(ru, "fam_params.types")) {
         types(ui, ed, &v, ru);
     }
 }
 
-fn params(ui: &mut egui::Ui, ed: &mut Editor, v: &View, id: i64, rk: u64, ru: bool) {
+fn params(ui: &mut egui::Ui, ed: &mut Editor, v: &View, id: i64, rk: (u64, u64), ru: bool) {
     let f = &v.family;
     let mut todo: Option<(String, String)> = None;
     ui_kit::props(ui, "fam_params.list", |ui| {
         for p in &f.params {
-            let (bid, mut b) = buf(ui, (id, rk, &p.name), || shown(f, &p.name, &v.type_vals, &v.inst_vals));
+            let was = shown(f, &p.name, &v.type_vals, &v.inst_vals);
+            let (bid, mut b) = buf(ui, (id, rk, &p.name), || was.clone());
             let tip = tr_str(ru, if p.instance { "fam_params.tip_instance" } else { "fam_params.tip_type" });
-            if let Some(t) = ui_kit::kv_edit(ui, &p.name, &mut b, "", tip) {
+            // Enter or leaving an untouched field writes nothing
+            if let Some(t) = ui_kit::kv_edit(ui, &p.name, &mut b, "", tip).filter(|t| t.trim() != was.trim()) {
                 todo = Some((p.name.clone(), t));
             }
             ui.data_mut(|d| d.insert_temp(bid, b));
@@ -222,7 +227,9 @@ fn show_if(ui: &mut egui::Ui, ed: &mut Editor, v: &View, ru: bool) {
             .map(|x| expr_text(&x.1))
             .unwrap_or_default();
         let (bid, mut b) = buf(ui, ("show_if", v.fid, target, cur.clone()), || cur.clone());
-        if let Some(t) = ui_kit::kv_edit(ui, tr_str(ru, "fam_params.condition"), &mut b, "", tr_str(ru, "fam_params.tip_condition")) {
+        if let Some(t) = ui_kit::kv_edit(ui, tr_str(ru, "fam_params.condition"), &mut b, "", tr_str(ru, "fam_params.tip_condition"))
+            .filter(|t| t.trim() != cur.trim())
+        {
             todo = Some((target.to_string(), t));
         }
         ui.data_mut(|d| d.insert_temp(bid, b));
@@ -320,7 +327,7 @@ mod tests {
     use ddc_model::CompSpec;
 
     const DEF: &str = "family Board\ncategory furniture\nparam Width length type 800mm\n\
-        param Half length type = Width / 2\nparam Tag text instance \"A\"\n\
+        param Half length type = Width / 2\nparam Tag text instance \"A\"\nparam Finish text type \"Dark Oak\"\n\
         ref Left x = 0\nref Right x = 800mm\n\
         extrude Plate rect(Left, 0, Right, 20mm) z(0, 20mm)\ntype \"T1\" Width=800mm\n";
 

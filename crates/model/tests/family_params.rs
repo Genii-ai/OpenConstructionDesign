@@ -95,6 +95,7 @@ fn dim_to_param_drives_plane() {
     fx.m.undo().unwrap();
     fx.m.undo().unwrap();
     assert_eq!(fx.m.family(fx.fid).unwrap(), before, "one undo step");
+    assert!(fx.m.comp_type_values(t).unwrap().iter().all(|v| v.0 != "Span"));
 }
 
 #[test]
@@ -127,6 +128,9 @@ fn formula_takes_over_stored_values_in_one_step() {
     // Depth has a stored value on type Deep; a formula replaces it
     fx.m.family_set_param(fx.fid, "Depth", Kind::Length, false, "= Width / 2 - 50mm").unwrap();
     assert!((plane(&fx.m, fx.b, "Back") - 0.45).abs() < 1e-9);
+    // derived quantities follow the new definition
+    let q = fx.m.component_quantities(fx.b).unwrap().bbox;
+    assert!((q[1].1 - q[0].1 - 0.45).abs() < 1e-6, "{q:?}");
     let t = fx.m.component(fx.b).unwrap().ctype;
     assert!(fx.m.comp_type_values(t).unwrap().iter().all(|v| v.0 != "Depth"));
     fx.m.undo().unwrap();
