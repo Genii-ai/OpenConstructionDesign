@@ -750,8 +750,59 @@ fn is_empty_word(f: &str) -> bool {
             .any(|ru| low == tl(*ru, "sch.filter.empty").to_lowercase())
 }
 
+/// Number part and unit word of a typed quantity: `"2,5 m²"` -> (`"2,5"`, `"m²"`).
+fn split_unit(s: &str) -> (&str, &str) {
+    let s = s.trim();
+    let at = s
+        .find(|c: char| c.is_alphabetic() || matches!(c, '%' | '²' | '³' | '\'' | '"'))
+        .unwrap_or(s.len());
+    (s[..at].trim(), s[at..].trim())
+}
+
+/// Factor from the unit word to the internal unit of the column kind (m, m², m³, kg, %).
+/// The words are catalog lists `word=factor ...`: English, Russian and the interface language.
+fn unit_factor(k: Kind, unit: &str) -> Option<f64> {
+    let key = match k {
+        Kind::Len => "sch.filter.units.len",
+        Kind::Area => "sch.filter.units.area",
+        Kind::Vol => "sch.filter.units.vol",
+        Kind::Mass => "sch.filter.units.mass",
+        Kind::Pct => "sch.filter.units.pct",
+        _ => return None,
+    };
+    let want = unit.to_lowercase();
+    let want = want.trim_end_matches('.');
+    [tl(false, key), tl(true, key), tl(crate::ui_lang(), key)]
+        .iter()
+        .flat_map(|list| list.split(' '))
+        .find_map(|e| {
+            let (w, f) = e.split_once('=')?;
+            (w.to_lowercase() == want).then(|| f.parse().ok())?
+        })
+}
+
+/// A filter operand in the display units of the column: a bare number is already in them,
+/// a number with a unit word ("3 m", "12 ft²") is converted. `unit` stands in when the text
+/// has none (the other end of `a..b`).
+fn operand(rest: &str, k: Kind, u: Units, mark: DecimalMark, unit: Option<&str>) -> Option<f64> {
+    let (num, own) = split_unit(rest);
+    let word = if own.is_empty() { unit.unwrap_or("") } else { own };
+    if !word.is_empty() {
+        if let (Some(f), Ok(x)) = (unit_factor(k, word), typed_num(num, mark)) {
+            return Some(export_num(x * f, k, u));
+        }
+        if k != Kind::Len {
+            return None;
+        }
+    }
+    match (k, u) {
+        (Kind::Len, Units::Imperial) => parse_edit_length(rest, u).map(|m| m / 0.3048),
+        _ => typed_num(rest.trim(), mark).ok(),
+    }
+}
+
 /// Column filter: case-insensitive substring; for numbers `>5`, `<=3000`, `=2,5`
-/// in display units.
+/// in display units, or with a unit word (`>2.5 m`, `<=12 ft²`); `1..10` is a closed range.
 /// `!...` negates the condition, `<>...` is not-equal, and the Russian keyword for "empty" matches an empty cell.
 pub fn matches(v: &Val, k: Kind, f: &str, u: Units) -> bool {
     let f = f.trim();
@@ -768,6 +819,22 @@ pub fn matches(v: &Val, k: Kind, f: &str, u: Units) -> bool {
         return matches!(v, Val::T(s) if s.trim().is_empty() || s == "—");
     }
     if let (Val::N(x), true) = (v, k.numeric()) {
+        let shown = export_num(*x, k, u);
+        let mark = ui_decimal_mark();
+        if !f.starts_with(['>', '<', '=']) {
+            if let Some((a, b)) = f.split_once("..") {
+                let (ua, ub) = (split_unit(a).1, split_unit(b).1);
+                let lo = operand(a, k, u, mark, Some(ub).filter(|_| ua.is_empty()));
+                let hi = operand(b, k, u, mark, Some(ua).filter(|_| ub.is_empty()));
+                return match (lo, hi) {
+                    (Some(l), Some(h)) => {
+                        let (l, h) = if l <= h { (l, h) } else { (h, l) };
+                        shown >= l - 1e-9 && shown <= h + 1e-9
+                    }
+                    _ => false,
+                };
+            }
+        }
         let ops: [(&str, fn(f64, f64) -> bool); 5] = [
             (">=", |a, b| a >= b - 1e-9),
             ("<=", |a, b| a <= b + 1e-9),
@@ -777,12 +844,7 @@ pub fn matches(v: &Val, k: Kind, f: &str, u: Units) -> bool {
         ];
         for (op, cmp) in ops {
             if let Some(rest) = f.strip_prefix(op) {
-                let shown = export_num(*x, k, u);
-                let want = match (k, u) {
-                    (Kind::Len, Units::Imperial) => parse_edit_length(rest, u).map(|m| m / 0.3048),
-                    _ => typed_num(rest.trim(), ui_decimal_mark()).ok(),
-                };
-                return want.is_some_and(|w| cmp(shown, w));
+                return operand(rest, k, u, mark, None).is_some_and(|w| cmp(shown, w));
             }
         }
     }
@@ -933,6 +995,54 @@ pub fn sum_col(tb: &Table, rows: &[u32], j: usize) -> Option<f64> {
     Some(s)
 }
 
+/// Subtotal-row text of a column without a sum: the shared value, or the word for "varies".
+pub fn common_text(c: Option<&group::Common>) -> String {
+    match c {
+        Some(group::Common::Same(s)) => s.clone(),
+        Some(group::Common::Varies) => crate::tr("elem.multi.varies", &[]),
+        None => String::new(),
+    }
+}
+
+/// Count, smallest and largest number of a column over some rows, in internal units
+/// (display conversion is `export_num`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Agg {
+    pub count: usize,
+    pub min: f64,
+    pub max: f64,
+    /// A value is a formula error ("#..."): the figures omit it.
+    pub err: bool,
+}
+
+/// [`Agg`] of column `j` over `rows`; `None` for a text or reference column and for a column
+/// without a number in these rows.
+pub fn agg_col(tb: &Table, rows: &[u32], j: usize) -> Option<Agg> {
+    let c = &tb.cols[j];
+    if !c.kind.numeric() || REFS.contains(&c.key.as_str()) {
+        return None;
+    }
+    let mut a = Agg { count: 0, min: f64::INFINITY, max: f64::NEG_INFINITY, err: false };
+    for &i in rows {
+        match &tb.rows[i as usize].vals[j] {
+            Val::N(x) if x.is_finite() => {
+                a.count += 1;
+                a.min = a.min.min(*x);
+                a.max = a.max.max(*x);
+            }
+            Val::N(_) => a.err = true,
+            Val::T(t) if t.starts_with('#') => a.err = true,
+            Val::T(_) => {}
+        }
+    }
+    (a.count > 0 || a.err).then_some(a)
+}
+
+/// [`agg_col`] of every column over the visible rows.
+pub fn aggs(tb: &Table, ord: &[u32]) -> Vec<Option<Agg>> {
+    (0..tb.cols.len()).map(|j| agg_col(tb, ord, j)).collect()
+}
+
 /// Totals over visible rows: sums of additive columns; `None` if not summable.
 pub fn totals(tb: &Table, ord: &[u32]) -> Vec<Option<f64>> {
     (0..tb.cols.len()).map(|j| sum_col(tb, ord, j)).collect()
@@ -1080,7 +1190,7 @@ fn export_book(
             group::Line::Head { depth, text, n } => L::Head {
                 text: format!("{}{text} \u{b7} {n}", "  ".repeat(*depth as usize)),
             },
-            group::Line::Sub { depth, tot, n } => L::Sub {
+            group::Line::Sub { depth, tot, n, common, .. } => L::Sub {
                 cells: cols
                     .iter()
                     .enumerate()
@@ -1091,7 +1201,7 @@ fn export_book(
                             let lab = crate::tr("sch.group_total", &[("n", &n.to_string())]);
                             C::Text(format!("{}{lab}", "  ".repeat(*depth as usize)))
                         }
-                        None => C::Text(String::new()),
+                        None => C::Text(common_text(common.get(j))),
                     })
                     .collect(),
             },
@@ -1730,5 +1840,75 @@ mod tests {
         assert_eq!(tb.rows[1].vals[kind], t("\u{414}\u{432}\u{435}\u{440}\u{44c}"));
         let en = build_in(&e, Cat::Panels, false);
         assert_eq!(en.rows[1].vals[kind], t("Door"));
+    }
+
+    #[test]
+    fn filter_between_units_and_decimal_comma() {
+        let m = Units::Metric;
+        // 2.5 m long wall (internal metres), shown as 2500 mm
+        let len = Val::N(2.5);
+        with_mark(DecimalMark::Point, || {
+            assert!(matches(&len, Kind::Len, "2000..3000", m), "bare numbers are mm");
+            assert!(matches(&len, Kind::Len, "2..3 m", m), "unit of one end serves both");
+            assert!(matches(&len, Kind::Len, "2 m..300 cm", m));
+            assert!(!matches(&len, Kind::Len, "2.6..3 m", m));
+            assert!(matches(&len, Kind::Len, "3 m..2", m), "ends in any order");
+            assert!(matches(&len, Kind::Len, ">=2.5 m", m));
+            assert!(matches(&len, Kind::Len, "<2600mm", m));
+            assert!(!matches(&len, Kind::Len, ">2.5 m", m));
+            assert!(matches(&len, Kind::Len, "=2500 mm", m));
+            assert!(matches(&len, Kind::Len, "!3..4 m", m));
+            assert!(matches(&Val::N(12.0), Kind::Area, "10..15 m²", m));
+            assert!(matches(&Val::N(12.0), Kind::Area, ">120 ft²", m), "12 m² = 129 ft²");
+            assert!(matches(&Val::N(0.5), Kind::Vol, "<=500 l", m));
+            assert!(matches(&Val::N(1500.0), Kind::Mass, ">1 t", m));
+            assert!(matches(&Val::N(7.0), Kind::Pct, "5..8 %", m));
+            assert!(!matches(&Val::N(7.0), Kind::Num, "5 m..8", m), "no length unit on a number");
+        });
+        with_mark(DecimalMark::Comma, || {
+            assert!(matches(&len, Kind::Len, "2,4..2,6 m", m));
+            assert!(matches(&Val::N(1.25), Kind::Num, "1,2..1,3", m));
+            assert!(matches(&Val::N(2.5), Kind::Area, "=2,5 m2", m));
+        });
+        with_mark(DecimalMark::Point, || {
+            assert!(matches(&Val::N(1.25), Kind::Num, "1.2..1.3", m));
+        });
+        // imperial display: 1 ft = 0.3048 m
+        assert!(matches(&Val::N(0.3048), Kind::Len, "=1 ft", Units::Imperial));
+        assert!(matches(&Val::N(0.3048), Kind::Len, "300..310 mm", Units::Imperial));
+    }
+
+    #[test]
+    fn aggregates_count_min_max_over_rows() {
+        let mut t = Table {
+            cat: Cat::Walls,
+            cols: vec![
+                col("type", "Type", Kind::Text, Edit::No),
+                col("len", "Length", Kind::Len, Edit::No),
+                col("k", "Coef.", Kind::Num, Edit::No),
+            ],
+            rows: vec![],
+            row_phase: vec![None; 3],
+            phases: vec![],
+        };
+        for (i, (l, k)) in [(2.0, 1.0), (5.0, 4.0), (3.0, 2.0)].into_iter().enumerate() {
+            t.rows.push(Row {
+                sel: None,
+                id: i as i64,
+                sub: 0,
+                vals: vec![Val::T("W".into()), Val::N(l), Val::N(k)],
+            });
+        }
+        let all = aggs(&t, &[0, 1, 2]);
+        assert_eq!(all[0], None, "text is not a quantity");
+        let l = all[1].unwrap();
+        assert_eq!((l.count, l.min, l.max, l.err), (3, 2.0, 5.0, false));
+        // a unitless number has no sum but still count, min and max
+        assert_eq!(totals(&t, &[0, 1, 2])[2], None);
+        let k = agg_col(&t, &[1, 2], 2).unwrap();
+        assert_eq!((k.count, k.min, k.max), (2, 2.0, 4.0));
+        assert_eq!(agg_col(&t, &[], 1), None);
+        t.rows[1].vals[1] = Val::T("#division by 0".into());
+        assert!(agg_col(&t, &[0, 1, 2], 1).unwrap().err);
     }
 }

@@ -129,14 +129,30 @@ pub fn create_schedule(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, St
     let laid = preset.lay(&en, units);
     let rows = laid.ord.len();
     let totals = schedule::totals(&en, &laid.ord);
+    let aggs = schedule::aggs(&en, &laid.ord);
+    let stats = |col: &schedule::Col, a: &schedule::Agg| {
+        json!({"count": a.count,
+            "min": fmt::num(schedule::export_num(a.min, col.kind, units)),
+            "max": fmt::num(schedule::export_num(a.max, col.kind, units))})
+    };
     let sums: Vec<J> = laid
         .cols
         .iter()
         .filter_map(|&j| {
             let col = &en.cols[j];
-            let x = totals.get(j).copied().flatten()?;
-            Some(json!({"col": col.key, "header": schedule::header(col, units),
-                "total": fmt::num(schedule::export_num(x, col.kind, units))}))
+            let sum = totals.get(j).copied().flatten();
+            let a = aggs.get(j).copied().flatten().filter(|a| a.count > 0);
+            if sum.is_none() && a.is_none() {
+                return None;
+            }
+            let mut o = json!({"col": col.key, "header": schedule::header(col, units)});
+            if let Some(x) = sum {
+                o["total"] = json!(fmt::num(schedule::export_num(x, col.kind, units)));
+            }
+            if let Some(a) = &a {
+                o["stats"] = stats(col, a);
+            }
+            Some(o)
         })
         .collect();
     let heads: Vec<J> = laid

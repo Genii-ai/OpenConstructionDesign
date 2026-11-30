@@ -3,7 +3,7 @@
 //! Schedule grouping: rows ordered by the group columns (user sort kept within a group),
 //! a group header with the row count, and subtotals after each group.
 
-use super::{cmp_val, fmt, sum_col, Table};
+use super::{agg_col, cmp_val, fmt, sum_col, Agg, Table};
 use crate::units::Units;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -19,7 +19,19 @@ pub enum Line {
         depth: u8,
         tot: Vec<Option<f64>>,
         n: usize,
+        /// Per column: what the group's rows share, or that they differ.
+        common: Vec<Common>,
+        /// Per column: count, min and max of the group's numbers (`None`: not a quantity).
+        agg: Vec<Option<Agg>>,
     },
+}
+
+/// A column over the rows of one group.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Common {
+    /// Every row has this value (text as displayed, with units).
+    Same(String),
+    Varies,
 }
 
 /// Stably reorders `ord` by the group columns (the sort order is preserved within groups).
@@ -52,6 +64,22 @@ fn sums(tb: &Table, ord: &[u32], span: std::ops::Range<usize>) -> Vec<Option<f64
     (0..tb.cols.len())
         .map(|j| sum_col(tb, &ord[span.clone()], j))
         .collect()
+}
+
+/// What column `j` holds over `rows`: one shared value or `Varies`; same identity as the grouping.
+pub fn common_col(tb: &Table, rows: &[u32], j: usize, u: Units) -> Common {
+    let c = &tb.cols[j];
+    let Some(first) = rows.first().map(|&i| &tb.rows[i as usize].vals[j]) else {
+        return Common::Same(String::new());
+    };
+    let all = rows
+        .iter()
+        .all(|&i| same_group(tb, j, first, &tb.rows[i as usize].vals[j], u));
+    if all {
+        Common::Same(fmt(first, c.kind, u))
+    } else {
+        Common::Varies
+    }
 }
 
 /// Display rows for the ordered `ord` (after `sort`); empty means no grouping.
@@ -89,6 +117,12 @@ pub fn lines(tb: &Table, ord: &[u32], by: &[usize], subtotals: bool, u: Units) -
                     depth: open.len() as u8,
                     tot: sums(tb, ord, st..end),
                     n: end - st,
+                    common: (0..tb.cols.len())
+                        .map(|j| common_col(tb, &ord[st..end], j, u))
+                        .collect(),
+                    agg: (0..tb.cols.len())
+                        .map(|j| agg_col(tb, &ord[st..end], j))
+                        .collect(),
                 });
             }
         }
@@ -293,5 +327,33 @@ mod tests {
             .map(|l| if let Line::Sub { n, .. } = l { *n } else { 0 })
             .sum();
         assert_eq!(sub_n, 5);
+    }
+
+    #[test]
+    fn subtotal_row_shows_common_value_or_varies_in_every_column_type() {
+        let mut t = text_tb(&[("A", 1.0), ("A", 1.0), ("B", 2.0), ("B", 3.0)]);
+        t.cols.push(col("coef", "Coef.", Kind::Num, Edit::No));
+        t.cols.push(col("mark", "Mark", Kind::Text, Edit::No));
+        let more = [(1.5, "x"), (1.5, "X"), (2.0, "y"), (2.5, "z")];
+        for (r, (k, m)) in t.rows.iter_mut().zip(more) {
+            r.vals.extend([Val::N(k), Val::T(m.into())]);
+        }
+        let mut ord: Vec<u32> = (0..4).collect();
+        sort(&t, &mut ord, &[0]);
+        let m = Units::Metric;
+        let commons: Vec<Vec<Common>> = lines(&t, &ord, &[0], true, m)
+            .into_iter()
+            .filter_map(|l| match l {
+                Line::Sub { common, .. } => Some(common),
+                _ => None,
+            })
+            .collect();
+        let shown = |v: f64, k: Kind| Common::Same(fmt(&Val::N(v), k, m));
+        assert_eq!(commons[0][1], shown(1.0, Kind::Len), "length: same in the group");
+        assert_eq!(commons[0][2], shown(1.5, Kind::Num), "number: same");
+        assert_eq!(commons[0][3], Common::Same("x".into()), "text: same up to case");
+        assert_eq!(commons[1][1], Common::Varies);
+        assert_eq!(commons[1][2], Common::Varies);
+        assert_eq!(commons[1][3], Common::Varies);
     }
 }

@@ -540,7 +540,7 @@ impl View {
                             fr.top()..=fr.bottom(),
                         );
                         let hint = if tb.cols[j].kind.numeric() {
-                            ">0  <10  =5".to_string()
+                            ">0  1..10  =5".to_string()
                         } else {
                             crate::tr("sch.ui.filter_hint", &[])
                         };
@@ -956,7 +956,7 @@ fn group_line(
                 pri,
             );
         }
-        Line::Sub { depth, tot, n } => {
+        Line::Sub { depth, tot, n, common, agg } => {
             for (k, &j) in cols.iter().enumerate() {
                 let c = &tb.cols[j];
                 let r =
@@ -968,9 +968,25 @@ fn group_line(
                         false,
                         *depth as f32 * 14.0,
                     ),
-                    None => continue,
+                    None => (super::common_text(common.get(j)), c.kind.numeric(), 0.0),
                 };
+                if s.is_empty() {
+                    continue;
+                }
                 cols::paint_cell(ui, r, indent, &s, body.clone(), sec, right);
+                if let Some(a) = agg.get(j).copied().flatten().filter(|a| a.count > 0) {
+                    let at = |x: f64| fmt(&Val::N(x), c.kind, u);
+                    let tip = crate::tr(
+                        "sch.agg_tip",
+                        &[
+                            ("n", &fmt_num(a.count as f64, 0)),
+                            ("min", &at(a.min)),
+                            ("max", &at(a.max)),
+                        ],
+                    );
+                    ui.interact(r, ui.id().with(("sch.agg", rr.min.y as i32, j)), Sense::hover())
+                        .on_hover_text(tip);
+                }
             }
             p.line_segment(
                 [rr.left_bottom(), rr.right_bottom()],
