@@ -209,6 +209,8 @@ limits! {
         tools: [], doc: "", src: ["app/src/ai/ui/mod.rs::MAX_AUTO_CONTINUES"];
     GLOW_BOXES = "glow_boxes", 200, Count, G, "elements an Apply outlines in the view; past it the outline would cost more than it shows",
         tools: [], doc: "", src: ["app/src/ai/applied_glow.rs::MAX_BOXES"];
+    EVAL_RUN_CALLS = "eval_run_calls", 120, Count, G, "a scripted eval run of 40 turns stays within one test budget",
+        tools: [], doc: "", src: ["app/src/ai/eval/gbuild.rs::MAX_CALLS"];
     QUERY_PAGE = "query_page", 100, Count, G, "one reply stays small enough to read",
         tools: ["query_relations", "query_spatial"], doc: "returns at most {n} rows per call (limit); page on with offset", src: [];
     QUERY_DEFAULT = "query_default", 20, Count, G, "rows a query returns when no limit is given",

@@ -14,7 +14,7 @@ pub type Steps = Vec<Vec<Script>>;
 
 /// A turn holds this many calls; a run holds 40 turns and 120 calls (`run_case`).
 const CALLS_PER_TURN: usize = 6;
-const MAX_CALLS: usize = 120;
+const MAX_CALLS: usize = ddc_ai::limits::EVAL_RUN_CALLS.us();
 
 /// Tool calls in the order the model makes them: levels first, then the elements on them.
 #[derive(Default)]
