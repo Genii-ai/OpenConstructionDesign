@@ -39,7 +39,8 @@ env:
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 240
+    # a branch run that needs longer is a full app suite: use app_filter or the sharded ci run instead
+    timeout-minutes: 120
     steps:
       # the text lints compare bytes, so check out with LF as on the dev machines
       - run: git config --global core.autocrlf false
