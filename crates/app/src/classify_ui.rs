@@ -27,6 +27,9 @@ pub enum Scope {
     Selection,
     /// Every element of the categories in the selection.
     Categories,
+    /// The types of the selected elements: the code reaches every element of the type that
+    /// has no code of its own.
+    Types,
 }
 
 #[derive(Default)]
@@ -81,6 +84,15 @@ pub fn targets(ed: &Editor, scope: Scope) -> Vec<Target> {
                 }
             }
         }
+    }
+    if scope == Scope::Types {
+        picked = picked
+            .into_iter()
+            .filter_map(|(table, id, cat)| {
+                let t = ed.model.type_ref(table, id).ok().flatten()?;
+                Some((t.kind.table(), t.id, cat))
+            })
+            .collect();
     }
     picked.sort();
     picked.dedup();
@@ -153,11 +165,16 @@ pub fn assign(
     }
     let n = ts.len();
     let write = code.is_some();
+    // targets that are type rows need a type parameter, element targets a per-element one
+    let per_type = ts.iter().any(|t| ddc_model::PARAM_TYPE_OF.iter().any(|x| x.1 == t.0));
     ed.run_op(OpFn(Arc::new(move |m| {
         let id = match m.param_by_name(&name)? {
             Some(d) => {
-                if d.spec.ptype != ParamType::Text || d.spec.per_type {
+                if d.spec.ptype != ParamType::Text {
                     return Err(ddc_model::Error::Invalid("cls.err.not_text".into()));
+                }
+                if d.spec.per_type != per_type {
+                    return Err(ddc_model::Error::Invalid("cls.err.scope_kind".into()));
                 }
                 let missing: Vec<String> =
                     cats.iter().filter(|c| !d.spec.categories.contains(c)).cloned().collect();
@@ -171,7 +188,7 @@ pub fn assign(
             None => m.add_param(&ParamSpec {
                 name: name.clone(),
                 ptype: ParamType::Text,
-                per_type: false,
+                per_type,
                 unit: String::new(),
                 group: "Classification".into(),
                 guid: None,
@@ -230,11 +247,15 @@ pub fn body(ui: &mut egui::Ui, w: &mut Win, ed: &mut Editor, cat: &Catalog) -> b
     let th = ddc_ui::theme::of(ui.ctx());
     ui.add(egui::Label::new(cat.t("cls.lead")).wrap());
     ui.add_space(space::XS);
-    let items = [cat.t("cls.scope.sel"), cat.t("cls.scope.cats")];
+    let items = [cat.t("cls.scope.sel"), cat.t("cls.scope.cats"), cat.t("cls.scope.types")];
     let items: Vec<&str> = items.iter().map(String::as_str).collect();
-    let at = usize::from(w.scope == Scope::Categories);
+    let at = match w.scope {
+        Scope::Selection => 0,
+        Scope::Categories => 1,
+        Scope::Types => 2,
+    };
     if let Some(i) = widgets::segmented(ui, &th, &items, at) {
-        w.scope = if i == 1 { Scope::Categories } else { Scope::Selection };
+        w.scope = [Scope::Selection, Scope::Categories, Scope::Types][i.min(2)];
     }
     let ts = targets(ed, w.scope);
     if ts.is_empty() {
@@ -394,6 +415,29 @@ mod tests {
     }
 
     #[test]
+    fn types_scope_writes_the_code_on_the_type_and_elements_without_a_code_follow_it() {
+        let mut ed = room_editor();
+        let w0 = ed.walls[0].id;
+        ed.selection = vec![Sel::Wall(w0)];
+        let ts = targets(&ed, Scope::Types);
+        let ty = ed.model.type_ref("wall", w0).unwrap().unwrap();
+        assert_eq!(ts, vec![(ty.kind.table(), ty.id, "wall")]);
+        assert_eq!(assign(&mut ed, "Building", Some("21.10"), &ts).unwrap(), 1);
+        let d = ed.model.param_by_name("Classification.Building").unwrap().unwrap();
+        let on_type = ed.model.param_value_of(&d, ty.kind.table(), ty.id).unwrap().map(|v| v.text());
+        assert_eq!(on_type.as_deref(), Some("21.10"));
+        // the element reads the code of its type
+        let own = ed.model.param_value_of(&d, "wall", w0).unwrap().map(|v| v.text());
+        assert_eq!(own.as_deref(), Some("21.10"));
+        ed.undo();
+        assert!(systems(&ed).is_empty());
+        // a system made for elements cannot take type codes, and the other way round
+        let el = targets(&ed, Scope::Selection);
+        assign(&mut ed, "Own", Some("1"), &el).unwrap();
+        assert!(assign(&mut ed, "Own", Some("2"), &ts).unwrap_err().contains("cls.err.scope_kind"));
+    }
+
+    #[test]
     fn clear_removes_the_code_and_refusals_name_the_field() {
         let mut ed = room_editor();
         ed.selection = vec![Sel::Wall(ed.walls[0].id)];
@@ -434,10 +478,10 @@ mod tests {
         for lang in [Lang::En, Lang::Ru] {
             let cat = Catalog::new(lang);
             for k in [
-                "cls.lead", "cls.scope.sel", "cls.scope.cats", "cls.empty", "cls.empty_hint",
+                "cls.lead", "cls.scope.sel", "cls.scope.cats", "cls.scope.types", "cls.empty", "cls.empty_hint",
                 "cls.elements", "cls.count", "cls.system", "cls.code", "cls.now", "cls.no_code",
                 "cls.assign", "cls.clear", "cls.done", "cls.cleared", "cls.err.nothing",
-                "cls.err.no_system", "cls.err.long_system", "cls.err.no_code",
+                "cls.err.no_system", "cls.err.long_system", "cls.err.no_code", "cls.err.scope_kind",
                 "cls.err.not_text", "cls.err.other", "view_gfx.cat.wall", "dlg.close",
             ] {
                 assert_ne!(cat.t(k), k, "{lang:?} {k}");

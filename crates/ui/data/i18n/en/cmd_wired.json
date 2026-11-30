@@ -2,7 +2,6 @@
  "pdfu.pick_title": "Choose PDF drawings",
  "pdfu.filter": "PDF drawings",
  "pdfu.not_pdf": "{name} is not a PDF. Choose .pdf files, or use Import drawing for other formats.",
-
  "wpw.lead": "New 3D points are placed on the work plane. Put it on a level, on a reference plane, on a face or through three points.",
  "wpw.now": "Now",
  "wpw.now.level": "{level}, {offset} above",
@@ -21,11 +20,9 @@
  "wpw.face": "Pick a face",
  "wpw.points": "Three points",
  "wpw.reset": "Back to the active level",
-
  "mep.err.cut_ends": "Choose a point on a straight part of the run, away from its ends and bends.",
  "mep.err.cut_device": "This run connects a device. Insert the fitting on the run it joins.",
  "mep.err.same_size": "The new size is the same as the run's. Choose another size.",
-
  "fit.lead": "Choose what to insert into the selected run. The network checks the fitting fits and refuses it whole when it does not.",
  "fit.size": "Size",
  "fit.length": "Length",
@@ -47,10 +44,10 @@
  "fit.add_cap": "Add cap",
  "fit.err.one": "Select one duct, pipe, tray or conduit run first.",
  "fit.err.other": "The fitting was not inserted: {e}",
-
  "cls.lead": "A classification system is a text parameter Classification.<system>. Type a code and assign it to the selection or to every element of its categories.",
  "cls.scope.sel": "Selected elements",
  "cls.scope.cats": "All of their categories",
+ "cls.scope.types": "Types of the selection",
  "cls.empty": "Nothing selected",
  "cls.empty_hint": "Select the elements to classify, then come back here.",
  "cls.elements": "Elements",
@@ -68,8 +65,8 @@
  "cls.err.long_system": "The system name is too long.",
  "cls.err.no_code": "Type the code to assign.",
  "cls.err.not_text": "A parameter with this name exists and does not hold text per element. Choose another system name.",
+ "cls.err.scope_kind": "This system holds codes of the other kind (elements or types). Choose another system name.",
  "cls.err.other": "The codes were not written: {e}",
-
  "wprof.lead": "The wall's outline seen from its start side: along the wall from its start, height above its base. Drag the points or type them.",
  "wprof.rect": "Rectangle",
  "wprof.gable": "Gable",
@@ -91,7 +88,6 @@
  "wprof.err.few": "The outline needs at least three points that enclose an area.",
  "wprof.err.cross": "The outline crosses itself. Move a point so the edges do not cross.",
  "wprof.err.model": "The profile was not applied: {e}",
-
  "why.what": "What it is",
  "why.what.text": "{what}, number {id}.",
  "why.level": "Level",
@@ -148,7 +144,6 @@
  "why.none": "Select one element",
  "why.many": "Several elements are selected",
  "why.none_hint": "Select one element and this window explains it.",
-
  "where.lead": "Type what you are looking for in your own words, for example the name another program uses for it.",
  "where.search": "What are you looking for?",
  "where.empty": "Type a word to search",
@@ -160,7 +155,6 @@
  "where.keys": "Keys: {keys}",
  "where.show": "Show",
  "where.run": "Run",
-
  "whereis.arch.floor": "slab, deck, floor plate, storey slab",
  "whereis.arch.component": "family, block, object, furniture, place object, insert object",
  "whereis.arch.refplane": "construction line, guide line, reference line, axis line",
