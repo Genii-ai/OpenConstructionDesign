@@ -496,7 +496,7 @@ pub(crate) fn plan_sig(ed: &Editor) -> String {
         .map(|a| (a.id, a.shape))
         .collect();
     format!(
-        "{:?}|{:?}|{slabs:?}|{bodies:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{rooms:?}|{annos:?}",
+        "{:?}|{:?}|{slabs:?}|{bodies:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{rooms:?}|{annos:?}|{:?}",
         ed.plan,
         ed.openings,
         layer.polys,
@@ -504,7 +504,8 @@ pub(crate) fn plan_sig(ed: &Editor) -> String {
         ed.mass_plan,
         layer.grids,
         layer.refs,
-        layer.stairs
+        layer.stairs,
+        ed.curtain_lines
     )
 }
 
