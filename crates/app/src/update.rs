@@ -133,7 +133,7 @@ fn load_settings() -> Settings {
 
 fn save_settings(s: &Settings) {
     if let Some(p) = settings_path() {
-        let _ = std::fs::write(p, s.text());
+        let _ = crate::safe_file::write_atomic_mkdir(&p, s.text().as_bytes());
     }
 }
 
@@ -175,7 +175,7 @@ fn load_release() -> Option<Release> {
 
 fn save_release(r: &Release) {
     if let Some(p) = release_path() {
-        let _ = std::fs::write(p, release_text(r));
+        let _ = crate::safe_file::write_atomic_mkdir(&p, release_text(r).as_bytes());
     }
 }
 

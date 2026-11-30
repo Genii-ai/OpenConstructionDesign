@@ -42,6 +42,14 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
     Ok(())
 }
 
+/// `write_atomic` that first creates the parent folder (a fresh profile has none yet).
+pub fn write_atomic_mkdir(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    write_atomic(path, data)
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Notice {
     /// Main file was unusable; the backup was loaded.
@@ -201,6 +209,16 @@ mod tests {
             panic!("no notice")
         };
         assert_eq!(std::fs::read_to_string(d.join(broken)).unwrap(), "junk");
+    }
+
+    #[test]
+    fn write_creates_missing_folder() {
+        let d = dir("mk").join("a").join("b");
+        let p = d.join("p.txt");
+        write_atomic_mkdir(&p, b"a=1
+").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "a=1
+");
     }
 
     #[test]

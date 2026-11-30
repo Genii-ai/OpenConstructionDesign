@@ -93,10 +93,7 @@ pub fn track(g: Geom) {
     }
     *last = Some(g);
     if let Some(f) = file() {
-        if let Some(d) = f.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
-        let _ = std::fs::write(f, format(&g));
+        let _ = crate::safe_file::write_atomic_mkdir(&f, format(&g).as_bytes());
     }
 }
 

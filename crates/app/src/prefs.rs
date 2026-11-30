@@ -530,10 +530,7 @@ look.icons={}
         let Some(p) = &self.path else {
             return Ok(());
         };
-        if let Some(d) = p.parent() {
-            std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
-        }
-        crate::safe_file::write_atomic(p, self.text().as_bytes()).map_err(|e| e.to_string())
+        crate::safe_file::write_atomic_mkdir(p, self.text().as_bytes()).map_err(|e| e.to_string())
     }
 }
 
@@ -821,4 +818,53 @@ fn ai_limit_settings_persist_clamp_and_apply() {
     assert!(ddc_ai::limits::describe("copy_elements").contains("900"));
     Prefs::default().apply();
     assert_eq!(crate::ai::modify_cmds::max_copies(), 200);
+}
+
+#[cfg(test)]
+mod disk_tests {
+    use super::*;
+
+    fn dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("ddc-k9-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn saved_prefs_reload_equal_from_a_fresh_config_dir() {
+        let path = dir("rt").join("cfg").join("ddc-editor").join("prefs.txt");
+        let mut p = Prefs {
+            path: Some(path.clone()),
+            area_decimals: 1,
+            volume_decimals: 4,
+            frac_denominator: 64,
+            theme: "dark".into(),
+            start_units: "imperial".into(),
+            recent_projects: vec!["/home/u/a.ddc".into()],
+            ribbon_small: true,
+            ..Prefs::default()
+        };
+        p.touch_project("/home/u/b.ddc");
+        p.try_save().expect("a missing config folder is created");
+        let back = Prefs::load_from(Some(path));
+        assert_eq!(back, p);
+    }
+
+    #[test]
+    fn corrupt_prefs_fall_back_without_touching_other_files() {
+        let d = dir("bad");
+        std::fs::create_dir_all(&d).unwrap();
+        let path = d.join("prefs.txt");
+        let other = d.join("update.txt");
+        std::fs::write(&other, "freq=daily\n").unwrap();
+        std::fs::write(&path, "garbage without newline").unwrap();
+        let back = Prefs::load_from(Some(path.clone()));
+        assert_eq!(back.area_decimals, Prefs::default().area_decimals);
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "freq=daily\n");
+        assert!(d.join("prefs.txt.broken").exists(), "the damaged copy is kept");
+        // one bad line does not drop the good ones
+        std::fs::write(&path, "start.units=imperial\n\u{1}junk\ntheme=dark\n").unwrap();
+        let b = Prefs::load_from(Some(path));
+        assert_eq!((b.start_units.as_str(), b.theme.as_str()), ("imperial", "dark"));
+    }
 }

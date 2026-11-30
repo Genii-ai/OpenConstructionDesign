@@ -170,10 +170,22 @@ pub fn free_id(existing: &[String]) -> String {
 
 /// The editor's settings folder (`<config>/ddc-editor`), shared by the window and the CLI.
 pub fn default_data_dir() -> Option<PathBuf> {
-    let base = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from))
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+    let env = |k: &str| std::env::var_os(k);
+    data_dir_from(env("APPDATA"), env("XDG_CONFIG_HOME"), env("HOME"), env("USERPROFILE"))
+}
+
+/// `APPDATA`, else `XDG_CONFIG_HOME`, else `<home>/.config`. An empty or relative value is
+/// ignored (the spec says so for XDG, and it would otherwise write into the working folder).
+pub fn data_dir_from(
+    appdata: Option<std::ffi::OsString>,
+    xdg: Option<std::ffi::OsString>,
+    home: Option<std::ffi::OsString>,
+    userprofile: Option<std::ffi::OsString>,
+) -> Option<PathBuf> {
+    let abs = |v: Option<std::ffi::OsString>| v.map(PathBuf::from).filter(|p| p.is_absolute());
+    let base = abs(appdata)
+        .or_else(|| abs(xdg))
+        .or_else(|| abs(home).or_else(|| abs(userprofile)).map(|h| h.join(".config")))?;
     Some(base.join("ddc-editor"))
 }
 
@@ -713,5 +725,43 @@ mod tests {
             build_provider(&p, None, EgressGuard::default()),
             Err(ProviderError::Auth)
         ));
+    }
+}
+
+#[cfg(test)]
+mod data_dir_tests {
+    use super::data_dir_from;
+    use std::ffi::OsString;
+    use std::path::PathBuf;
+
+    fn o(s: &str) -> Option<OsString> {
+        Some(s.into())
+    }
+    #[cfg(unix)]
+    const H: &str = "/home/u";
+    #[cfg(windows)]
+    const H: &str = r"C:\Users\u";
+
+    #[test]
+    fn linux_prefers_xdg_then_home_config() {
+        let x = if cfg!(windows) { r"C:\x" } else { "/x" };
+        assert_eq!(data_dir_from(None, o(x), o(H), None), Some(PathBuf::from(x).join("ddc-editor")));
+        assert_eq!(
+            data_dir_from(None, None, o(H), None),
+            Some(PathBuf::from(H).join(".config").join("ddc-editor"))
+        );
+    }
+
+    #[test]
+    fn empty_or_relative_values_are_ignored() {
+        assert_eq!(
+            data_dir_from(o(""), o("rel/x"), o(H), None),
+            Some(PathBuf::from(H).join(".config").join("ddc-editor"))
+        );
+        assert_eq!(data_dir_from(None, None, o("."), None), None);
+        assert_eq!(
+            data_dir_from(None, None, None, o(H)),
+            Some(PathBuf::from(H).join(".config").join("ddc-editor"))
+        );
     }
 }
