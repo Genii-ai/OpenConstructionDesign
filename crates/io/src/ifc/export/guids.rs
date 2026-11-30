@@ -116,6 +116,10 @@ pub(super) struct Guids {
     /// namespace of generated ids (main source; empty for a model that was never imported)
     seed: String,
     done: HashMap<(String, i64), String>,
+    /// (parent GlobalId, part key) -> GlobalId the importer read for a folded part
+    parts: HashMap<(String, String), String>,
+    /// parts written so far per (parent kind, parent row, class): the next part key's number
+    part_no: HashMap<(String, i64, String), usize>,
     used: HashSet<String>,
     pub warnings: Vec<String>,
 }
@@ -196,6 +200,20 @@ impl Guids {
                 *slot = (rank, g);
             }
         }
+        let mut parts = HashMap::new();
+        // a store from before parts were kept has no such table
+        if let Ok(mut st) = sql.prepare("SELECT parent, part, guid FROM ext_part ORDER BY source") {
+            let it = st
+                .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get::<_, String>(2)?)))
+                .map_err(e)?;
+            for r in it {
+                let (k, g): ((String, String), String) = r.map_err(e)?;
+                if is_global_id(&g) {
+                    reserved.insert(g.clone());
+                    parts.entry(k).or_insert(g);
+                }
+            }
+        }
         let owner = Self::owners(model, &ext);
         let mut reserved = reserved;
         if let Some(p) = &project {
@@ -213,6 +231,8 @@ impl Guids {
                 main.to_string()
             },
             done: HashMap::new(),
+            parts,
+            part_no: HashMap::new(),
             used: HashSet::new(),
             warnings: vec![],
         })
@@ -292,6 +312,44 @@ impl Guids {
     /// the same text within one export.
     pub(super) fn get(&mut self, kind: &str, id: i64) -> String {
         self.get_via(kind, id, &[])
+    }
+
+    /// GlobalId of a part of element `id` (`kind` is `<parent kind>-<part>/<n>`, `class` the IFC
+    /// class written): the one the importer read for the same part of the parent, when the
+    /// parent kept its imported id; otherwise as `get`. Parts are matched by class and order.
+    pub(super) fn get_part(&mut self, kind: &str, id: i64, class: &str) -> String {
+        let key = (kind.to_string(), id);
+        if self.done.contains_key(&key) {
+            return self.get(kind, id);
+        }
+        let Some(parent) = kind.split('/').next().and_then(|h| h.split('-').next()) else {
+            return self.get(kind, id);
+        };
+        let n = self
+            .part_no
+            .entry((parent.to_string(), id, class.to_string()))
+            .or_default();
+        let part = format!("{class}#{n}");
+        *n += 1;
+        let want = self
+            .done
+            .get(&(parent.to_string(), id))
+            .and_then(|pg| self.parts.get(&(pg.clone(), part)))
+            .cloned();
+        match want {
+            Some(w) if !self.used.contains(&w) => {
+                self.used.insert(w.clone());
+                self.done.insert(key, w.clone());
+                format!("'{w}'")
+            }
+            Some(w) => {
+                self.warnings.push(format!(
+                    "{kind} {id}: GlobalId {w} is already used, generated a new one"
+                ));
+                self.get(kind, id)
+            }
+            None => self.get(kind, id),
+        }
     }
 
     /// As `get`, for an entity that stands for several imported rows (`via`: (table, row)): the

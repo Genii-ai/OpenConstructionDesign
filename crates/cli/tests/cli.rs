@@ -764,3 +764,85 @@ fn run_without_level_lands_on_the_ground_level() {
     let w = v["steps"].to_string();
     assert!(w.contains("no level at elevation 0"), "{w}");
 }
+
+/// GlobalIds of rooted entities (22 characters, first attribute) in file order.
+fn global_ids(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|l| {
+            let (_, rest) = l.split_once('=')?;
+            let (class, args) = rest.trim().split_once("('")?;
+            let (g, _) = args.split_once('\'')?;
+            (g.len() == 22 && class.starts_with("IFC")).then(|| (class.into(), g.into()))
+        })
+        .collect()
+}
+
+/// The same file with every GlobalId changed to one the exporter would not generate.
+fn foreign_ids(text: &str) -> String {
+    let mut out = text.to_string();
+    for (_, g) in global_ids(text) {
+        let rev: String = g[1..].chars().rev().collect();
+        out = out.replace(&format!("'{g}'"), &format!("'{}{rev}'", &g[..1]));
+    }
+    out
+}
+
+#[test]
+fn open_ifc_keeps_global_ids() {
+    let d = tmp("guid_keep");
+    let mut m = Model::open(":memory:").unwrap();
+    let lv = m.add_level("L0", 0.0).unwrap();
+    let wt = m
+        .add_wall_type("W200", &[LayerSpec { material: "masonry".into(), thickness: 0.2 }])
+        .unwrap();
+    let st = m
+        .add_slab_type("S250", &[LayerSpec { material: "concrete".into(), thickness: 0.25 }])
+        .unwrap();
+    let p = [(0.0, 0.0), (5.0, 0.0), (5.0, 4.0), (0.0, 4.0)];
+    for k in 0..4 {
+        let w = m
+            .add_wall(&WallSpec {
+                a: p[k],
+                b: p[(k + 1) % 4],
+                level: lv,
+                base_offset: 0.0,
+                height: 3.0,
+                wall_type: wt,
+                offset0: None,
+            })
+            .unwrap();
+        if k == 0 {
+            let o = ddc_model::OpeningSpec {
+                along: 1.0,
+                width: 0.9,
+                sill: 0.0,
+                height: 2.1,
+                kind: "door".into(),
+            };
+            m.add_opening(w, &o).unwrap();
+        }
+    }
+    m.add_slab(&ddc_model::SlabSpec {
+        level: lv,
+        slab_type: st,
+        offset: 0.0,
+        outer: p.to_vec(),
+        holes: vec![],
+    })
+    .unwrap();
+    for (fmt, schema) in [("ifc4", ddc_io::ifc::IfcSchema::Ifc4), ("ifc2x3", ddc_io::ifc::IfcSchema::Ifc2x3)] {
+        let o = ddc_io::ifc::IfcOptions { schema, ..Default::default() };
+        let (text, _) = ddc_io::ifc::export_ifc_with(&m, &o).unwrap();
+        let src = d.join(format!("in_{fmt}.ifc"));
+        std::fs::write(&src, foreign_ids(&text)).unwrap();
+        let out = d.join(format!("out_{fmt}.ifc"));
+        let r = ddc(&["open", s(&src), "--export", fmt, s(&out)]);
+        assert_eq!(r.status.code(), Some(0), "{}", String::from_utf8_lossy(&r.stdout));
+        let want = global_ids(&std::fs::read_to_string(&src).unwrap());
+        let got = global_ids(&std::fs::read_to_string(&out).unwrap());
+        let skip = |c: &str| c.starts_with("IFCREL") || c.starts_with("IFCPROPERTY") || c.ends_with("TYPE") || c.ends_with("STYLE") || c.starts_with("IFCELEMENTQUANTITY");
+        let lost: Vec<_> = want.iter().filter(|w| !skip(&w.0) && !got.contains(w)).collect();
+        assert!(lost.is_empty(), "{fmt}: GlobalIds lost: {lost:?}");
+        assert!(want.iter().any(|w| w.0 == "IFCPROJECT"), "{fmt}: no project");
+    }
+}

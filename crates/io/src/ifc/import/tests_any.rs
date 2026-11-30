@@ -1767,6 +1767,7 @@ type \"Chair\" W=1m
         index: 0,
         guid: "0000000000000000000H01".into(),
         props: vec![],
+        parts: vec![],
     });
     pl
 }

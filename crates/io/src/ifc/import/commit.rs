@@ -96,6 +96,10 @@ struct Linker<'a> {
     elems: HashMap<(&'static str, usize), (&'a str, &'a [PProp])>,
     /// guid → (kind, row) already linked for this source
     linked: HashMap<String, (String, i64)>,
+    /// (kind, plan index) → parts folded into the element
+    parts: HashMap<(&'static str, usize), &'a [(String, String)]>,
+    /// GlobalIds of all plan elements
+    guids: HashSet<&'a str>,
     seen: HashSet<String>,
     sync: Outcome,
     /// (table, id, state before) of rows being rewritten
@@ -282,6 +286,29 @@ impl<'a> Linker<'a> {
         Ok(())
     }
 
+    /// Part GlobalIds of an element that the importer folded into one row. Replaced as a set:
+    /// a re-import of the same element rewrites them. A GlobalId that is an element of its own
+    /// here is not a part.
+    fn store_parts(&mut self, parent: &str, parts: &[(String, String)]) -> Result<(), Error> {
+        if parent.is_empty() {
+            return Ok(());
+        }
+        self.db.execute(
+            "DELETE FROM ext_part WHERE source=?1 AND parent=?2",
+            params![self.source, parent],
+        )?;
+        for (key, g) in parts {
+            if self.guids.contains(g.as_str()) {
+                continue;
+            }
+            self.db.execute(
+                "INSERT OR REPLACE INTO ext_part(source,parent,part,guid) VALUES (?1,?2,?3,?4)",
+                params![self.source, parent, key, g],
+            )?;
+        }
+        Ok(())
+    }
+
     /// After writing row `id` of plan element (kind, index): merge with the last import (or link
     /// a new row), properties, change count.
     fn done(&mut self, kind: &'static str, index: usize, id: i64) -> Result<(), Error> {
@@ -290,6 +317,8 @@ impl<'a> Linker<'a> {
         };
         self.tick(kind)?;
         let db = self.db;
+        let parts = self.parts.get(&(kind, index)).copied().unwrap_or(&[]);
+        self.store_parts(guid, parts)?;
         // parameter values held in `pparam_val` are merged one by one in `write_params`
         let theirs = generic_props(db, kind, id, props)?;
         let mine = self
@@ -689,6 +718,8 @@ pub(in crate::ifc) fn commit_with_ctl(
             .map(|e| ((e.kind, e.index), (e.guid.as_str(), e.props.as_slice())))
             .collect(),
         linked,
+        parts: pl.elems.iter().map(|e| ((e.kind, e.index), e.parts.as_slice())).collect(),
+        guids: pl.elems.iter().map(|e| e.guid.as_str()).collect(),
         seen: HashSet::new(),
         sync: Outcome::default(),
         pending: None,

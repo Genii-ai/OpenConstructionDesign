@@ -188,6 +188,10 @@ CREATE TABLE IF NOT EXISTS room_qty(room INTEGER PRIMARY KEY, area REAL NOT NULL
 -- \u{441}\u{432}\u{43e}\u{439}\u{441}\u{442}\u{432}\u{430} \u{43b}\u{44e}\u{431}\u{43e}\u{439} \u{441}\u{442}\u{440}\u{43e}\u{43a}\u{438} (value — bool/int/real/text, unit — \u{441}\u{442}\u{440}\u{43e}\u{43a}\u{430} \u{435}\u{434}\u{438}\u{43d}\u{438}\u{446}\u{44b} \u{438}\u{43b}\u{438} '').
 CREATE TABLE IF NOT EXISTS ext_ref(source TEXT NOT NULL DEFAULT '', guid TEXT NOT NULL, kind TEXT NOT NULL,
     ref INTEGER NOT NULL, PRIMARY KEY(source, guid));
+-- Parts an importer folded into one row (stair flights, landings...): GlobalId of the part by the
+-- GlobalId of its parent element and a part key; the exporter writes them back.
+CREATE TABLE IF NOT EXISTS ext_part(source TEXT NOT NULL, parent TEXT NOT NULL, part TEXT NOT NULL,
+    guid TEXT NOT NULL, PRIMARY KEY(source, parent, part));
 CREATE TABLE IF NOT EXISTS mesh(id INTEGER PRIMARY KEY, level INTEGER, category TEXT NOT NULL,
     name TEXT NOT NULL, positions BLOB NOT NULL, indices BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS prop(kind TEXT NOT NULL, ref INTEGER NOT NULL, key TEXT NOT NULL,

@@ -211,6 +211,9 @@ pub struct PElem {
     pub index: usize,
     pub guid: String,
     pub props: Vec<PProp>,
+    /// Aggregated parts folded into this element: (part key, GlobalId). The key is the part's
+    /// class and its place among the parts of that class, which the exporter reproduces.
+    pub parts: Vec<(String, String)>,
 }
 
 /// Generic mesh: world positions, triangle indices.
@@ -1469,13 +1472,19 @@ pub fn plan(f: &StepFile) -> Result<Plan, ImportError> {
             .unwrap_or_default()
             .to_string()
     };
+    let mut kids_of: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (&child, &parent) in &aggregated {
+        kids_of.entry(parent).or_default().push(child);
+    }
     let link = |pl: &mut Plan, kind: &'static str, index: usize, id: u32, guid: String| {
         let props = ctx.element(id);
+        let parts = part_ids(f, &kids_of, id);
         pl.elems.push(PElem {
             kind,
             index,
             guid,
             props,
+            parts,
         });
     };
 
@@ -1535,6 +1544,7 @@ pub fn plan(f: &StepFile) -> Result<Plan, ImportError> {
             index: pl.levels.len(),
             guid: guid_of(id),
             props: vec![],
+            parts: vec![],
         });
         pl.levels.push(PLevel {
             name,
@@ -1762,6 +1772,7 @@ pub fn plan(f: &StepFile) -> Result<Plan, ImportError> {
                         index: n,
                         guid: guid_of(x),
                         props: vec![],
+                        parts: vec![],
                     });
                 }
             }
@@ -2225,6 +2236,26 @@ pub fn plan(f: &StepFile) -> Result<Plan, ImportError> {
     pl.report.railings = pl.railings.len();
     pl.report.footings = pl.footings.len() + pl.strip_footings.len();
     Ok(pl)
+}
+
+/// GlobalIds of the parts aggregated under `id`, keyed by class and order within the class.
+fn part_ids(f: &StepFile, kids_of: &HashMap<u32, Vec<u32>>, id: u32) -> Vec<(String, String)> {
+    let mut kids = kids_of.get(&id).cloned().unwrap_or_default();
+    kids.sort_unstable();
+    let mut n: HashMap<&str, usize> = HashMap::new();
+    let mut out = vec![];
+    for k in kids {
+        let (Some(ty), Some(e)) = (f.type_of(k), f.get(k)) else {
+            continue;
+        };
+        let Some(g) = Rd::arg(e, 0).as_str().filter(|g| super::step::is_global_id(g)) else {
+            continue;
+        };
+        let at = n.entry(ty).or_default();
+        out.push((format!("{ty}#{at}"), g.to_string()));
+        *at += 1;
+    }
+    out
 }
 
 /// World mesh of a product's body representation.

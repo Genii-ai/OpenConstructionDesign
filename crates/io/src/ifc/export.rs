@@ -124,7 +124,11 @@ impl Ctx {
         p
     }
     fn rooted(&mut self, name: &str, kind: &str, id: i64, label: &str, rest: &[String]) -> u32 {
-        let g = self.g.get(kind, id);
+        let g = if kind.contains('/') {
+            self.g.get_part(kind, id, name)
+        } else {
+            self.g.get(kind, id)
+        };
         let mut a = vec![g, NONE.into(), text(label), NONE.into()];
         a.extend_from_slice(rest);
         let ent = self.s.add(name, &a);
