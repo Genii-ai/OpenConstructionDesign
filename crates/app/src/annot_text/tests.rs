@@ -809,3 +809,27 @@ fn plan_tool_targets_are_not_in_the_drafting_tool_view() {
     sync_drafting(&mut e, d);
     assert!(in_tool_view(&e, Sel::Anno(did)));
 }
+
+#[test]
+fn detail_line_takes_typed_lengths_like_the_wall_tool() {
+    let mut e = editor();
+    arm(&mut e, Kind::DetailLine, Lang::En);
+    clicks(&mut e, &[(0.0, 0.0)]);
+    e.handle(Event::Move(v2(1.0, 0.0)));
+    let typed = |e: &mut Editor, s: &str| {
+        for c in s.chars() {
+            e.handle(Event::Char(c));
+        }
+        e.handle(Event::Key(Key::Enter));
+    };
+    typed(&mut e, "3000");
+    typed(&mut e, "2000<90");
+    e.handle(Event::Key(Key::Enter));
+    let all = plan(&e);
+    assert_eq!(all.len(), 1, "typed points finish into one line");
+    let AnnoShape::Line { pts, .. } = &all[0].shape else { panic!("{:?}", all[0].shape) };
+    assert_eq!(pts.len(), 3);
+    assert!((pts[1].0 - 3.0).abs() < 1e-6 && pts[1].1.abs() < 1e-6, "{pts:?}");
+    assert!((pts[2].0 - 3.0).abs() < 1e-6 && (pts[2].1 - 2.0).abs() < 1e-6, "{pts:?}");
+    assert!(e.wall_draft().input.is_empty());
+}

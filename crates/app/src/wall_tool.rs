@@ -17,6 +17,23 @@ pub enum Mode {
     PickLine,
 }
 
+/// Point a typed value names from `last`: a length toward `toward` (or at the typed angle), or `dx;dy`.
+pub fn typed_target(t: Typed, last: V2, toward: V2) -> Option<V2> {
+    match t {
+        Typed::Polar(Some(l), ang) => {
+            let v = toward - last;
+            let d = match ang {
+                Some(g) => v2(g.to_radians().cos(), g.to_radians().sin()),
+                None if v.len() > 1e-9 => v * (1.0 / v.len()),
+                None => v2(1.0, 0.0),
+            };
+            Some(last + d * l)
+        }
+        Typed::Pair(dx, dy) => Some(last + v2(dx, dy)),
+        Typed::Polar(None, _) => None,
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     Enter,

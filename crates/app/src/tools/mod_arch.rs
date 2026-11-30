@@ -919,20 +919,7 @@ fn typed_point(ed: &Editor, a: &Active) -> Option<V2> {
             return Some(q);
         }
     }
-    let last = *a.pts.last()?;
-    match t {
-        Typed::Polar(Some(l), ang) => {
-            let v = a.cur - last;
-            let d = match ang {
-                Some(g) => v2(g.to_radians().cos(), g.to_radians().sin()),
-                None if v.len() > 1e-9 => v * (1.0 / v.len()),
-                None => v2(1.0, 0.0),
-            };
-            Some(last + d * l)
-        }
-        Typed::Pair(dx, dy) => Some(last + v2(dx, dy)),
-        Typed::Polar(None, _) => None,
-    }
+    crate::wall_tool::typed_target(t, *a.pts.last()?, a.cur)
 }
 
 fn enter(ed: &mut Editor, a: &mut Active) {

@@ -936,7 +936,12 @@ fn step(ed: &mut Editor, d: &mut Draft, e: Event, vw: Vw) -> bool {
             d.cur = track(ed, p, vw);
             return click(ed, d, vw);
         }
-        Event::Press(_) | Event::Release(_) | Event::Char(_) | Event::Key(Key::Arc) => {}
+        Event::Char(c) => {
+            if (c.is_ascii_digit() || ".,-+<@=*/()m;".contains(c)) && ed.wall_draft().input.len() < 64 {
+                ed.wall_draft_mut().input.push(c);
+            }
+        }
+        Event::Press(_) | Event::Release(_) | Event::Key(Key::Arc) => {}
         Event::Key(Key::Tab) => {
             if vw.snap && !ed.tool.snaps.is_empty() {
                 ed.tool.snap_idx = (ed.tool.snap_idx + 1) % ed.tool.snaps.len();
@@ -944,8 +949,12 @@ fn step(ed: &mut Editor, d: &mut Draft, e: Event, vw: Vw) -> bool {
             }
         }
         Event::Key(Key::Backspace) => {
-            d.pts.pop();
+            if ed.wall_draft_mut().input.pop().is_none() {
+                d.pts.pop();
+            }
         }
+        Event::Key(Key::Escape) if !ed.wall_draft().input.is_empty() => ed.wall_draft_mut().input.clear(),
+        Event::Key(Key::Enter) if !ed.wall_draft().input.is_empty() => return typed_click(ed, d, vw),
         Event::Key(Key::Escape) => {
             if d.pts.is_empty() && d.rings.is_empty() {
                 return false;
@@ -955,6 +964,26 @@ fn step(ed: &mut Editor, d: &mut Draft, e: Event, vw: Vw) -> bool {
         Event::Key(Key::Enter) => finish(ed, d, vw, false),
         Event::Key(Key::Close) => finish(ed, d, vw, true),
     }
+    true
+}
+
+/// Enter on a typed value: the point it names from the last one becomes the next click.
+fn typed_click(ed: &mut Editor, d: &mut Draft, vw: Vw) -> bool {
+    let (u, mark) = (ed.tool.units, ed.tool.mark);
+    let input = std::mem::take(&mut ed.wall_draft_mut().input);
+    let parsed = crate::units::parse_typed(&input, u, mark);
+    if let (Ok(t), Some(&last)) = (&parsed, d.pts.last()) {
+        if let Some(q) = crate::wall_tool::typed_target(t.clone(), last, d.cur) {
+            d.cur = q;
+            return click(ed, d, vw);
+        }
+    }
+    let ru = mark == crate::units::DecimalMark::Comma;
+    let head = crate::tr("tool.err.input", &[]);
+    ed.status = Some(match parsed.err().map(|e| crate::units::typed_error_text(&e, &input, ru)) {
+        Some(w) => format!("{head}: {w}"),
+        None => head,
+    });
     true
 }
 
