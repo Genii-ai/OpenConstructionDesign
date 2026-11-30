@@ -162,3 +162,29 @@ fn visibility_param_hides_body() {
     let e = fx.m.family_set_visible(fx.fid, "Nope", Some("1")).unwrap_err();
     assert!(e.to_string().contains("Nope"), "{e}");
 }
+
+#[test]
+fn types_paste_from_a_spreadsheet_in_one_step() {
+    let mut fx = fx();
+    let n0 = fx.m.comp_types(fx.fid).unwrap().len();
+    let tsv = "Type\tWidth (mm)\tDepth (mm)\r\nStandard\t1200\t\r\nWide\t1600\t450,5\r\n";
+    assert_eq!(fx.m.family_paste_types(fx.fid, tsv).unwrap(), 2);
+    let t = fx.m.family_types_table(fx.fid).unwrap();
+    let col = |n: &str| t.columns.iter().position(|c| c.name == n).unwrap();
+    let row = |n: &str| t.rows.iter().find(|r| r.name == n).unwrap();
+    assert_eq!(row("Standard").values[col("Width")], Value::Num(1.2));
+    assert_eq!(row("Standard").values[col("Depth")], Value::Num(0.4), "empty cell keeps the value");
+    assert_eq!(row("Wide").values[col("Depth")], Value::Num(0.4505));
+    assert_eq!(row("Deep").values[col("Depth")], Value::Num(0.6), "types not pasted stay");
+    assert_eq!(fx.m.comp_types(fx.fid).unwrap().len(), n0 + 1);
+    fx.m.undo().unwrap();
+    assert_eq!(fx.m.comp_types(fx.fid).unwrap().len(), n0);
+    for (bad, why) in [
+        ("Type\tWidth\nX\t800", "no unit"),
+        ("Type\tColour\nX\t1", "no such parameter"),
+        ("Type\tWidth (mm)\nX\t800\nX\t900", "twice"),
+    ] {
+        let e = fx.m.family_paste_types(fx.fid, bad).unwrap_err();
+        assert!(e.to_string().contains(why), "{bad}: {e}");
+    }
+}

@@ -53,6 +53,28 @@ pub struct CompPlane {
     pub corners: [(f64, f64, f64); 4],
 }
 
+/// A type-parameter column of the types table.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TypeColumn {
+    pub name: String,
+    pub kind: Kind,
+}
+
+/// A type row: stored id, name and the value of every column (stored, else the default).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TypeRow {
+    pub id: i64,
+    pub name: String,
+    pub values: Vec<Value>,
+}
+
+/// Rows are types, columns are the type parameters that take a value (formulas excluded).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TypesTable {
+    pub columns: Vec<TypeColumn>,
+    pub rows: Vec<TypeRow>,
+}
+
 /// Stored values of one family: types and instances, parsed by the current definition.
 struct Stored {
     types: Vec<(i64, String, Vec<(String, Value)>)>,
@@ -112,6 +134,160 @@ fn ident(name: &str) -> bool {
     let mut c = name.chars();
     c.next().is_some_and(|h| h.is_alphabetic() || h == '_')
         && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+fn plain_number(s: &str) -> bool {
+    !s.is_empty() && s.parse::<f64>().is_ok()
+}
+
+/// Name and unit of a pasted header cell: `Width`, `Width (mm)`, `Width [mm]`, `Width, mm`.
+fn header_cell(s: &str) -> (String, Option<String>) {
+    let s = s.trim();
+    for (open, close) in [('(', ')'), ('[', ']')] {
+        if let Some(body) = s.strip_suffix(close) {
+            if let Some(k) = body.rfind(open) {
+                let unit = body[k + 1..].trim();
+                if !unit.is_empty() {
+                    return (body[..k].trim().to_string(), Some(unit.to_string()));
+                }
+            }
+        }
+    }
+    if let Some((n, u)) = s.rsplit_once(',') {
+        let u = u.trim();
+        if !u.is_empty() && u.chars().all(|c| c.is_alphabetic() || c.is_ascii_digit()) {
+            return (n.trim().to_string(), Some(u.to_string()));
+        }
+    }
+    (s.to_string(), None)
+}
+
+/// One pasted cell as the definition text of a value of `kind`.
+fn cell_text(kind: Kind, cell: &str, unit: Option<&str>) -> Result<String, String> {
+    let c = cell.trim();
+    if kind.is_text() {
+        let t = c
+            .strip_prefix('"')
+            .and_then(|x| x.strip_suffix('"'))
+            .unwrap_or(c);
+        return Ok(format!("\"{}\"", t.replace('"', "'")));
+    }
+    if kind == Kind::Bool {
+        match c.to_lowercase().as_str() {
+            "yes" | "true" | "on" => return Ok("1".into()),
+            "no" | "false" | "off" => return Ok("0".into()),
+            _ => {}
+        }
+    }
+    // a decimal comma, as spreadsheets in many locales copy it
+    let c = if c.contains(',') && !c.contains('.') {
+        c.replacen(',', ".", 1)
+    } else {
+        c.to_string()
+    };
+    let dimensionless = matches!(kind, Kind::Number | Kind::Int | Kind::Bool);
+    if plain_number(&c) && !dimensionless {
+        return match unit {
+            Some(u) => Ok(format!("{c}{u}")),
+            None => Err(format!(
+                "{c} has no unit; write it with one (800mm) or put the unit in the column header (Width (mm))"
+            )),
+        };
+    }
+    Ok(c)
+}
+
+/// Reads a table copied from a spreadsheet (tab separated; `;` when the header has no tab):
+/// the first row names the type parameters, the first column the types. An empty cell keeps the
+/// type's current value (`current`), else the default. Unknown, instance and formula columns are
+/// refused with the reason, never skipped.
+pub fn parse_types_table(
+    f: &Family,
+    current: &[(String, Vec<(String, Value)>)],
+    text: &str,
+) -> Result<Vec<(String, Vec<(String, Value)>)>, String> {
+    let mut lines = text
+        .lines()
+        .map(|l| l.trim_end_matches('\r'))
+        .filter(|l| !l.trim().is_empty());
+    let head = lines.next().ok_or("the pasted table is empty")?;
+    let sep = if head.contains('\t') || !head.contains(';') {
+        '\t'
+    } else {
+        ';'
+    };
+    let mut cols = vec![];
+    for (k, h) in head.split(sep).enumerate().skip(1) {
+        let (name, unit) = header_cell(h);
+        if name.is_empty() {
+            return Err(format!("column {}: the header cell is empty", k + 1));
+        }
+        let Some(p) = f.param(&name) else {
+            let known: Vec<&str> = f
+                .params
+                .iter()
+                .filter(|p| !p.instance && p.formula.is_none() && !f.ext.has_text_formula(&p.name))
+                .map(|p| p.name.as_str())
+                .collect();
+            return Err(format!(
+                "column {name}: {} has no such parameter; type parameters: {}",
+                f.name,
+                known.join(", ")
+            ));
+        };
+        if p.instance {
+            return Err(format!(
+                "column {name}: an instance parameter; set it on the instances, not in the types table"
+            ));
+        }
+        if p.formula.is_some() || f.ext.has_text_formula(&name) {
+            return Err(format!("column {name}: a formula computes it, a value cannot be pasted"));
+        }
+        if cols.iter().any(|c: &(String, Kind, Option<String>)| c.0 == name) {
+            return Err(format!("column {name} appears twice"));
+        }
+        cols.push((name, p.kind, unit));
+    }
+    let mut out: Vec<(String, Vec<(String, Value)>)> = vec![];
+    for (n, line) in lines.enumerate() {
+        let row = n + 2;
+        let cells: Vec<&str> = line.split(sep).collect();
+        let name = cells[0].trim().trim_matches('"').trim().to_string();
+        if name.is_empty() {
+            return Err(format!("row {row}: the type name is empty"));
+        }
+        if out.iter().any(|t| t.0 == name) {
+            return Err(format!("row {row}: type {name} appears twice"));
+        }
+        if cells.len() > cols.len() + 1 && cells[cols.len() + 1..].iter().any(|c| !c.trim().is_empty()) {
+            return Err(format!("row {row}: more cells than header columns"));
+        }
+        let mut vals = current
+            .iter()
+            .find(|t| t.0 == name)
+            .map(|t| t.1.clone())
+            .unwrap_or_default();
+        for (k, (pname, kind, unit)) in cols.iter().enumerate() {
+            let cell = cells.get(k + 1).map_or("", |c| c.trim());
+            if cell.is_empty() {
+                continue;
+            }
+            let t = cell_text(*kind, cell, unit.as_deref())
+                .map_err(|e| format!("row {row}, {pname}: {e}"))?;
+            let v = f
+                .assignments(&format!("{pname}={t}"))
+                .map_err(|e| format!("row {row}, {e}"))?
+                .pop()
+                .map(|x| x.1)
+                .ok_or_else(|| format!("row {row}, {pname}: no value"))?;
+            set_val(&mut vals, pname, v);
+        }
+        out.push((name, vals));
+    }
+    if out.is_empty() {
+        return Err("the pasted table has a header but no type rows".into());
+    }
+    Ok(out)
 }
 
 impl Model {
@@ -550,5 +726,75 @@ impl Model {
             insts: s.insts.into_iter().map(|t| (t.0, t.2)).collect(),
         };
         self.apply_family_plan("comp_family_visible", fid, plan)
+    }
+
+    /// The types table of a family: type parameters that take a value, one row per stored type.
+    pub fn family_types_table(&self, fid: i64) -> Result<TypesTable, Error> {
+        let f = Family::parse(&self.family_def(fid)?).map_err(fam_err)?;
+        let columns: Vec<TypeColumn> = f
+            .params
+            .iter()
+            .filter(|p| !p.instance && p.formula.is_none() && !f.ext.has_text_formula(&p.name))
+            .map(|p| TypeColumn {
+                name: p.name.clone(),
+                kind: p.kind,
+            })
+            .collect();
+        let s = self.stored(fid, &f)?;
+        let rows = s
+            .types
+            .into_iter()
+            .map(|(id, name, tv)| TypeRow {
+                id,
+                name,
+                values: columns
+                    .iter()
+                    .map(|c| {
+                        get_val(&tv, &c.name)
+                            .cloned()
+                            .or_else(|| f.param(&c.name).map(|p| p.default.clone()))
+                            .unwrap_or(Value::Num(0.0))
+                    })
+                    .collect(),
+            })
+            .collect();
+        Ok(TypesTable { columns, rows })
+    }
+
+    /// Pastes a table copied from a spreadsheet into the family types (`parse_types_table`):
+    /// named types are changed, new names added, in one undo step. Returns the rows written.
+    pub fn family_paste_types(&mut self, fid: i64, text: &str) -> Result<usize, Error> {
+        let f = Family::parse(&self.family_def(fid)?).map_err(fam_err)?;
+        let s = self.stored(fid, &f)?;
+        let current: Vec<(String, Vec<(String, Value)>)> =
+            s.types.into_iter().map(|t| (t.1, t.2)).collect();
+        let rows = parse_types_table(&f, &current, text).map_err(Error::Invalid)?;
+        let n = rows.len();
+        self.set_comp_types(fid, &rows)?;
+        Ok(n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn header_cells_carry_units() {
+        assert_eq!(header_cell("Width (mm)"), ("Width".into(), Some("mm".into())));
+        assert_eq!(header_cell(" Depth [cm] "), ("Depth".into(), Some("cm".into())));
+        assert_eq!(header_cell("Height, mm"), ("Height".into(), Some("mm".into())));
+        assert_eq!(header_cell("Count"), ("Count".into(), None));
+    }
+
+    #[test]
+    fn cells_take_decimal_commas_and_refuse_bare_lengths() {
+        assert_eq!(cell_text(Kind::Length, "1,5", Some("m")).unwrap(), "1.5m");
+        assert_eq!(cell_text(Kind::Length, "800mm", None).unwrap(), "800mm");
+        assert_eq!(cell_text(Kind::Int, "4", None).unwrap(), "4");
+        assert_eq!(cell_text(Kind::Bool, "yes", None).unwrap(), "1");
+        assert_eq!(cell_text(Kind::Text, "Oak", None).unwrap(), "\"Oak\"");
+        let e = cell_text(Kind::Length, "800", None).unwrap_err();
+        assert!(e.contains("no unit") && e.contains("(mm)"), "{e}");
     }
 }

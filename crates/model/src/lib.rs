@@ -347,7 +347,7 @@ pub use compare::{
     VersionDiff,
 };
 pub use family_define::{family_def_from_json, Defined};
-pub use family_params::{CompPlane, PlaneRule};
+pub use family_params::{parse_types_table, CompPlane, PlaneRule, TypeColumn, TypeRow, TypesTable};
 pub use comp_export::{
     resolved_params, unit_of, value_text, CompParam, CompRecord, CLASSIFICATION_PREFIX,
 };
