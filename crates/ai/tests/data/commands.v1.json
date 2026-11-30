@@ -1233,17 +1233,22 @@
         "additionalProperties": false,
         "properties": {
           "group_by": {
+            "description": "Default cat",
             "enum": [
               "material",
               "level",
               "type",
-              "cat"
+              "cat",
+              "category"
             ],
             "type": "string"
           },
           "target": {
-            "description": "One of: filter text, a frozen set (s3), refs (door:55, wall:n7), the selection",
+            "description": "Default: every element. A filter text (wall, level=2), or an object as in update_elements",
             "oneOf": [
+              {
+                "type": "string"
+              },
               {
                 "additionalProperties": false,
                 "properties": {
@@ -1299,10 +1304,7 @@
             ]
           }
         },
-        "required": [
-          "target",
-          "group_by"
-        ],
+        "required": [],
         "type": "object"
       },
       "kind": "query",
@@ -1364,7 +1366,7 @@
       "summary": "Area and volume totals of a target, grouped.",
       "surface": "all",
       "text": "api.cmd.quantities",
-      "version": 1
+      "version": 2
     },
     {
       "destructive": false,
@@ -1464,15 +1466,58 @@
             "type": "string"
           },
           "columns": {
+            "description": "Column keys or titles; none: all",
             "items": {
               "type": "string"
             },
+            "maxItems": 24,
             "type": "array"
           },
           "filter": {
+            "description": "Element filter; not with group_by, sort, filters or subtotals",
             "type": "string"
           },
+          "filters": {
+            "description": "Column to the text typed in that column's filter row: wood, >=2, !x",
+            "type": "object"
+          },
           "group": {
+            "description": "One group column; for more levels use group_by",
+            "type": "string"
+          },
+          "group_by": {
+            "description": "Up to three group levels, outermost first",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "path": {
+            "description": "Relative .xlsx file name in the project folder, e.g. out/walls.xlsx; the person confirms on the card",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "sort": {
+            "additionalProperties": false,
+            "properties": {
+              "col": {
+                "type": "string"
+              },
+              "desc": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "col"
+            ],
+            "type": "object"
+          },
+          "subtotals": {
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 80,
             "type": "string"
           }
         },
@@ -1537,10 +1582,10 @@
           }
         ]
       },
-      "summary": "Offer a schedule for saving; the person chooses the file.",
+      "summary": "Offer a schedule for saving as XLSX: the person confirms the card and, without `path`, picks the file. `path` is a relative .xlsx name in the project folder. Layout as in create_schedule.",
       "surface": "all",
       "text": "api.cmd.export_schedule",
-      "version": 1
+      "version": 2
     },
     {
       "destructive": false,
