@@ -33,8 +33,8 @@ mod hint;
 mod model_api;
 pub mod recipes;
 mod rerun;
-#[cfg(feature = "lua")]
 mod source;
+#[cfg(feature = "lua")]
 mod span_blocks;
 #[cfg(feature = "lua")]
 mod span_check;
