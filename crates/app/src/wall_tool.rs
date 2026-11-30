@@ -991,6 +991,50 @@ mod tests {
         assert!(matches!(typed(&mut t, "1000"), Outcome::Error(_)));
     }
 
+    fn first_kind(t: &Rig) -> (crate::snap::SnapKind, V2) {
+        let s = t.t.snaps[t.t.snap_idx];
+        (s.kind, s.p)
+    }
+
+    #[test]
+    fn wall_draw_snaps_to_grid_axis_and_ref_plane() {
+        use crate::snap::SnapKind as K;
+        let mut t = Rig::new();
+        t.layer.grids = vec![("A".into(), v2(5.0, -10.0), v2(5.0, 10.0))];
+        t.track(v2(5.03, 2.0));
+        let (k, p) = first_kind(&t);
+        assert_eq!(k, K::GridAxis);
+        close(p, v2(5.0, 2.0));
+        t.layer.grids.clear();
+        t.layer.refs = vec![(v2(-10.0, 3.0), v2(10.0, 3.0))];
+        t.track(v2(1.0, 3.04));
+        let (k, p) = first_kind(&t);
+        assert_eq!(k, K::RefPlane);
+        close(p, v2(1.0, 3.0));
+    }
+
+    #[test]
+    fn wall_draw_snaps_to_underlay_line() {
+        use crate::snap::SnapKind as K;
+        let mut t = Rig::new();
+        t.underlay_segs = std::sync::Arc::new(vec![(v2(0.0, 0.0), v2(10.0, 0.0))]);
+        t.track(v2(4.1, 0.03));
+        let (k, p) = first_kind(&t);
+        assert!(matches!(k, K::Nearest), "{k:?}");
+        close(p, v2(4.1, 0.0));
+    }
+
+    #[test]
+    fn wall_draw_face_snap_is_offset_by_half_thickness() {
+        use crate::snap::SnapKind as K;
+        let mut t = Rig::new();
+        t.walls = vec![SnapWall { a: v2(0.0, 0.0), b: v2(10.0, 0.0), half: 0.1 }];
+        t.track(v2(3.3, 0.11));
+        let (k, p) = first_kind(&t);
+        assert_eq!(k, K::WallFace);
+        close(p, v2(3.3, 0.1));
+    }
+
     fn close(a: V2, b: V2) {
         assert!((a - b).len() < 1e-12, "{a:?} != {b:?}");
     }
