@@ -4,7 +4,7 @@
 //! Each edit is one journal operation (one undo); undo restores the row snapshots.
 
 use ddc_geom::member::Shape;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::ops::Inv;
 use crate::{Error, LayerSpec, Model};
@@ -70,6 +70,11 @@ pub(crate) fn copy_type_data_inv(
         .sql("DELETE FROM prop WHERE kind=?1 AND ref=?2", args()))
 }
 
+/// Journal kind of a type assignment; it starts with the type table so `derives` refreshes.
+fn assign_kind(type_table: &str) -> String {
+    format!("{type_table}_assign")
+}
+
 fn bad<T>(m: &str) -> Result<T, Error> {
     Err(Error::Invalid(m.into()))
 }
@@ -119,13 +124,11 @@ pub(crate) fn write_slab_type(
 }
 
 impl Model {
-    /// Assigns an existing slab type (`slab`) or member type (`col`, `beam`) to rows of
-    /// `table`; one journal op, undo restores every row snapshot.
+    /// Assigns an existing type to rows of instance table `table` (every non-component table
+    /// of [`TypeKind::of_instances`]); one journal op, undo restores every row snapshot.
     pub fn set_elements_type(&mut self, table: &str, ids: &[i64], ty: i64) -> Result<(), Error> {
-        let (col, type_table) = match table {
-            "slab" => ("stype", "slab_type"),
-            "col" => ("mtype", "member_type"),
-            "beam" => ("mtype", "member_type"),
+        let (col, type_table) = match type_col(table) {
+            Ok((col, kind)) if kind != TypeKind::Comp => (col, kind.table()),
             _ => return bad("type assignment is not defined for this table"),
         };
         let known: i64 = self.db.query_row(
@@ -136,8 +139,12 @@ impl Model {
         if known == 0 {
             return bad("no such type");
         }
-        // kind must start with the table so `derives` refreshes dims and derived values
-        let kind = format!("{table}_type_assign");
+        if table == "wall" {
+            for &id in ids {
+                crate::wall_spline::refuse_piece(&self.db, id)?;
+            }
+        }
+        let kind = assign_kind(type_table);
         self.op(&kind, |db| {
             let mut inv = Inv::default();
             for &id in ids {
@@ -319,6 +326,259 @@ impl Model {
     }
 }
 
+/// Kind of a type: which type table holds it. The tables stay separate (the bridge and the
+/// AI ops address them by name); [`TypeRef`] and the [`Model`] methods below are one entry
+/// point over all of them, so a UI or a tool handles every category the same way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum TypeKind {
+    Wall,
+    Slab,
+    Member,
+    Comp,
+}
+
+/// Instance table, its type column and the kind of type it refers to: every table whose rows
+/// take a type by one column (the same set as the parameter cascade, plus braces).
+const INSTANCE_TYPES: &[(&str, &str, TypeKind)] = &[
+    ("wall", "wtype", TypeKind::Wall),
+    ("slab", "stype", TypeKind::Slab),
+    ("roof", "stype", TypeKind::Slab),
+    ("ceiling", "stype", TypeKind::Slab),
+    ("col", "mtype", TypeKind::Member),
+    ("beam", "mtype", TypeKind::Member),
+    ("brace", "mtype", TypeKind::Member),
+    ("comp", "ctype", TypeKind::Comp),
+];
+
+/// Other rows that use a type but are not its instances (a system or an assembly that lays out
+/// members of the type): counted by [`Model::type_use_count`] so a type in use is never taken
+/// for unused.
+const OTHER_USERS: &[(&str, &str, TypeKind)] = &[
+    ("beam_system", "mtype", TypeKind::Member),
+    ("gridshell", "mtype", TypeKind::Member),
+    ("gridshell", "edge_type", TypeKind::Member),
+    ("truss", "chord_type", TypeKind::Member),
+    ("truss", "web_type", TypeKind::Member),
+];
+
+impl TypeKind {
+    pub const ALL: [TypeKind; 4] = [TypeKind::Wall, TypeKind::Slab, TypeKind::Member, TypeKind::Comp];
+
+    /// The type table.
+    pub fn table(self) -> &'static str {
+        match self {
+            TypeKind::Wall => "wall_type",
+            TypeKind::Slab => "slab_type",
+            TypeKind::Member => "member_type",
+            TypeKind::Comp => "comp_type",
+        }
+    }
+
+    /// The kind of type rows of `table` (an instance table) refer to; `None` if untyped.
+    pub fn of_instances(table: &str) -> Option<TypeKind> {
+        INSTANCE_TYPES.iter().find(|r| r.0 == table).map(|r| r.2)
+    }
+
+    /// Instance tables whose rows refer to this kind, with their type column.
+    pub fn instance_tables(self) -> impl Iterator<Item = (&'static str, &'static str)> {
+        INSTANCE_TYPES.iter().filter(move |r| r.2 == self).map(|r| (r.0, r.1))
+    }
+}
+
+/// One typed reference from an instance to its type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct TypeRef {
+    pub kind: TypeKind,
+    pub id: i64,
+}
+
+impl TypeRef {
+    pub fn new(kind: TypeKind, id: i64) -> Self {
+        TypeRef { kind, id }
+    }
+}
+
+/// A row of the type list: reference, name and, for component types, the family.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TypeInfo {
+    pub r: TypeRef,
+    pub name: String,
+    pub family: Option<i64>,
+}
+
+fn type_col(table: &str) -> Result<(&'static str, TypeKind), Error> {
+    INSTANCE_TYPES
+        .iter()
+        .find(|r| r.0 == table)
+        .map(|r| (r.1, r.2))
+        .ok_or_else(|| Error::Invalid(format!("`{table}` rows have no type")))
+}
+
+/// Rows of `table` whose `col` is `id`, by id; none when the table is not in this model yet.
+fn rows_with(db: &Connection, table: &str, col: &str, id: i64) -> Result<Vec<i64>, Error> {
+    if !crate::mesh_edit::has_table(db, table)? {
+        return Ok(vec![]);
+    }
+    let mut st = db.prepare(&format!("SELECT id FROM {table} WHERE {col}=?1 ORDER BY id"))?;
+    let v = st.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    Ok(v)
+}
+
+/// Type store facade: list, read, rename, duplicate and assign types the same way for every
+/// category.
+impl Model {
+    /// The type of instance `id` of `table`; `None` if the table is untyped or the row is gone.
+    pub fn type_ref(&self, table: &str, id: i64) -> Result<Option<TypeRef>, Error> {
+        let Ok((col, kind)) = type_col(table) else {
+            return Ok(None);
+        };
+        if !crate::mesh_edit::has_table(&self.db, table)? {
+            return Ok(None);
+        }
+        let v: Option<i64> = self
+            .db
+            .query_row(&format!("SELECT {col} FROM {table} WHERE id=?1"), [id], |r| r.get(0))
+            .optional()?;
+        Ok(v.map(|t| TypeRef::new(kind, t)))
+    }
+
+    /// Types of `kind` by name; for components only those of `family` when given.
+    pub fn types_of(&self, kind: TypeKind, family: Option<i64>) -> Result<Vec<TypeInfo>, Error> {
+        let (fam_col, fam) = match kind {
+            TypeKind::Comp => ("family", family),
+            _ => ("NULL", None),
+        };
+        let sql = format!(
+            "SELECT id, name, {fam_col} FROM {} WHERE ?1 IS NULL OR {fam_col}=?1 ORDER BY name, id",
+            kind.table()
+        );
+        let mut st = self.db.prepare(&sql)?;
+        let rows = st
+            .query_map([fam], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<Vec<(i64, String, Option<i64>)>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, name, family)| TypeInfo { r: TypeRef::new(kind, id), name, family })
+            .collect())
+    }
+
+    /// Name and family of type `t`; `None` if there is no such type.
+    pub fn type_info(&self, t: TypeRef) -> Result<Option<TypeInfo>, Error> {
+        let fam = if t.kind == TypeKind::Comp { "family" } else { "NULL" };
+        let row: Option<(String, Option<i64>)> = self
+            .db
+            .query_row(
+                &format!("SELECT name, {fam} FROM {} WHERE id=?1", t.kind.table()),
+                [t.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        Ok(row.map(|(name, family)| TypeInfo { r: t, name, family }))
+    }
+
+    /// Every instance of type `t`: (instance table, id), by table then id.
+    pub fn instances_of(&self, t: TypeRef) -> Result<Vec<(&'static str, i64)>, Error> {
+        let mut out = vec![];
+        for (table, col) in t.kind.instance_tables() {
+            out.extend(rows_with(&self.db, table, col, t.id)?.into_iter().map(|id| (table, id)));
+        }
+        Ok(out)
+    }
+
+    /// How many rows use type `t`: its instances plus the systems and assemblies that lay out
+    /// members of it. Zero means nothing in the model refers to the type.
+    pub fn type_use_count(&self, t: TypeRef) -> Result<usize, Error> {
+        let mut n = self.instances_of(t)?.len();
+        for &(table, col, _) in OTHER_USERS.iter().filter(|r| r.2 == t.kind) {
+            n += rows_with(&self.db, table, col, t.id)?.len();
+        }
+        Ok(n)
+    }
+
+    /// Renames type `t`: one undo step. Names are unique among the types of the kind (for
+    /// components, among the types of the family); a taken or empty name is refused.
+    pub fn rename_type(&mut self, t: TypeRef, name: &str) -> Result<(), Error> {
+        let name = name.trim().to_string();
+        let Some(info) = self.type_info(t)? else {
+            return bad("no such type");
+        };
+        if name.is_empty() {
+            return bad("empty type name");
+        }
+        if name == info.name {
+            return Ok(());
+        }
+        if t.kind == TypeKind::Wall {
+            return self.rename_wall_type(t.id, &name);
+        }
+        self.refuse_taken(t.kind, info.family, &name)?;
+        let table = t.kind.table();
+        self.op(&format!("{table}_rename"), move |db| {
+            let inv = Inv::default().restore(db, table, "id", t.id)?;
+            db.execute(&format!("UPDATE {table} SET name=?2 WHERE id=?1"), params![t.id, name])?;
+            Ok(((), t.id, inv))
+        })
+    }
+
+    /// A copy of type `t` under `name` (layers, sections, family values, type parameters and
+    /// properties); one undo step. The copy has no instances.
+    pub fn duplicate_type_ref(&mut self, t: TypeRef, name: &str) -> Result<TypeRef, Error> {
+        let name = name.trim().to_string();
+        let Some(info) = self.type_info(t)? else {
+            return bad("no such type");
+        };
+        if name.is_empty() {
+            return bad("empty type name");
+        }
+        self.refuse_taken(t.kind, info.family, &name)?;
+        let id = match t.kind {
+            TypeKind::Wall => self.duplicate_wall_type(t.id, &name)?,
+            TypeKind::Slab => self.duplicate_type(TypeTable::Slab, t.id, &name)?,
+            TypeKind::Member => self.duplicate_type(TypeTable::Member, t.id, &name)?,
+            TypeKind::Comp => self.op("comp_type_dup", |db| {
+                db.execute(
+                    "INSERT INTO comp_type(family, name, vals) \
+                     SELECT family, ?2, vals FROM comp_type WHERE id=?1",
+                    params![t.id, name],
+                )?;
+                let new = db.last_insert_rowid();
+                let inv = Inv::default().delete("comp_type", "id", new);
+                let inv = copy_type_data_inv(db, "comp_type", t.id, new, inv)?;
+                Ok((new, new, inv))
+            })?,
+        };
+        Ok(TypeRef::new(t.kind, id))
+    }
+
+    fn refuse_taken(&self, kind: TypeKind, family: Option<i64>, name: &str) -> Result<(), Error> {
+        if self.types_of(kind, family)?.iter().any(|o| o.name == name) {
+            return Err(Error::Conflict(format!("a type named '{name}' already exists")));
+        }
+        Ok(())
+    }
+
+    /// Gives rows `ids` of instance table `table` the type `t`: one operation, one undo step.
+    /// The type kind must be the one the table refers to; a component takes only a type of
+    /// its own family.
+    pub fn set_instances_type(&mut self, table: &str, ids: &[i64], t: TypeRef) -> Result<(), Error> {
+        let kind = type_col(table)?.1;
+        if kind != t.kind {
+            return Err(Error::Invalid(format!(
+                "`{table}` rows take a {} type, not a {} type",
+                kind.table(),
+                t.kind.table()
+            )));
+        }
+        if ids.is_empty() {
+            return bad("no instances");
+        }
+        match kind {
+            TypeKind::Comp => self.set_components_type(ids, t.id),
+            _ => self.set_elements_type(table, ids, t.id),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -468,9 +728,17 @@ mod tests {
     }
 
     #[test]
+    fn facade_covers_every_parameter_type_link() {
+        for (table, type_table, col) in crate::params::TYPE_OF {
+            let r = INSTANCE_TYPES.iter().find(|r| r.0 == table);
+            assert_eq!(r.map(|r| (r.1, r.2.table())), Some((col, type_table)), "{table}");
+        }
+    }
+
+    #[test]
     fn type_assign_kinds_refresh_derived_values() {
-        for t in ["slab", "col", "beam"] {
-            assert!(crate::derives(&format!("{t}_type_assign")), "{t}");
+        for &(t, _, k) in INSTANCE_TYPES.iter().filter(|r| r.2 != TypeKind::Comp) {
+            assert!(crate::derives(&assign_kind(k.table())), "{t}");
         }
         assert!(!crate::derives("elements_type_set"));
     }

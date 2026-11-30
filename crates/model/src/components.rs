@@ -1224,6 +1224,46 @@ impl Model {
         })
     }
 
+    /// Gives every instance in `ids` the type `ctype`: one operation, one undo step.
+    /// The type must be of the instance's own family. Each instance is checked against the new
+    /// type (hosting, its own values, build) before the first write; one refusal names the
+    /// instance and changes nothing.
+    pub fn set_components_type(&mut self, ids: &[i64], ctype: i64) -> Result<(), Error> {
+        if ids.is_empty() {
+            return invalid("no components");
+        }
+        let family_of = |db: &Connection, t: i64| -> Result<Option<i64>, Error> {
+            Ok(db
+                .query_row("SELECT family FROM comp_type WHERE id=?1", [t], |r| r.get(0))
+                .optional()?)
+        };
+        let Some(family) = family_of(&self.db, ctype)? else {
+            return invalid(format!("no such component type {ctype}"));
+        };
+        let mut cache = Cache::default();
+        let mut rows = Vec::with_capacity(ids.len());
+        for &id in ids {
+            let mut s = self.component(id)?;
+            if family_of(&self.db, s.ctype)? != Some(family) {
+                return invalid(format!(
+                    "component {id}: type {ctype} is of another family; a component takes only a type of its own family"
+                ));
+            }
+            s.ctype = ctype;
+            let (level, vals) = check(&self.db, &mut cache, &s)
+                .map_err(|e| Error::Invalid(format!("component {id}: {e}")))?;
+            rows.push((id, s, level, vals));
+        }
+        self.op("comp_type_assign", |db| {
+            let mut inv = Inv::default();
+            for (id, s, level, vals) in &rows {
+                inv = inv.restore(db, "comp", "id", *id)?;
+                write(db, s, *level, vals, Some(*id))?;
+            }
+            Ok(((), ids[0], inv))
+        })
+    }
+
     pub fn delete_component(&mut self, id: i64) -> Result<(), Error> {
         self.op("comp_delete", |db| {
             let inv = Inv::default()
