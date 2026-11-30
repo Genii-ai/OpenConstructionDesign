@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Artem Boiko / DataDrivenConstruction.io and OpenConstructionDesign Contributors
+//! Family parameters edited on a placed instance: reference planes, dimension to parameter,
+//! formulas, "Show if" and the types table; each edit is one undo step and moves nothing by itself.
+
+use ddc_geom::component::{Kind, Lod, Value};
+use ddc_model::{CompSpec, Model, PlaneRule};
+
+const SHELF: &str = r#"family Shelf Unit
+category furniture
+param Width length type 1000mm
+param Depth length type 400mm
+param Height length type 1800mm
+param Board length type 20mm
+ref Left x = 0
+ref Right x = 1000mm
+ref Front y = 0
+ref Back y = Depth
+extrude Side rect(Left, Front, Left + Board, Back) z(0, Height)
+extrude Shelf rect(Left, Front, Right, Back) z(900mm, 900mm + Board)
+extrude Mid rect((Left + Right) / 2, Front, (Left + Right) / 2 + Board, Back) z(0, Height)
+type "Standard" Width=1000mm
+type "Deep" Width=1000mm, Depth=600mm
+"#;
+
+struct Fx {
+    m: Model,
+    fid: i64,
+    a: i64,
+    b: i64,
+}
+
+fn fx() -> Fx {
+    let mut m = Model::open(":memory:").unwrap();
+    let level = m.add_level("L1", 3.0).unwrap();
+    let fid = m.load_family(SHELF).unwrap();
+    let std_t = m.comp_type_id(fid, "Standard").unwrap().unwrap();
+    let deep = m.comp_type_id(fid, "Deep").unwrap().unwrap();
+    let a = m.add_component(&CompSpec::at(level, std_t, 0.0, 0.0)).unwrap();
+    let b = m.add_component(&CompSpec::at(level, deep, 5.0, 0.0)).unwrap();
+    Fx { m, fid, a, b }
+}
+
+fn plane(m: &Model, inst: i64, name: &str) -> f64 {
+    m.comp_planes(inst)
+        .unwrap()
+        .into_iter()
+        .find(|p| p.name == name)
+        .unwrap()
+        .at
+}
+
+fn bbox_x(m: &Model, inst: i64) -> f64 {
+    let (_, _, b) = m.component_built(inst, Lod::Medium).unwrap();
+    b.bbox[1].x - b.bbox[0].x
+}
+
+fn parts(m: &Model, inst: i64) -> Vec<String> {
+    let (_, _, b) = m.component_built(inst, Lod::Medium).unwrap();
+    b.parts.into_iter().map(|p| p.name).collect()
+}
+
+#[test]
+fn planes_in_world_follow_the_placement() {
+    let fx = fx();
+    let p = fx.m.comp_planes(fx.b).unwrap();
+    let right = p.iter().find(|x| x.name == "Right").unwrap();
+    assert_eq!(right.rule, PlaneRule::Fixed);
+    assert!(right.corners.iter().all(|c| (c.0 - 6.0).abs() < 1e-9), "{right:?}");
+    let back = p.iter().find(|x| x.name == "Back").unwrap();
+    assert_eq!(back.rule, PlaneRule::Formula("Depth".into()));
+    assert!((back.at - 0.6).abs() < 1e-9);
+}
+
+#[test]
+fn dim_to_param_drives_plane() {
+    let mut fx = fx();
+    let before = fx.m.family(fx.fid).unwrap();
+    fx.m.comp_dim_to_param(fx.a, "Left", "Right", "Span", false).unwrap();
+    // nothing moved, Right is now free and driven by Span
+    assert!((plane(&fx.m, fx.a, "Right") - 1.0).abs() < 1e-9);
+    let rule = fx.m.comp_planes(fx.a).unwrap().into_iter().find(|p| p.name == "Right").unwrap().rule;
+    assert_eq!(rule, PlaneRule::Param("Span".into()));
+    let t = fx.m.component(fx.a).unwrap().ctype;
+    let mut vals = fx.m.comp_type_values(t).unwrap();
+    assert!(vals.contains(&("Span".into(), Value::Num(1.0))), "{vals:?}");
+    // the parameter drives the plane and the body bound to it
+    vals.retain(|v| v.0 != "Span");
+    vals.push(("Span".into(), Value::Num(1.6)));
+    fx.m.set_comp_type_values(t, &vals).unwrap();
+    assert!((plane(&fx.m, fx.a, "Right") - 1.6).abs() < 1e-9);
+    assert!((bbox_x(&fx.m, fx.a) - 1.6).abs() < 1e-9);
+    // the other type kept its width
+    assert!((plane(&fx.m, fx.b, "Right") - 1.0).abs() < 1e-9);
+    fx.m.undo().unwrap();
+    fx.m.undo().unwrap();
+    assert_eq!(fx.m.family(fx.fid).unwrap(), before, "one undo step");
+}
+
+#[test]
+fn dim_to_param_refuses_with_a_reason() {
+    let mut fx = fx();
+    let e = fx.m.comp_dim_to_param(fx.a, "Left", "Front", "X", false).unwrap_err();
+    assert!(e.to_string().contains("parallel"), "{e}");
+    let e = fx.m.comp_dim_to_param(fx.a, "Left", "Right", "Depth", false).unwrap_err();
+    assert!(e.to_string().contains("already used"), "{e}");
+    // Front is pinned to a number, Back follows Depth: Front is freed, then Back stays a formula
+    fx.m.comp_dim_to_param(fx.a, "Front", "Back", "D2", true).unwrap();
+    let e = fx.m.comp_dim_to_param(fx.a, "Front", "Back", "D3", true).unwrap_err();
+    assert!(e.to_string().contains("D3"), "{e}");
+}
+
+#[test]
+fn instance_dim_writes_every_instance() {
+    let mut fx = fx();
+    fx.m.comp_dim_to_param(fx.b, "Front", "Back", "Reach", true).unwrap();
+    let a = fx.m.component(fx.a).unwrap().values;
+    let b = fx.m.component(fx.b).unwrap().values;
+    assert!(a.contains(&("Reach".into(), Value::Num(0.4))), "{a:?}");
+    assert!(b.contains(&("Reach".into(), Value::Num(0.6))), "{b:?}");
+}

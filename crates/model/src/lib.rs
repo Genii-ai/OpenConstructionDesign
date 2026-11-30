@@ -104,6 +104,7 @@ mod datum_xf;
 mod drawing;
 mod elements;
 mod family_define;
+mod family_params;
 mod family_edit;
 mod fastload;
 mod file;
@@ -346,6 +347,7 @@ pub use compare::{
     VersionDiff,
 };
 pub use family_define::{family_def_from_json, Defined};
+pub use family_params::{CompPlane, PlaneRule};
 pub use comp_export::{
     resolved_params, unit_of, value_text, CompParam, CompRecord, CLASSIFICATION_PREFIX,
 };
