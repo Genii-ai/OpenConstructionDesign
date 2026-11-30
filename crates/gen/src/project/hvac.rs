@@ -2948,12 +2948,20 @@ fn design(
             px = o.0;
         }
         points.extend([(px, sh.at.1, zl), (px, sh.at.1, pz)]);
+        // a jog shorter than the riser's elbows is cut across
+        let size = (riser_round(&dn, all), 0.0);
+        let sec = svc::duct_section(size);
+        let mut pts: Vec<ddc_geom::V3> = points.iter().map(|q| ddc_geom::v3(q.0, q.1, q.2)).collect();
+        pts.dedup_by(|a, b| (*a - *b).len() < svc::EPS);
+        let r = mep::default_bend_radius(&sec, false).max(mep::default_bend_radius(&sec, true));
+        mep::fit_bends(&mut pts, &|_| r, (mep::junction_leg(&sec), 0.0));
+        let points: Vec<(f64, f64, f64)> = pts.iter().map(|q| (q.x, q.y, q.z)).collect();
         ducts.push(GDuct {
                 net: pass.net,
             sys: SYS[s],
             storey: n,
             points,
-            size: (riser_round(&dn, all), 0.0),
+            size,
             flow: all,
             bend: None,
         });
