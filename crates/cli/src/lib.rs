@@ -29,7 +29,7 @@ pub const EXIT_FAILED: i32 = 2;
 
 pub const LOG_SCHEMA: &str = "ddc-cli-log/1";
 
-pub const HELP: &str = "\
+const HELP_HEAD: &str = "\
 ddc <command> [options]     batch work on model files, no window, no GPU
 
   ddc open <file> --export <ifc|xlsx|estimate|csv|stl|obj|step|3mf|svg> <out> [--export <fmt> <out> ...]
@@ -60,8 +60,10 @@ ddc <command> [options]     batch work on model files, no window, no GPU
       Run a geometry script on a private copy of the project (or, with --new, on a fresh
       empty project) and save the result to a NEW file (never the input). Script errors
       show line and column. Exit 0 saved, 2 failed.
+";
 
-  ddc gen --brief <brief.json> --out <model.ddc> [--metrics <file.json>] [--force]
+/// Only in a build with the ERP link: other builds do not list what they cannot run.
+const HELP_LINK: &str = "\n  ddc gen --brief <brief.json> --out <model.ddc> [--metrics <file.json>] [--force]
       (build with --features link) Generate a building from a ddc-brief/1 document and save it
       to a NEW .ddc. The log lists the brief fields the generator did not use and the values
       it derived, and the routing metrics of the services (the mep key), which --metrics also writes
@@ -75,8 +77,9 @@ ddc <command> [options]     batch work on model files, no window, no GPU
       per file. Element keys that were missing are minted and saved into the .ddc. The package is
       checked against the contract schemas and re-read before it replaces the output.
       Exit 0 written, 2 nothing written.
+";
 
-  ddc ai \"<request>\" --profile <file|id|name> [--project <in.ddc>] [--out <out.ddc>]
+const HELP_TAIL: &str = "\n  ddc ai \"<request>\" --profile <file|id|name> [--project <in.ddc>] [--out <out.ddc>]
          [--budget-usd N] [--apply] [--allow-large] [--timeout-s N]
       (build with --features ai) The editor's assistant without the window, the same session
       as the panel. Prints the cost of one step at most and the balance (when the server reports
@@ -105,6 +108,12 @@ Exit codes (one rule for every command): 0 everything done; 1 partly done (some 
             `run` writes one file, so it exits 0 (saved) or 2 (nothing saved), never 1.
 Progress goes to stderr, results to stdout.
 ";
+
+/// The `--help` text of this build.
+pub fn help() -> String {
+    let link = if cfg!(feature = "link") { HELP_LINK } else { "" };
+    format!("{HELP_HEAD}{link}{HELP_TAIL}")
+}
 
 /// One finished step of a command, for the log.
 #[derive(Clone, Debug)]

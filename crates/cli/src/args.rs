@@ -202,7 +202,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             #[cfg(not(feature = "link"))]
             {
                 let _ = (&brief, force, &metrics);
-                return Err("gen: this build has no ERP link (build with --features link)".into());
+                return Err("gen: needs the ERP link, which this build leaves out; rebuild with `cargo build -p ddc-cli --features link`".into());
             }
         }
         "publish" => {
@@ -232,7 +232,7 @@ pub fn parse(argv: &[OsString]) -> Result<Parsed, String> {
             #[cfg(not(feature = "link"))]
             {
                 let _ = (&brief, force, allow_unreviewed, sheets, ifc, &kv);
-                return Err("publish: this build has no ERP link (build with --features link)".into());
+                return Err("publish: needs the ERP link, which this build leaves out; rebuild with `cargo build -p ddc-cli --features link`".into());
             }
         }
         other => return Err(format!("unknown command '{other}'")),

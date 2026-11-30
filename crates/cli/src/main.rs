@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Artem Boiko / DataDrivenConstruction.io and OpenConstructionDesign Contributors
 use ddc_cli::args::{parse, Cmd};
-use ddc_cli::{cmd, run, EXIT_FAILED, HELP};
+use ddc_cli::{cmd, help, run, EXIT_FAILED};
 
 fn main() {
     let argv: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
@@ -13,7 +13,7 @@ fn main() {
         }
     };
     let (text, code) = match p.cmd {
-        Cmd::Help => (HELP.to_string(), 0),
+        Cmd::Help => (help(), 0),
         Cmd::Version => (format!("ddc {}\n", env!("CARGO_PKG_VERSION")), 0),
         Cmd::Open { file, exports, force } => {
             let job = cmd::Job {
