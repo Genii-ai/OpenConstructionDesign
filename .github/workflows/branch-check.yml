@@ -15,6 +15,13 @@ on:
         description: crates to test instead of the changed ones, space separated (e.g. a release check)
         required: false
         default: ''
+      gate:
+        description: quick gate before a merge (ui and ai tests plus the build check of the app)
+        type: boolean
+        default: false
+      app_filter:
+        description: test name filters for ddc-app, space separated (runs only those app tests)
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -63,6 +70,7 @@ jobs:
         run: |
           pk=$(git diff --name-only "$main_sha" HEAD | sed -n 's#^crates/\([^/]*\)/.*#ddc-\1#p' | sort -u | tr '\n' ' ')
           if [ -n "${{ inputs.crates }}" ]; then pk="${{ inputs.crates }}"; fi
+          if [ "${{ inputs.gate }}" = "true" ]; then pk="ddc-ui ddc-ai"; fi
           echo "pkgs=$pk" >> "$GITHUB_ENV"
           echo "changed crates: $pk"
       - name: name lint
@@ -80,6 +88,10 @@ jobs:
                  rc=0; cargo test -q -p "$p" --locked --no-fail-fast >> check.log 2>&1 || rc=$?; echo "[$p] exit $rc" >> check.log ;;
             esac
           done
+          if [ -n "${{ inputs.app_filter }}" ]; then
+            echo "== cargo test -p ddc-app ${{ inputs.app_filter }}" >> check.log
+            rc=0; cargo test -q -p ddc-app --locked --no-fail-fast -- ${{ inputs.app_filter }} >> check.log 2>&1 || rc=$?; echo "[ddc-app filter] exit $rc" >> check.log
+          fi
           echo "== cargo check ddc-app ddc-cli" >> check.log
           rc=0; cargo check -q -p ddc-app -p ddc-cli --tests --locked >> check.log 2>&1 || rc=$?; echo "[check app] exit $rc" >> check.log
       - name: failures

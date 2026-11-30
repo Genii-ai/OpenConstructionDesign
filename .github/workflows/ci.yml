@@ -1,11 +1,17 @@
 name: ci
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'site/**']
+  # main moves many times an hour and one run is about 35 jobs per system, so main is checked
+  # on the hour (Windows) and every six hours on both systems, not on every push
+  schedule:
+    - cron: '5 * * * *'
+    - cron: '35 */6 * * *'
   pull_request:
     paths-ignore: ['**.md', 'docs/**', 'site/**']
   workflow_dispatch:
+    inputs:
+      os:
+        description: "windows (default) or all"
+        default: windows
 permissions:
   contents: read
 concurrency:
@@ -38,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON((github.event_name == 'pull_request' || inputs.os == 'all' || github.event.schedule == '35 */6 * * *') && '["ubuntu-latest","windows-latest"]' || '["windows-latest"]') }}
         # The slow crates run in shards; tools/ci_shard.py splits them by test target and
         # lib test-name filter so that the shards together run exactly what `cargo test` runs.
         unit:
