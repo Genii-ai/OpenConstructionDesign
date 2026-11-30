@@ -1379,6 +1379,18 @@ fn scale_wall(db: &Connection, id: i64, w: &WallRow, (a, b): (P, P), k: f64) -> 
         db.execute("UPDATE opening SET along=?2 WHERE id=?1", params![o, na])?;
     }
     db.execute("UPDATE comp SET x=x*?2 WHERE host_wall=?1", params![id, k])?;
+    let prof: Option<String> = db
+        .query_row("SELECT data FROM wall_profile WHERE wall=?1", [id], |r| r.get(0))
+        .optional()?;
+    if let Some(mut p) = prof.as_deref().map(crate::sketch::parse_profile).transpose()? {
+        for q in std::iter::once(&mut p.outer).chain(p.holes.iter_mut()).flatten() {
+            q.0 *= k;
+        }
+        db.execute(
+            "UPDATE wall_profile SET data=?2 WHERE wall=?1",
+            params![id, crate::sketch::profile_text(&p)],
+        )?;
+    }
     if top.is_some() {
         db.execute(
             "UPDATE wall SET ax=?2,ay=?3,bx=?4,by=?5,top_profile=?6 WHERE id=?1",

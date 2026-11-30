@@ -1092,3 +1092,18 @@ fn mirror_keeps_openings_and_the_profile_of_a_profiled_wall() {
         close(tall_x, 14.0);
     }
 }
+
+#[test]
+fn scale_scales_the_profile_of_a_profiled_wall() {
+    use ddc_geom::sketch::ElevationProfile;
+    let mut f = fx();
+    let w = f.wall((0.0, 0.0), (6.0, 0.0));
+    let p = ElevationProfile {
+        outer: vec![(0.0, 0.0), (6.0, 0.0), (6.0, 4.0), (0.0, 3.0)],
+        holes: vec![],
+    };
+    f.m.set_wall_profile(w, Some(&p)).unwrap();
+    f.m.scale_elements(&[Target::Wall(w)], (0.0, 0.0), 2.0, false).unwrap();
+    let got = f.m.wall_profile(w).unwrap().expect("profile kept");
+    assert_eq!(got.outer, vec![(0.0, 0.0), (12.0, 0.0), (12.0, 4.0), (0.0, 3.0)]);
+}
