@@ -593,12 +593,18 @@ mod tests {
         assert_eq!((&w["unit"], &w["instance"]), (&json!("m"), &json!(false)));
         assert_eq!(d["params"]["Wood"]["value"], "Oak");
         assert_eq!(d["params"]["Seats"]["value"], 4.0);
-        assert_eq!(d["classification"], json!({ "OmniClass": "23-21 11 13" }));
+        assert_eq!(
+            d["classification"],
+            json!({ "OmniClass": "23-21 11 13", "DIN276": "610", "Uniclass": "Pr_40" })
+        );
         let other = &nodes
             .iter()
             .find(|n| n["extras"]["ddc"]["id"] == ids[1])
             .unwrap()["extras"]["ddc"];
-        assert!(other.get("classification").is_none());
+        assert_eq!(
+            other["classification"],
+            json!({ "DIN276": "610", "Uniclass": "Pr_40" })
+        );
     }
 
     #[test]
