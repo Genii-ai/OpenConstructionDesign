@@ -1893,7 +1893,7 @@ pub fn demo_scene(ed: &mut Editor) -> Result<(), String> {
         .map_err(e)?;
     let st = m
         .add_slab_type(
-            "\u{41f}\u{43b}\u{438}\u{442}\u{430} 200",
+            "Demo slab 200",
             &[ddc_model::LayerSpec {
                 material: "concrete".into(),
                 thickness: 0.2,
@@ -2399,7 +2399,10 @@ mod tests {
         let mut ed = Editor::new_in_memory().unwrap();
         boxed(&mut ed);
         if count(&ed, "slab_type") > 0 {
-            ed.model.sql().execute("DELETE FROM slab_type", []).unwrap();
+            ed.model
+                .sql()
+                .execute_batch("DELETE FROM slab_type_layer; DELETE FROM slab_type;")
+                .unwrap();
         }
         let top = top_face(&ed);
         arm(&mut ed, Cmd::SlabByFace, Lang::En);
