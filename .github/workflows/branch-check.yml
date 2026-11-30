@@ -70,17 +70,17 @@ jobs:
             case $p in
               ddc-app|ddc-cli|ddc-web-editor) ;;
               *) echo "== cargo test -p $p" >> check.log
-                 cargo test -q -p "$p" --locked --no-fail-fast >> check.log 2>&1; echo "[$p] exit $?" >> check.log ;;
+                 rc=0; cargo test -q -p "$p" --locked --no-fail-fast >> check.log 2>&1 || rc=$?; echo "[$p] exit $rc" >> check.log ;;
             esac
           done
           echo "== cargo check ddc-app ddc-cli" >> check.log
-          cargo check -q -p ddc-app -p ddc-cli --tests --locked >> check.log 2>&1; echo "[check app] exit $?" >> check.log
+          rc=0; cargo check -q -p ddc-app -p ddc-cli --tests --locked >> check.log 2>&1 || rc=$?; echo "[check app] exit $rc" >> check.log
       - name: failures
         if: always()
         shell: bash
         run: |
           touch check.log
-          sed -n '/^failures:$/,/^test result/p' check.log | grep -E '^    [A-Za-z_:0-9]+$' | sed 's/^ *//' | sort -u > failures.txt
+          sed -n '/^failures:$/,/^test result/p' check.log | { grep -E '^    [A-Za-z_:0-9]+$' || true; } | sed 's/^ *//' | sort -u > failures.txt
           grep -E '^error(\[E[0-9]+\])?:' check.log | head -20 > build_errors.txt || true
           grep -E '\] exit [1-9]' check.log | grep -E 'check app' >> build_errors.txt || true
           { echo "branch: ${{ inputs.branch || github.ref_name }}"; echo "branch_sha: $branch_sha"; echo "main_sha: $main_sha"; echo "pkgs: $pkgs"; } > meta.txt
@@ -96,3 +96,7 @@ jobs:
             build_errors.txt
             check.log
           retention-days: 7
+      - name: verdict
+        shell: bash
+        run: |
+          if [ -s failures.txt ] || [ -s build_errors.txt ]; then echo "failed tests or build errors, see the failures artifact"; exit 1; fi
