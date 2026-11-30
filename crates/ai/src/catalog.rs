@@ -2396,6 +2396,8 @@ mod tests {
             "set_material",
             // a mass edit replaces the mass's form
             "edit_mass",
+            // the selection is replaced by one instance of the new family
+            "make_family",
         ];
         let marked: Vec<&str> =
             catalog().iter().filter(|s| s.destructive()).map(|s| s.name).collect();
@@ -2938,8 +2940,8 @@ mod tests {
         let reads = catalog().iter().filter(|s| s.access == Access::Read).count();
         let names: HashSet<_> = catalog().iter().map(|s| s.name).collect();
         assert_eq!(names.len(), catalog().len(), "duplicate tool name");
-        assert_eq!((reads, catalog().len() - reads), (56, 63));
-        assert_eq!(catalog().len(), 119);
+        assert_eq!((reads, catalog().len() - reads), (56, 64));
+        assert_eq!(catalog().len(), 120);
     }
 
     #[test]
