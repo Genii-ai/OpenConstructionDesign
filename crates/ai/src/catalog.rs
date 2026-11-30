@@ -544,6 +544,17 @@ fn dset_fields() -> Vec<(&'static str, Schema)> {
             "language",
             words_lang("Locale of the words on the sheets"),
         ),
+        (
+            "stamp",
+            opt(desc(
+                "Title block texts: the project name, number, author and so on, written on every                  sheet; fields left out come from the project information. The reply lists what                  the stamp holds and what stays empty",
+                obj(
+                    ["name", "number", "address", "client", "organization", "author", "checker", "approver", "stage", "status", "issue_date"]
+                        .map(|k| (k, opt(str_max(120))))
+                        .to_vec(),
+                ),
+            )),
+        ),
     ]
 }
 

@@ -985,3 +985,22 @@ fn a_model_with_nothing_to_draw_says_what_to_add() {
     let e = plan_drawing_set(&m, &DsetOptions::default(), &ctx_for(&text, &sched)).unwrap_err();
     assert!(e.0.contains("place elements on a level"), "{}", e.0);
 }
+
+#[test]
+fn stamp_options_reach_every_sheet_of_the_set() {
+    let opt = DsetOptions {
+        stamp: [("name", "House, working drawings"), ("author", "A. Smith")]
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .into(),
+        ..Default::default()
+    };
+    let r = run("en", 1, &opt);
+    assert!(!r.ids.is_empty());
+    for id in &r.ids {
+        let f = r.m.sheet(*id).unwrap().fields;
+        assert_eq!(f.get("object").map(String::as_str), Some("House, working drawings"));
+        assert_eq!(f.get("developer").map(String::as_str), Some("A. Smith"));
+    }
+    // the project information stays untouched
+    assert_ne!(r.m.project_fields().unwrap().get("name").map(String::as_str), Some("House, working drawings"));
+}

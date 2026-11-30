@@ -41,7 +41,7 @@ pub use dset::{
 };
 pub use dset_check::{check_set, DsetReport};
 pub use output::{
-    hatch_rule, stamp_cells, stamp_from_project, today_local, view_reference, StampCell, LEGENDS,
+    hatch_rule, project_cells, stamp_cells, stamp_from_project, today_local, view_reference, StampCell, LEGENDS,
     LEGEND_LINES, LEGEND_MATERIALS, LEGEND_WALL_TYPES, SHEET_LIST,
 };
 pub use set::{

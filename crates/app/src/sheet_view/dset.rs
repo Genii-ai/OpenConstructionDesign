@@ -62,6 +62,7 @@ impl DsetDialog {
             scale: (self.scale > 0).then(|| SCALES[self.scale - 1].parse().unwrap_or(100.0)),
             paper: (self.paper > 0).then(|| PAPERS[self.paper - 1].to_string()),
             standard: STANDARDS[self.standard].to_string(),
+            stamp: Default::default(),
         }
     }
 }

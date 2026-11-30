@@ -84,6 +84,15 @@ pub fn stamp_from_project(
     out
 }
 
+/// Title-block cells of a standard that take a project field: (cell, project field).
+pub fn project_cells(standard: &str) -> Vec<(&'static str, &'static str)> {
+    PROJECT_MAP
+        .iter()
+        .filter(|(st, ..)| *st == standard)
+        .map(|(_, cell, key)| (*cell, *key))
+        .collect()
+}
+
 /// Today's date from the computer clock (year, month, day); None — time zone unavailable.
 #[cfg(windows)]
 pub fn today_local() -> Option<(i32, u32, u32)> {

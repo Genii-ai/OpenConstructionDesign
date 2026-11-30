@@ -36,6 +36,16 @@ pub fn options_of(a: &J, ui: &str) -> Result<(DsetOptions, ddc_ui::Lang), String
         Some(l) if ddc_gen::project::names::locales().iter().any(|x| x.eq_ignore_ascii_case(l)) => ddc_ui::Lang::from_code(l),
         Some(_) => return Err("language must be a locale code such as en, ru, de, ja, pt-BR".into()),
     };
+    let mut stamp = std::collections::BTreeMap::new();
+    for (k, v) in a["stamp"].as_object().into_iter().flatten() {
+        let v = v.as_str().unwrap_or_default().trim();
+        if !ddc_model::ProjectInfo::default().fields().iter().any(|f| f.0 == k) {
+            return Err(format!("stamp: unknown field '{k}'"));
+        }
+        if !v.is_empty() {
+            stamp.insert(k.clone(), v.to_string());
+        }
+    }
     Ok((
         DsetOptions {
             plans: on("plans"),
@@ -45,6 +55,7 @@ pub fn options_of(a: &J, ui: &str) -> Result<(DsetOptions, ddc_ui::Lang), String
             scale,
             paper: a["paper"].as_str().map(str::to_string),
             standard,
+            stamp,
         },
         lang,
     ))
@@ -55,6 +66,7 @@ pub fn create_drawing_set(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, 
     let title = fmt::text(a["title"].as_str().unwrap_or_default());
     // doors and windows the set marks by type, counted before its item changes the model
     let marks = crate::sheet_view::marks_to_assign(&c.ed)?;
+    let standard = opt.standard.clone();
     let added = c.add_item(title, why_of(a), PlanOp::DrawingSet(opt, lang), cx.actor)?;
     let m = &c.ed.model;
     let mut sheets = vec![];
@@ -63,6 +75,7 @@ pub fn create_drawing_set(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, 
         sheets.push((s.number, s.name, s.paper));
     }
     sheets.sort_by(|a, b| natural(&a.0).cmp(&natural(&b.0)));
+    let stamp = stamp_report(m, &standard);
     let mut o = Out::new(c.max_chars);
     o.put("item", &json!(added.0));
     let (n, ch, d) = added.1;
@@ -71,6 +84,8 @@ pub fn create_drawing_set(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, 
         &json!({"created": n, "changed": ch, "deleted": d}),
     );
     o.put("sheets", &json!(sheets.len()));
+    o.put("stamp", &stamp.0);
+    o.put("stamp_empty", &stamp.1);
     o.put("marks_assigned", &json!(marks));
     if let Some(p) = sheets.first() {
         o.put("paper", &json!(p.2));
@@ -82,6 +97,27 @@ pub fn create_drawing_set(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, 
         .collect();
     o.put("list", &J::Array(list));
     Ok(o.finish().into())
+}
+
+/// What the stamp of the set's first sheet holds, and the project cells of the standard it leaves
+/// empty: the reply says what is written, not what was asked.
+fn stamp_report(m: &ddc_model::Model, standard: &str) -> (J, J) {
+    let first = m.drawing_set_sheets().ok().and_then(|s| s.first().map(|f| f.0));
+    let fields = first.and_then(|id| m.sheet(id).ok()).map(|s| s.fields).unwrap_or_default();
+    let mut held = serde_json::Map::new();
+    let mut empty = vec![];
+    for (cell, key) in ddc_io::sheets::project_cells(standard) {
+        match fields.get(cell).filter(|v| !v.trim().is_empty()) {
+            Some(v) => {
+                held.insert(key.to_string(), json!(fmt::text(v)));
+            }
+            None => empty.push(key),
+        }
+    }
+    empty.sort_unstable();
+    empty.dedup();
+    empty.retain(|k| !held.contains_key(*k));
+    (J::Object(held), json!(empty))
 }
 
 /// «A-10» after «A-9».

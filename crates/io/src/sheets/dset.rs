@@ -58,6 +58,9 @@ pub struct DsetOptions {
     pub paper: Option<String>,
     /// Title block profile: `gost` (GOST R 21.101 form 3) or `iso`.
     pub standard: String,
+    /// Project fields (`name`, `number`, `author`, ...) the sheets' title blocks take instead of
+    /// the project information, for the keys given; the others stay as the project has them.
+    pub stamp: BTreeMap<String, String>,
 }
 
 impl Default for DsetOptions {
@@ -70,6 +73,7 @@ impl Default for DsetOptions {
             scale: None,
             paper: None,
             standard: "gost".into(),
+            stamp: BTreeMap::new(),
         }
     }
 }
@@ -765,7 +769,9 @@ pub fn plan_drawing_set(m: &Model, opt: &DsetOptions, ctx: &Ctx) -> Result<Plann
         std,
         ctx,
     )?);
-    let fields = stamp_from_project(&opt.standard, &m.project_fields().map_err(me)?);
+    let mut project = m.project_fields().map_err(me)?;
+    project.extend(opt.stamp.iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| (k.clone(), v.trim().to_string())));
+    let fields = stamp_from_project(&opt.standard, &project);
     let def = |number: String, name: String| SheetDef {
         number,
         name,
