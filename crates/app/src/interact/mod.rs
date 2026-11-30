@@ -246,6 +246,10 @@ impl Interaction {
         // view's context menu and never reaches the tools
         let i = match i {
             Input::Click(_, Btn::Right) if !ed.chain().is_empty() => Input::Key(Key::Enter, Mods::NONE),
+            // Space with nothing typed ends the chain too; typed lengths keep their spaces
+            Input::Char(' ') if !ed.chain().is_empty() && ed.wall_draft().input.is_empty() => {
+                Input::Key(Key::Enter, Mods::NONE)
+            }
             i => i,
         };
         if let Input::Tick(ms) = i {

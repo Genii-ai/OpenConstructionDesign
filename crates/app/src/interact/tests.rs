@@ -1518,3 +1518,17 @@ fn wall_session_owns_the_draft() {
     ed.set_mode(Mode::Select);
     assert!(ed.wall_idle() && ed.ix.session_id().is_none(), "the draft ends with the session");
 }
+
+#[test]
+fn space_ends_the_chain_like_enter() {
+    let mut ed = editor();
+    crate::tools::arm(&mut ed, crate::tools::Kind::Floor, Lang::En);
+    for (x, y) in [(60.0, 60.0), (64.0, 60.0), (64.0, 64.0)] {
+        Interaction::update(&mut ed, click(x, y));
+    }
+    let n = |ed: &Editor| -> i64 { ed.model.sql().query_row("SELECT count(*) FROM slab", [], |r| r.get(0)).unwrap() };
+    let before = n(&ed);
+    Interaction::update(&mut ed, Input::Char(' '));
+    assert_eq!(n(&ed), before + 1, "Space finished the slab");
+    assert!(ed.chain().is_empty());
+}

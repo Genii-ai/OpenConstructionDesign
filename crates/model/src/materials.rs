@@ -89,6 +89,10 @@ fn class_values(name: &str) -> Option<(&'static str, f64, f64, f64)> {
         "timber" if m.contains("glulam") => (470.0, 0.13, 1600.0),
         "timber" => (500.0, 0.13, 1600.0),
         "steel" => (7850.0, 50.0, 460.0),
+        // grey cast iron, EN ISO 10456 table: 7200 kg/m3, 50 W/mK, 450 J/kgK
+        "iron" => (7200.0, 50.0, 450.0),
+        // dry paint/coating film, typical acrylic: 1200 kg/m3, 0.2 W/mK, 1500 J/kgK
+        "paint" => (1200.0, 0.2, 1500.0),
         "plaster" if ["gypsum", "board", "drywall"].iter().any(|w| m.contains(w)) => (850.0, 0.21, 1090.0),
         "plaster" | "render" => (1600.0, 0.7, 840.0),
         "roofing" => (950.0, 0.2, 1800.0),
@@ -549,6 +553,13 @@ mod tests {
     }
     use super::*;
     use crate::LayerSpec;
+
+    #[test]
+    fn iron_and_paint_get_reference_properties() {
+        let iron = material_defaults("Cast Iron");
+        assert_eq!((iron.density, iron.hatch.as_str()), (Some(7200.0), "steel"));
+        assert!(material_defaults("Paint").density.is_some());
+    }
 
     fn with_wall_type(mats: &[&str]) -> (Model, i64) {
         let mut m = Model::open(":memory:").unwrap();

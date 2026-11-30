@@ -85,14 +85,13 @@ fn panel_frame(th: &Theme) -> egui::Frame {
 const WORKER_STOPPED: &str = "assistant worker stop";
 /// Entries of the visible chat kept in memory and in the project file.
 const LOG_KEPT: usize = ddc_model::CHAT_ROWS;
-/// Notes that survive a reopen; a stored key outside this list is dropped on load.
-const NOTE_KEYS: [&str; 8] = [
+/// Notes that survive a reopen (the transient "applied" note does not); a stored key outside this list is dropped on load.
+const NOTE_KEYS: [&str; 7] = [
     "ai.state.cancelled",
     "ai.redraft.emptied",
     "ai.proposal.applied",
     "ai.proposal.applied_resync",
     "ai.proposal.stale",
-    "ai.plan.applied",
     "ai.plan.rejected",
     "ai.proposal.rejected",
 ];
@@ -120,7 +119,7 @@ fn chat_rows(log: &[Entry]) -> Vec<(String, String)> {
         let row = match &log[i] {
             Entry::User(t) => Some(("user".to_string(), t.clone())),
             Entry::Assistant(t) => Some(("assistant".to_string(), t.clone())),
-            Entry::Note(k) => Some(("note".to_string(), (*k).to_string())),
+            Entry::Note(k) => NOTE_KEYS.contains(k).then(|| ("note".to_string(), (*k).to_string())),
             Entry::Applied(r) => Some(("applied".to_string(), r.to_row())),
             Entry::Redraft(n) => Some(("redraft".to_string(), n.to_row())),
             _ => None,
@@ -2598,14 +2597,20 @@ mod tests {
             .chat_save(&[
                 ("user".to_string(), "hi".to_string()),
                 ("assistant".to_string(), "hello".to_string()),
-                ("note".to_string(), "ai.plan.applied".to_string()),
+                ("note".to_string(), "ai.plan.rejected".to_string()),
                 ("applied".to_string(), "garbage".to_string()),
             ])
             .unwrap();
         let mut st = PanelUi::default();
         st.watch_project(&a);
         assert_eq!(st.log.len(), 3, "a broken receipt row is dropped, the rest loads");
-        assert!(matches!(st.log.last(), Some(Entry::Note("ai.plan.applied"))));
+        assert!(matches!(st.log.last(), Some(Entry::Note("ai.plan.rejected"))));
+    }
+
+    #[test]
+    fn applied_note_is_not_saved() {
+        let log = [Entry::Note("ai.plan.applied"), Entry::Note("ai.plan.rejected")];
+        assert_eq!(chat_rows(&log), [("note".to_string(), "ai.plan.rejected".to_string())]);
     }
 
     #[test]

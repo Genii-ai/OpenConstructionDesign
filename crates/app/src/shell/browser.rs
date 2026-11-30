@@ -480,6 +480,34 @@ pub fn families(m: &Model, c: &Catalog) -> Vec<Node> {
     if !trusses.is_empty() {
         out.push(node(c.t("type_dialog.warn.cat.truss"), "", Act::None, trusses));
     }
+    // wall openings by kind, then by size
+    for (kind, key) in [("door", "draw_quality.cat.door"), ("window", "draw_quality.cat.window")] {
+        let Ok(mut st) = m.sql().prepare(
+            "SELECT count(*), width, height FROM opening WHERE kind=?1 GROUP BY round(width,3), round(height,3) ORDER BY width, height",
+        ) else {
+            continue;
+        };
+        let rows: Vec<(i64, f64, f64)> = st
+            .query_map([kind], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map(|it| it.flatten().collect())
+            .unwrap_or_default();
+        let len = |v: f64| {
+            crate::units::shown_length(
+                v,
+                crate::units::active_units(),
+                crate::units::DecimalMark::Point,
+                crate::units::length_decimals(),
+                crate::units::frac_denominator(),
+            )
+        };
+        let kids: Vec<Node> = rows
+            .into_iter()
+            .map(|(n, w, h)| node(format!("{} x {}", len(w), len(h)), n.to_string(), Act::None, vec![]))
+            .collect();
+        if !kids.is_empty() {
+            out.push(node(c.t(key), "", Act::None, kids));
+        }
+    }
     // parametric parts (script members, plates) by their IFC class, then by name
     let known = ddc_model::SOLID_CATEGORIES.iter().map(|r| format!("'{}'", r.0)).collect::<Vec<_>>().join(",");
     let by_class = ddc_model::SOLID_CATEGORIES
@@ -2055,6 +2083,28 @@ mod tests {
         let f = families(&ed.model, &c);
         let g = f.iter().find(|n| n.label == c.t("type_dialog.warn.cat.solid")).expect("other solids");
         assert_eq!(g.kids.iter().map(|n| n.label.as_str()).collect::<Vec<_>>(), ["rivet"]);
+    }
+
+    #[test]
+    fn openings_list_as_door_and_window_groups() {
+        let mut ed = Editor::new_in_memory().unwrap();
+        let wt = type_dialog::types_of(&ed.model, Fam::Wall)[0].0;
+        put_wall(&mut ed, wt);
+        let w: i64 = ed.model.sql().query_row("SELECT max(id) FROM wall", [], |r| r.get(0)).unwrap();
+        for (k, wd, h) in [("door", 0.9, 2.1), ("door", 0.9, 2.1), ("door", 1.0, 2.1), ("window", 1.2, 1.2)] {
+            ed.model
+                .sql()
+                .execute(
+                    "INSERT INTO opening(wall, along, width, sill, height, kind) VALUES(?1, 1.0, ?2, 0.0, ?3, ?4)",
+                    rusqlite::params![w, wd, h, k],
+                )
+                .unwrap();
+        }
+        let c = Catalog::new(Lang::En);
+        let f = families(&ed.model, &c);
+        let d = f.iter().find(|n| n.label == c.t("draw_quality.cat.door")).expect("doors group");
+        assert_eq!(d.kids.iter().map(|n| n.right.as_str()).collect::<Vec<_>>(), ["2", "1"]);
+        assert!(f.iter().any(|n| n.label == c.t("draw_quality.cat.window")));
     }
 
     #[test]
