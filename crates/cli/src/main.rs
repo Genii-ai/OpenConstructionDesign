@@ -22,6 +22,7 @@ fn main() {
                 info: false,
                 exports,
                 force,
+                bad: None,
             };
             cmd::open(&job, p.json, p.quiet)
         }

@@ -19,6 +19,8 @@ pub struct Job {
     pub exports: Vec<(Format, PathBuf)>,
     /// Replace outputs that already exist.
     pub force: bool,
+    /// Set when the job description is malformed: the job fails with this text.
+    pub bad: Option<String>,
 }
 
 pub struct JobResult {
@@ -29,6 +31,10 @@ pub struct JobResult {
 /// Runs one job. `inputs` are all input files of the run: none may be overwritten.
 pub fn run_job(job: &Job, inputs: &[&Path], quiet: bool) -> JobResult {
     let mut steps = vec![];
+    if let Some(e) = &job.bad {
+        steps.push(Step::fail("job", Instant::now(), e.clone()));
+        return JobResult { steps, info: None };
+    }
     let mut allowed = vec![];
     for (fmt, out) in &job.exports {
         let name = format!("export:{}", fmt.name());
@@ -128,6 +134,7 @@ pub fn info(file: &Path, json_out: bool, quiet: bool) -> (String, i32) {
         info: true,
         exports: vec![],
         force: false,
+        bad: None,
     };
     let r = run_job(&job, &[file], quiet);
     match r.info {
@@ -168,26 +175,29 @@ pub fn parse_jobs(text: &str, base: &Path) -> Result<Vec<Job>, String> {
     let mut out = vec![];
     for (i, j) in list.iter().enumerate() {
         let n = i + 1;
-        let file = j["file"]
-            .as_str()
-            .ok_or(format!("job {n}: missing \"file\""))?;
-        let mut exports = vec![];
-        for e in j["export"].as_array().into_iter().flatten() {
-            let f = e["format"]
-                .as_str()
-                .ok_or(format!("job {n}: export without format"))?;
-            let o = e["out"]
-                .as_str()
-                .ok_or(format!("job {n}: export without out"))?;
-            let fmt = Format::parse(f).map_err(|m| format!("job {n}: {m}"))?;
-            exports.push((fmt, path(o)));
-        }
+        // a malformed job is reported as that job's failure; the others still run
+        let one = || -> Result<(PathBuf, Vec<(Format, PathBuf)>), String> {
+            let file = j["file"].as_str().ok_or(format!("job {n}: missing \"file\""))?;
+            let mut exports = vec![];
+            for e in j["export"].as_array().into_iter().flatten() {
+                let f = e["format"].as_str().ok_or(format!("job {n}: export without format"))?;
+                let o = e["out"].as_str().ok_or(format!("job {n}: export without out"))?;
+                let fmt = Format::parse(f).map_err(|m| format!("job {n}: {m}"))?;
+                exports.push((fmt, path(o)));
+            }
+            Ok((path(file), exports))
+        };
+        let (file, exports, bad) = match one() {
+            Ok((f, e)) => (f, e, None),
+            Err(m) => (j["file"].as_str().map(path).unwrap_or_default(), vec![], Some(m)),
+        };
         out.push(Job {
             id: j["id"].as_str().map(String::from),
-            file: path(file),
+            file,
             info: j["info"].as_bool().unwrap_or(false),
             exports,
             force: false,
+            bad,
         });
     }
     if out.is_empty() {
