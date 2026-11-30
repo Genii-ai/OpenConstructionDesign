@@ -1,0 +1,50 @@
+[
+ {
+  "id": "ai.limits.unlimited",
+  "icon": "",
+  "mnemonic": null,
+  "shortcuts": [],
+  "tab": null,
+  "surfaces": [
+   "P"
+  ],
+  "stage": "M2",
+  "group": "ai"
+ },
+ {
+  "id": "ai.limits.large",
+  "icon": "",
+  "mnemonic": null,
+  "shortcuts": [],
+  "tab": null,
+  "surfaces": [
+   "P"
+  ],
+  "stage": "M2",
+  "group": "ai"
+ },
+ {
+  "id": "ai.limits.normal",
+  "icon": "",
+  "mnemonic": null,
+  "shortcuts": [],
+  "tab": null,
+  "surfaces": [
+   "P"
+  ],
+  "stage": "M2",
+  "group": "ai"
+ },
+ {
+  "id": "ai.consent.grant",
+  "icon": "",
+  "mnemonic": null,
+  "shortcuts": [],
+  "tab": null,
+  "surfaces": [
+   "P"
+  ],
+  "stage": "M2",
+  "group": "ai"
+ }
+]

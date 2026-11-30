@@ -3,7 +3,7 @@
 Generated from `crates/ai/data/ui_coverage.tsv` by `crates/ai/tests/ui_coverage.rs`;
 edit the table, then run that test with `DDC_BLESS_COVERAGE=1`.
 
-572 commands: 131 with an API tool, 310 UI-only, 131 model edits without an API form yet.
+576 commands: 131 with an API tool, 314 UI-only, 131 model edits without an API form yet.
 
 | Kind | Meaning | Commands |
 |---|---|---|
@@ -13,7 +13,7 @@ edit the table, then run that test with `DDC_BLESS_COVERAGE=1`.
 | dialog | UI-only: opens a window; its edits are their own commands | 84 |
 | select | UI-only: changes the selection, which the API names by reference instead | 14 |
 | file | UI-only: opens, saves or exchanges files on the person's disk | 25 |
-| session | UI-only: drives the editor session: tool state, undo, chat, panels | 41 |
+| session | UI-only: drives the editor session: tool state, undo, chat, panels | 45 |
 | clipboard | UI-only: the system clipboard, which the API replaces with copy_elements | 3 |
 | gap | edits the model, no API form yet | 131 |
 
@@ -23,9 +23,13 @@ edit the table, then run that test with `DDC_BLESS_COVERAGE=1`.
 | `ai.ask` | session |  | sends prompt to AI chat |
 | `ai.audit` | dialog |  | opens AI audit window |
 | `ai.cancel` | session |  | cancels running AI request |
+| `ai.consent.grant` | session |  | lets the project send to the active AI connection |
 | `ai.explain` | session |  | asks AI to explain selection |
 | `ai.fix` | session |  | asks AI to propose a fix draft |
 | `ai.home` | session |  | opens the AI home, resolved to ai.ask |
+| `ai.limits.large` | session |  | AI turn limits of the project: large |
+| `ai.limits.normal` | session |  | AI turn limits of the project: stock |
+| `ai.limits.unlimited` | session |  | AI turn limits of the project: none |
 | `ai.mcp_confirm` | session |  | confirms external MCP client access |
 | `ai.mcp_revoke` | session |  | revokes MCP client access |
 | `ai.mcp_settings` | dialog |  | opens MCP settings |
