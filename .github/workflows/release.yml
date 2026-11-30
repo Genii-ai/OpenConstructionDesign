@@ -84,6 +84,34 @@ jobs:
               [ "${v#GLIBC_2.}" -le 35 ] || { echo "$b needs $v, more than Ubuntu 22.04 has"; exit 1; }
             done
           fi
+      - name: VirusTotal scan
+        shell: bash
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+          # detections above this number fail the job (single false positives happen)
+          VT_MAX_DETECTIONS: "2"
+        run: |
+          if [ -z "$VT_API_KEY" ]; then echo "VT_API_KEY is not set, skipping the VirusTotal scan"; exit 0; fi
+          bad=0
+          for f in target/release/ddc-app* target/release/ddc target/release/ddc.exe; do
+            case "$f" in *.d|*.pdb|*.exe.*) continue;; esac
+            [ -f "$f" ] || continue
+            url=$(curl -sS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)
+            id=$(curl -sS -H "x-apikey: $VT_API_KEY" --form "file=@$f" "$url" | jq -r .data.id)
+            [ -n "$id" ] && [ "$id" != null ] || { echo "$f: upload to VirusTotal failed"; exit 1; }
+            n=""
+            for _ in $(seq 1 40); do
+              r=$(curl -sS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$id")
+              if [ "$(echo "$r" | jq -r .data.attributes.status)" = completed ]; then
+                n=$(echo "$r" | jq -r '.data.attributes.stats.malicious + .data.attributes.stats.suspicious'); break
+              fi
+              sleep 30
+            done
+            [ -n "$n" ] || { echo "$f: VirusTotal analysis did not finish"; exit 1; }
+            echo "$f: $n detections"
+            [ "$n" -le "$VT_MAX_DETECTIONS" ] || bad=1
+          done
+          exit $bad
       - name: package and upload
         shell: bash
         env:

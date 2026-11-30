@@ -102,6 +102,10 @@ is the only thing the project has to work with.
 5. At least one maintainer of the affected area reviews the change (see `CODEOWNERS`).
 6. Pull requests are squash-merged; the squashed message follows the commit style above.
 
+## Releases
+
+The release workflow scans the built binaries on VirusTotal when the `VT_API_KEY` repository secret exists, and fails on more than 2 detections; without the secret it skips the scan.
+
 ## Licence
 
 By contributing you agree that your contribution is licensed under the
