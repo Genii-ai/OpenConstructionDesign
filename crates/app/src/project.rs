@@ -798,8 +798,7 @@ impl Editor {
         };
         let m = &o.copy.model;
         // a project may have levels and nothing on them yet: the level still has to exist
-        let level =
-            crate::bigfile::first_level(m).or_else(|| m.level_list().ok()?.first().map(|l| l.0));
+        let level = crate::bigfile::open_level(m);
         self.set_mode(Mode::Select);
         if let Err(e) = self.swap_model(o.copy.model, level) {
             // the lock taken off above still belongs to the file that stays open

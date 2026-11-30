@@ -165,8 +165,7 @@ pub(crate) fn tidy(model: &mut Model, seeded: i64) -> Option<i64> {
         eprintln!("import: default views not added: {e}");
     }
     shown
-        .or_else(|| crate::bigfile::first_level(model))
-        .or_else(|| model.level_list().ok().and_then(|l| l.first().map(|x| x.0)))
+        .or_else(|| crate::bigfile::open_level(model))
 }
 
 fn has_meshes(model: &Model) -> bool {
@@ -249,8 +248,7 @@ fn from_cache(
         let _ = model.refresh_source_stat(&f.source, &stat);
     }
     let level = imported_level(&model)
-        .or_else(|| crate::bigfile::first_level(&model))
-        .or_else(|| model.level_list().ok().and_then(|l| l.first().map(|x| x.0)));
+        .or_else(|| crate::bigfile::open_level(&model));
     let done = if model
         .source_files()
         .unwrap_or_default()

@@ -407,6 +407,12 @@ pub fn first_level(m: &Model) -> Option<i64> {
         .ok()
 }
 
+/// The level a project opens on: the lowest with content above ground, else the one nearest
+/// elevation 0, so an empty basement is never the first plan shown.
+pub fn open_level(m: &Model) -> Option<i64> {
+    first_level(m).or_else(|| m.ground_level().ok().flatten().map(|l| l.0))
+}
+
 /// The folder of the model file takes the stage copy (a read-only folder does not).
 fn can_stage(model_path: &str) -> bool {
     let probe = ddc_model::stage_path(model_path);
@@ -1110,6 +1116,17 @@ mod tests {
         let b = only.add_level("Basement", -2.4).unwrap();
         cube(&only, Some(b), 0.0, 1.0);
         assert_eq!(first_level(&only), Some(b));
+    }
+
+    #[test]
+    fn an_empty_project_opens_on_the_ground_level_not_the_basement() {
+        let mut m = Model::open(":memory:").unwrap();
+        m.add_level("Basement", -3.0).unwrap();
+        let ground = m.add_level("Level 1", 0.0).unwrap();
+        m.add_level("Level 2", 3.0).unwrap();
+        assert_eq!(open_level(&m), Some(ground));
+        let (m, a, _) = model();
+        assert_eq!(open_level(&m), Some(a));
     }
 
     fn echo(k: &str, a: &[(&str, &str)]) -> String {
