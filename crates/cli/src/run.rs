@@ -39,6 +39,17 @@ fn kind_name(k: ErrorKind) -> &'static str {
     }
 }
 
+/// Limit errors have no source position and one CLI-worded hint; other errors keep line and column.
+fn limit_text(mut e: ScriptError) -> (String, ScriptError) {
+    if !matches!(e.kind, ErrorKind::Limit(_)) {
+        return (format!("script error at {e}"), e);
+    }
+    if e.hint.contains("allow many") {
+        e.hint = "fewer parts (coarser division), or add --allow-many to raise the limit".into();
+    }
+    (format!("script limit reached: {}", e.message), e)
+}
+
 fn script_json(e: &ScriptError) -> Value {
     json!({"kind": kind_name(e.kind), "line": e.line, "col": e.col,
            "message": e.message, "hint": e.hint})
@@ -154,7 +165,8 @@ fn execute(a: &RunArgs, quiet: bool) -> Outcome {
         }
         Ok(Ok(r)) => r,
         Ok(Err(e)) => {
-            o.steps.push(Step::fail("script", t, format!("script error at {e}")));
+            let (text, e) = limit_text(e);
+            o.steps.push(Step::fail("script", t, text));
             o.script_error = Some(e);
             return o;
         }

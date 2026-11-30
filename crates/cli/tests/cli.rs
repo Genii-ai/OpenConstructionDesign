@@ -561,6 +561,43 @@ end
 }
 
 #[test]
+fn run_limit_error_names_no_position_and_hints_once() {
+    let d = tmp("run_limit_text");
+    let (proj, _) = fixture(&d);
+    let sc = script(
+        &d,
+        "while true do end
+",
+    );
+    let out = d.join("new.ddc");
+    let o = ddc(&["run", s(&proj), s(&sc), "--out", s(&out)]);
+    assert_eq!(o.status.code(), Some(2));
+    let t = format!(
+        "{}{}",
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert!(t.contains("operations"), "{t}");
+    assert!(!t.contains("line 1, col 1"), "{t}");
+    assert_eq!(t.matches("make loops shorter").count(), 1, "{t}");
+
+    let many = script(
+        &d,
+        "local p = profile.rect(0.2, 0.2)
+for i = 1, 21000 do part('p'..i, extrude(p, vec3(0, 0, 0), vec3(1, 0, 0))) end
+",
+    );
+    let o = ddc(&["run", s(&proj), s(&many), "--out", s(&out)]);
+    let t = format!(
+        "{}{}",
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert!(t.contains("--allow-many"), "{t}");
+    assert!(!t.contains("ask the person"), "{t}");
+}
+
+#[test]
 fn run_refuses_to_overwrite_the_input() {
     let d = tmp("run_same");
     let (proj, _) = fixture(&d);
