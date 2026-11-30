@@ -438,7 +438,17 @@ impl Drawings {
         if self.edit.draw.is_none() || !self.draw_target(level) {
             return false;
         }
-        let (q, _) = self.snap_point(level, p, tol);
+        let (mut q, _) = self.snap_point(level, p, tol);
+        if let (true, Some(len), Some(&last)) = (
+            self.edit.add.is_line(),
+            self.edit.add.typed_length(),
+            self.edit.draw.as_ref().and_then(|v| v.last()),
+        ) {
+            // the click gives the direction, the typed length the distance
+            let d = q - last;
+            let u = if d.len() > 1e-12 { d * (1.0 / d.len()) } else { v2(1.0, 0.0) };
+            q = last + u * len;
+        }
         if let Some(v) = self.edit.draw.as_mut() {
             v.push(q);
         }
@@ -909,6 +919,27 @@ mod tests {
         ds.layers_open = false;
         assert!(ds.sync_tool(crate::drawing::tool_sig(&ed)).is_some());
         assert!(ds.edit.draw.is_none());
+    }
+
+    #[test]
+    fn typed_length_sets_the_distance_of_the_next_line_point() {
+        let (_ed, mut ds) = setup();
+        ds.edit.draw = Some(vec![]);
+        let level = _ed.level;
+        assert!(ds.draw_click(level, v2(1.0, 1.0), 0.0));
+        ds.edit.add.length = "3".into();
+        assert!(ds.draw_click(level, v2(1.5, 1.0), 0.0));
+        let pts = ds.edit.draw.clone().unwrap();
+        assert!((pts[1] - v2(4.0, 1.0)).len() < 1e-9, "{pts:?}");
+        // a diagonal click keeps its direction
+        ds.edit.add.length = "5".into();
+        assert!(ds.draw_click(level, v2(4.0 + 3.0, 1.0 + 4.0), 0.0));
+        let pts = ds.edit.draw.clone().unwrap();
+        assert!((pts[2] - v2(7.0, 5.0)).len() < 1e-9, "{pts:?}");
+        // no number: the click stands
+        ds.edit.add.length = "x".into();
+        assert!(ds.draw_click(level, v2(9.0, 9.0), 0.0));
+        assert_eq!(ds.edit.draw.as_ref().unwrap()[3], v2(9.0, 9.0));
     }
 
     #[test]

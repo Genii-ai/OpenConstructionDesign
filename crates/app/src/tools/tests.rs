@@ -668,3 +668,30 @@ fn stair_hints_exist_in_both_langs_and_mention_point_removal() {
         assert!(!en.contains("— cancel") || en.contains("no points"), "{k}: {en}");
     }
 }
+
+#[test]
+fn grid_typed_length_is_exact() {
+    let mut e = ed();
+    arm(&mut e, Kind::Grid, Lang::En);
+    click(&mut e, 0.0, 0.0);
+    e.handle(Event::Move(v2(0.0, 2.0)));
+    typed(&mut e, "3000");
+    let g = e.model.grids().unwrap().pop().expect("grid added");
+    let (a, b) = (g.spec.a, g.spec.b);
+    let len = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+    assert!((len - 3.0).abs() < 1e-9, "grid length {len}");
+}
+
+#[test]
+fn slab_and_floor_typed_length_set_the_corner() {
+    for kind in [Kind::Floor, Kind::StructSlab] {
+        let mut e = ed();
+        arm(&mut e, kind, Lang::En);
+        click(&mut e, 0.0, 0.0);
+        e.handle(Event::Move(v2(1.0, 0.0)));
+        typed(&mut e, "3000");
+        let a = e.model_tool().unwrap();
+        assert_eq!(a.pts.len(), 2, "{kind:?}");
+        assert!((a.pts[1] - v2(3.0, 0.0)).len() < 1e-9, "{kind:?} {:?}", a.pts);
+    }
+}

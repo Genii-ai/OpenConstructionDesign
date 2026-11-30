@@ -33,6 +33,8 @@ pub(super) struct AddUi {
     text: String,
     /// Typed circle radius (m); empty: the second click gives it.
     radius: String,
+    /// Typed segment length (m); empty: the click gives the point.
+    pub(super) length: String,
     /// Drawing scale N of 1:N, for the default text height.
     scale: f64,
     /// Result of the last canvas click, shown by the next panel frame.
@@ -45,6 +47,7 @@ impl Default for AddUi {
             shape: Shape::Line,
             text: String::new(),
             radius: String::new(),
+            length: String::new(),
             scale: 100.0,
             note: None,
         }
@@ -54,6 +57,14 @@ impl Default for AddUi {
 impl AddUi {
     pub(super) fn is_line(&self) -> bool {
         self.shape == Shape::Line
+    }
+
+    /// The typed segment length: `None` while the field is empty or holds no positive number.
+    pub(super) fn typed_length(&self) -> Option<f64> {
+        let t = self.length.trim();
+        crate::units::parse_locale_number(t, crate::units::ui_decimal_mark())
+            .ok()
+            .filter(|l| l.is_finite() && *l > 0.0)
     }
 
     /// The typed radius: `None` while the field is empty, NaN for text that is no number.
@@ -277,7 +288,18 @@ impl Drawings {
         }
         let n = self.edit.draw.as_ref().map_or(0, |v| v.len());
         match self.edit.add.shape {
-            Shape::Line => return status,
+            Shape::Line => {
+                ui.horizontal(|ui| {
+                    ui.label(tr("dwg_add.length"));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.edit.add.length)
+                            .desired_width(80.0)
+                            .hint_text(tr("dwg_add.length_hint")),
+                    )
+                    .on_hover_text(tr("dwg_add.length_tip"));
+                });
+                return status;
+            }
             Shape::Text => {
                 ui.horizontal(|ui| {
                     ui.add(
