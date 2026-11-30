@@ -522,7 +522,10 @@ fn ventilation_serves_every_room_from_one_connected_tree_per_system() {
                 }
             }
         }
-        let (ox, oy) = p.roof.ring[0];
+        // a roof split into pieces starts its main ring anywhere: the origin is the slab's corner
+        let slab = &p.storeys[0].layout.slab;
+        let ox = slab.iter().map(|q| q.0).fold(f64::MAX, f64::min);
+        let oy = slab.iter().map(|q| q.1).fold(f64::MAX, f64::min);
         let (fw, fd) = p.footprint;
         for sys in [AirSys::Supply, AirSys::Extract] {
             let ducts: Vec<_> = h.ducts.iter().filter(|d| d.sys == sys).collect();
