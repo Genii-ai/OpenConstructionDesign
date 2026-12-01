@@ -897,27 +897,56 @@ pub(super) fn cut_cells(spec: &ProjectSpec, cells: &mut Vec<Cell>, d: Mm, ds: Mm
     }
     let south = |c: &&Cell| c.y1 <= ds;
     let north = |c: &&Cell| c.y0 >= yn;
-    let clean = |x: Mm, band: &dyn Fn(&&Cell) -> bool| {
-        cells.iter().filter(band).any(|c| c.x0 == x || c.x1 == x)
-            && !cells.iter().filter(band).any(|c| c.x0 < x && x < c.x1)
-    };
-    let mut cand: Vec<Mm> = cells
-        .iter()
-        .flat_map(|c| [c.x0, c.x1])
-        .filter(|&x| x > 0 && x < len && clean(x, &south) && clean(x, &north))
-        .collect();
-    cand.sort_unstable();
-    cand.dedup();
+    let tol = spec.rules.get("room.grow_tolerance");
     let mut cuts = vec![];
     let mut start = 0;
     while !fits(start, len) {
-        let next = cand
+        let clean = |x: Mm, band: &dyn Fn(&&Cell) -> bool| {
+            cells.iter().filter(band).any(|c| c.x0 == x || c.x1 == x)
+                && !cells.iter().filter(band).any(|c| c.x0 < x && x < c.x1)
+        };
+        let mut cand: Vec<Mm> = cells
             .iter()
-            .copied()
-            .filter(|&x| x > start && fits(start, x))
-            .max()
-            .or_else(|| cand.iter().copied().find(|&x| x > start));
-        let Some(x) = next else { break };
+            .flat_map(|c| [c.x0, c.x1])
+            .filter(|&x| x > start && x < len && clean(x, &south) && clean(x, &north))
+            .collect();
+        cand.sort_unstable();
+        let mut next = cand.iter().copied().filter(|&x| fits(start, x)).max();
+        if next.is_none() {
+            // the bands' room boundaries miss each other: move one of each band onto a common
+            // line, the rooms on either side growing within the tolerance, none below its brief
+            let s = shifts(cells, &south, tol);
+            let n = shifts(cells, &north, tol);
+            let reach = start + ((limit / m(d)).min(spacing) * 1000.0).floor() as Mm;
+            let best = s
+                .iter()
+                .flat_map(|a| n.iter().map(move |b| (a, b)))
+                .filter_map(|(a, b)| {
+                    let (lo_a, hi_a) = a.range();
+                    let (lo_b, hi_b) = b.range();
+                    let (lo, hi) = (lo_a.max(lo_b), hi_a.min(hi_b));
+                    let x = ((lo + hi) / 2).min(reach);
+                    let keeps = |r: &Shift| {
+                        cells.iter().filter(|c| r.holds(c)).all(|c| {
+                            c.asked.is_none_or(|q| m(r.map(c.x1, x) - r.map(c.x0, x)) * m(c.y1 - c.y0) >= q)
+                        })
+                    };
+                    (x > start && x >= lo && fits(start, x) && keeps(a) && keeps(b)).then_some((x, *a, *b))
+                })
+                .max_by_key(|t| t.0);
+            if let Some((x, a, b)) = best {
+                for c in cells.iter_mut() {
+                    for r in [a, b] {
+                        if r.holds(c) {
+                            (c.x0, c.x1) = (r.map(c.x0, x), r.map(c.x1, x));
+                            c.grown = c.asked.is_some_and(|q| m(c.x1 - c.x0) * m(c.y1 - c.y0) > q);
+                        }
+                    }
+                }
+                next = Some(x);
+            }
+        }
+        let Some(x) = next.or_else(|| cand.first().copied()) else { break };
         cuts.push(x);
         start = x;
     }
@@ -930,6 +959,73 @@ pub(super) fn cut_cells(spec: &ProjectSpec, cells: &mut Vec<Cell>, d: Mm, ds: Mm
         }
     }
     cuts
+}
+
+/// A room boundary `b` of a band that may move: the asked rooms of full band depth from `a` to
+/// `c` on either side scale in proportion, each run by at most `tol` of its length.
+#[derive(Clone, Copy)]
+struct Shift {
+    a: Mm,
+    b: Mm,
+    c: Mm,
+    y0: Mm,
+    y1: Mm,
+    tol: f64,
+    /// Least share of its length each side's run keeps: its tightest room's asked area.
+    fl: f64,
+    fr: f64,
+}
+
+impl Shift {
+    /// Lines the boundary may move to: no run grows past the tolerance, and each shrinks at
+    /// most to its largest room's asked area.
+    fn range(&self) -> (Mm, Mm) {
+        let grow = |len: Mm| (len as f64 * (1.0 + self.tol)).floor() as Mm;
+        let need = |len: Mm, f: f64| (len as f64 * f).ceil() as Mm;
+        let (l, r) = (self.b - self.a, self.c - self.b);
+        (
+            (self.a + need(l, self.fl)).max(self.c - grow(r)),
+            (self.a + grow(l)).min(self.c - need(r, self.fr)),
+        )
+    }
+    fn holds(&self, c: &Cell) -> bool {
+        c.y0 == self.y0 && c.y1 == self.y1 && self.a <= c.x0 && c.x1 <= self.c
+    }
+    fn map(&self, v: Mm, x: Mm) -> Mm {
+        if v <= self.b {
+            self.a + (v - self.a) * (x - self.a) / (self.b - self.a)
+        } else {
+            x + (v - self.b) * (self.c - x) / (self.c - self.b)
+        }
+    }
+}
+
+/// Boundaries of a band between two asked rooms of its full depth, with the runs of such rooms
+/// around them.
+fn shifts(cells: &[Cell], band: &dyn Fn(&&Cell) -> bool, tol: f64) -> Vec<Shift> {
+    let mut row: Vec<&Cell> = cells.iter().filter(band).collect();
+    let Some(y0) = row.iter().map(|c| c.y0).min() else { return vec![] };
+    let y1 = row.iter().map(|c| c.y1).max().unwrap_or(y0);
+    row.sort_by_key(|c| c.x0);
+    let free = |c: &Cell| c.asked.is_some() && c.y0 == y0 && c.y1 == y1;
+    let mut out = vec![];
+    let mut i = 0;
+    while i < row.len() {
+        if !free(row[i]) {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j + 1 < row.len() && free(row[j + 1]) && row[j + 1].x0 == row[j].x1 {
+            j += 1;
+        }
+        let (a, c) = (row[i].x0, row[j].x1);
+        let need = |c: &Cell| c.asked.unwrap_or(0.0) / (m(c.x1 - c.x0) * m(c.y1 - c.y0));
+        let tight = |r: &[&Cell]| r.iter().map(|c| need(c)).fold(0.0, f64::max);
+        out.extend((i..j).map(|k| Shift { a, b: row[k].x1, c, y0, y1, tol, fl: tight(&row[i..=k]), fr: tight(&row[k + 1..=j]) }));
+        i = j + 1;
+    }
+    out
 }
 
 /// Marks the inner walls on each cut line as compartment walls of `fire.wall_rating` and puts
