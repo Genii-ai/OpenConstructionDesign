@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "topshiriq parda devor so'raydi: devor oraliqlaridagi derazalar o'rniga {k} ta qavatda {n} ta parda devor",
  "gen.why.e.grid_span": "{axes} to'r o'qi, oraliq eng ko'pi bilan {span} m; {cols} ustun, o'lchami {col} m",
  "gen.why.e.grid_form": "plita konturidan o'qilgan {form} to'r; ustunlar faqat barcha qavatlar bo'sh qoldirgan joylarda",
+ "gen.why.e.apartments_shed": "Standart aralashmadagi har qavatdagi {of} ta xonadondan {n} tasi tashlab yuborildi, eng kattalaridan boshlab: fasad bundan ortig'ini sig'dirmaydi",
  "gen.why.e.grid_usable": "xonalarning {pct}% ida ikki yo'nalishda ham shu kenglikdagi to'r o'qlari ichiga to'rtburchak sig'adi",
  "gen.why.e.glazing": "{n} deraza, {glass} m2 oyna: har bir yorug' xona pol maydonining shu ulushigacha oynalangan",
  "gen.why.e.edge_clear": "deraza va eshiklar devor tutashuvlaridan shu masofani saqlaydi",

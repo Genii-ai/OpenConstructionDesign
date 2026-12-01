@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "le programme demande un mur-rideau : {n} murs-rideaux sur {k} niveaux au lieu de fenêtres dans des trumeaux",
  "gen.why.e.grid_span": "{axes} axes de trame, portées de {span} m au plus ; {cols} poteau(x) de {col} m",
  "gen.why.e.grid_form": "trame {form} relevée sur le contour de la dalle ; poteaux uniquement là où tous les niveaux les laissent libres",
+ "gen.why.e.apartments_shed": "{n} des {of} logements par étage du mix par défaut sont écartés, les plus grands d'abord : la façade n'en accueille pas davantage",
  "gen.why.e.grid_usable": "{pct} % des pièces contiennent un rectangle dans les axes de cette trame, dans les deux sens",
  "gen.why.e.glazing": "{n} fenêtres, {glass} m2 de vitrage : chaque pièce éclairée vitrée à cette part de sa surface au sol",
  "gen.why.e.edge_clear": "fenêtres et portes gardent cet écart par rapport aux angles de murs",

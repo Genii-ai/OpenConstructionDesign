@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "il programma richiede una facciata continua: {n} facciate continue su {k} piani invece di finestre nelle campate di muro",
  "gen.why.e.grid_span": "{axes} assi della maglia, luci massime {span} m; {cols} pilastro/pilastri da {col} m",
  "gen.why.e.grid_form": "maglia {form} ricavata dal contorno della piastra; pilastri solo dove tutti i piani li lasciano liberi",
+ "gen.why.e.apartments_shed": "{n} dei {of} appartamenti per piano del mix predefinito sono stati esclusi, partendo dai più grandi: la facciata non ne contiene di più",
  "gen.why.e.grid_usable": "il {pct}% dei locali contiene un rettangolo entro gli assi di questa maglia, in entrambe le direzioni",
  "gen.why.e.glazing": "{n} finestre, {glass} m2 di vetro: ogni locale illuminato è vetrato per questa quota della sua superficie di pavimento",
  "gen.why.e.edge_clear": "finestre e porte mantengono questa distanza dagli incroci dei muri",

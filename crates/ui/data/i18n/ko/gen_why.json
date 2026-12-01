@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "요구 사항에서 커튼월을 요청: 벽 베이의 창 대신 {k}개 층에 커튼월 {n}개",
  "gen.why.e.grid_span": "그리드 축 {axes}개, 스팬 최대 {span} m; 기둥 {cols}개, 단면 {col} m",
  "gen.why.e.grid_form": "슬래브 윤곽에서 읽은 {form} 그리드; 모든 층이 비워 둔 곳에만 기둥",
+ "gen.why.e.apartments_shed": "기본 구성의 층당 {of}세대 중 {n}세대를 큰 순서대로 제외했습니다. 입면에는 더 이상 들어갈 수 없습니다",
  "gen.why.e.grid_usable": "방의 {pct}%가 양방향으로 이 폭의 그리드 축 안에 직사각형을 담음",
  "gen.why.e.glazing": "창 {n}개, 유리 {glass} m2: 채광되는 각 방은 바닥면적의 이 비율만큼 유리 면적을 가짐",
  "gen.why.e.edge_clear": "창과 문은 벽 접합부로부터 이 거리를 유지",

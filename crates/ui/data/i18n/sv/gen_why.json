@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "programmet begär en gardinvägg: {n} gardinväggar på {k} våningar i stället för fönster i väggfack",
  "gen.why.e.grid_span": "{axes} rutnätsaxlar, spännvidd högst {span} m; {cols} pelare på {col} m",
  "gen.why.e.grid_form": "{form} rutnät avläst från bjälklagets omfattning; pelare endast där alla våningar lämnar dem fria",
+ "gen.why.e.apartments_shed": "{n} av de {of} lägenheterna per våning i standardmixen har utelämnats, de största först: fasaden rymmer inte fler",
  "gen.why.e.grid_usable": "{pct} % av rummen rymmer en rektangel i rutnätsaxlarna av denna bredd åt båda håll",
  "gen.why.e.glazing": "{n} fönster, {glass} m2 glas: varje belyst rum glasat till denna andel av sin golvyta",
  "gen.why.e.edge_clear": "fönster och dörrar håller detta avstånd från väggskarvar",

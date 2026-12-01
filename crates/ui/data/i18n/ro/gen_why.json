@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "programul cere un perete cortină: {n} pereți cortină pe {k} niveluri în loc de ferestre în travee de perete",
  "gen.why.e.grid_span": "{axes} axe de grilă, deschideri de cel mult {span} m; {cols} stâlp/stâlpi de {col} m",
  "gen.why.e.grid_form": "grilă {form} citită din conturul planșeului; stâlpi doar acolo unde toate nivelurile îi lasă liberi",
+ "gen.why.e.apartments_shed": "{n} din cele {of} apartamente pe etaj din mixul implicit au fost omise, începând cu cele mai mari: fațada nu mai poate cuprinde altele",
  "gen.why.e.grid_usable": "{pct}% din încăperi încap un dreptunghi în axele grilei de această lățime, în ambele direcții",
  "gen.why.e.glazing": "{n} ferestre, {glass} m2 de sticlă: fiecare încăpere luminată vitrată în această proporție din suprafața sa de pardoseală",
  "gen.why.e.edge_clear": "ferestrele și ușile păstrează această distanță față de îmbinările pereților",

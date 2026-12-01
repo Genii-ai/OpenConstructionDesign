@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "projektni zadatak traži viseću fasadu: {n} visećih fasada na {k} etaža umjesto prozora u poljima zida",
  "gen.why.e.grid_span": "{axes} osi rešetke, raspon najviše {span} m; {cols} stup(ova) dimenzija {col} m",
  "gen.why.e.grid_form": "rešetka {form} očitana s obrisa ploče; stupovi samo tamo gdje ih sve etaže ostavljaju slobodnima",
+ "gen.why.e.apartments_shed": "Od {of} stanova po katu u zadanom miksu izostavljeno je {n}, najveći prvi: pročelje ne prima više",
  "gen.why.e.grid_usable": "{pct}% prostorija sadrži pravokutnik u osima rešetke ove širine u oba smjera",
  "gen.why.e.glazing": "{n} prozora, {glass} m2 stakla: svaka osvijetljena prostorija zastakljena je ovim udjelom svoje podne površine",
  "gen.why.e.edge_clear": "prozori i vrata drže ovaj razmak od spojeva zidova",

@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "program cephe kaplama istiyor: duvar aralıklarındaki pencereler yerine {k} katta {n} cephe kaplama",
  "gen.why.e.grid_span": "{axes} grid aksı, açıklık en çok {span} m; {cols} kolon, {col} m boyutunda",
  "gen.why.e.grid_form": "plak konturundan okunan {form} grid; kolonlar yalnızca tüm katların boş bıraktığı yerlerde",
+ "gen.why.e.apartments_shed": "Varsayılan karışımdaki kat başına {of} daireden {n} tanesi dışarıda bırakıldı, en büyükler önce: cephe daha fazlasını almıyor",
  "gen.why.e.grid_usable": "{pct}% odada iki yönde bu genişlikteki grid aksları içine dikdörtgen sığar",
  "gen.why.e.glazing": "{n} pencere, {glass} m2 cam: her aydınlık oda, zemin alanının bu oranına kadar camlı",
  "gen.why.e.edge_clear": "pencere ve kapılar duvar birleşimlerinden bu mesafeyi korur",

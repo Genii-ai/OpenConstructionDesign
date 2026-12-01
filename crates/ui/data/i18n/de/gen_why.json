@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "die Vorgabe verlangt eine Vorhangfassade: {n} Vorhangfassaden auf {k} Geschossen statt Fenstern in Wandfeldern",
  "gen.why.e.grid_span": "{axes} Rasterachsen, Spannweiten höchstens {span} m; {cols} Stütze(n) mit {col} m",
  "gen.why.e.grid_form": "Raster {form} aus dem Plattenumriss; Stützen nur dort, wo alle Geschosse sie freilassen",
+ "gen.why.e.apartments_shed": "{n} der {of} Wohnungen pro Geschoss des Standardmixes entfallen, die größten zuerst: Die Fassade bietet nicht mehr Platz",
  "gen.why.e.grid_usable": "{pct} % der Räume fassen ein Rechteck in den Rasterachsen dieser Breite in beiden Richtungen",
  "gen.why.e.glazing": "{n} Fenster, {glass} m2 Glas: jeder belichtete Raum verglast auf diesen Anteil seiner Bodenfläche",
  "gen.why.e.edge_clear": "Fenster und Türen halten diesen Abstand zu Wandanschlüssen",

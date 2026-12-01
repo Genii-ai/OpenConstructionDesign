@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "hinihiling ng brief ang curtain wall: {n} curtain wall sa {k} palapag sa halip na mga bintana sa mga bay ng dingding",
  "gen.why.e.grid_span": "{axes} aksis ng grid, haba ng span na hanggang {span} m; {cols} haligi na {col} m",
  "gen.why.e.grid_form": "grid na {form} mula sa balangkas ng slab; haligi lamang kung saan iniiwan itong bakante ng lahat ng palapag",
+ "gen.why.e.apartments_shed": "{n} sa {of} flat bawat palapag ng default mix ang naiwan, pinakamalaki muna: wala nang kasya sa harapan ng gusali",
  "gen.why.e.grid_usable": "{pct}% ng mga silid ang may kasyang parihaba sa aksis ng grid na ganito kalapad sa dalawang direksyon",
  "gen.why.e.glazing": "{n} bintana, {glass} m2 na salamin: bawat may-ilaw na silid ay may salamin na ganito ang bahagi ng sahig nito",
  "gen.why.e.edge_clear": "pinananatili ng mga bintana at pinto ang layong ito mula sa mga sulok ng dingding",

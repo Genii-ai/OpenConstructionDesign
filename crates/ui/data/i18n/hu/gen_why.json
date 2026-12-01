@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "a program függönyfalat kér: {n} függönyfal {k} szinten a falmezőkben lévő ablakok helyett",
  "gen.why.e.grid_span": "{axes} rácstengely, nyílás legfeljebb {span} m; {cols} pillér, {col} m-es méretben",
  "gen.why.e.grid_form": "{form} rács a födém körvonalából; pillérek csak ott, ahol minden szint szabadon hagyja őket",
+ "gen.why.e.apartments_shed": "Az alapértelmezett lakásmix szintenkénti {of} lakásából {n} kimaradt, a legnagyobbakkal kezdve: a homlokzat nem bír el többet",
  "gen.why.e.grid_usable": "a helyiségek {pct}%-ába fér téglalap a rácstengelyek között, ekkora szélességben, mindkét irányban",
  "gen.why.e.glazing": "{n} ablak, {glass} m2 üveg: minden megvilágított helyiség padlófelületének ekkora részéig üvegezett",
  "gen.why.e.edge_clear": "az ablakok és ajtók ekkora távolságot tartanak a falsarkoktól",

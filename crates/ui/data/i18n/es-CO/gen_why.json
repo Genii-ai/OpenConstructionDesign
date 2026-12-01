@@ -23,6 +23,7 @@
  "gen.why.e.curtain_brief": "el programa pide un muro cortina: {n} muros cortina en {k} plantas en lugar de ventanas en vanos de muro",
  "gen.why.e.grid_span": "{axes} ejes de malla, luces de como máximo {span} m; {cols} pilar(es) de {col} m",
  "gen.why.e.grid_form": "malla {form} trazada desde el contorno de la losa; pilares solo donde todas las plantas los dejan libres",
+ "gen.why.e.apartments_shed": "Se omiten {n} de las {of} viviendas por planta de la mezcla por defecto, las más grandes primero: la fachada no admite más",
  "gen.why.e.grid_usable": "el {pct} % de las estancias contiene un rectángulo en los ejes de esta malla en ambos sentidos",
  "gen.why.e.glazing": "{n} ventanas, {glass} m2 de vidrio: cada estancia iluminada acristalada a esta proporción de su superficie",
  "gen.why.e.edge_clear": "ventanas y puertas guardan esta distancia de los encuentros con los muros",

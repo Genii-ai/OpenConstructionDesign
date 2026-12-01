@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "ülesanne nõuab eesriidefassaadi: {n} eesriidefassaadi {k} korrusel seinalahtrites asuvate akende asemel",
  "gen.why.e.grid_span": "{axes} ruudustiku telge, avad kuni {span} m; {cols} post/posti {col} m",
  "gen.why.e.grid_form": "plaadi piirjoonest loetud ruudustik {form}; postid ainult seal, kus kõik korrused need vabaks jätavad",
+ "gen.why.e.apartments_shed": "Vaikimisi segust jäeti korruse {of} korterist välja {n}, suurimad enne: fassaad ei mahuta rohkem",
  "gen.why.e.grid_usable": "{pct}% ruumidest mahutab ruudustiku telgede vahel mõlemas suunas ristküliku selle laiusega",
  "gen.why.e.glazing": "{n} akent, {glass} m2 klaasi: iga valgustatud ruum on klaasitud selle osakaaluga oma põrandapinnast",
  "gen.why.e.edge_clear": "aknad ja uksed hoiavad seinaliitekohtadest sellist vahemaad",

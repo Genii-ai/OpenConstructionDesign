@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "brief meminta dinding tirai: {n} dinding tirai pada {k} lantai sebagai ganti jendela pada bentang dinding",
  "gen.why.e.grid_span": "{axes} sumbu grid, bentang maksimal {span} m; {cols} kolom berukuran {col} m",
  "gen.why.e.grid_form": "grid {form} dibaca dari garis tepi pelat; kolom hanya di tempat yang dibiarkan kosong oleh semua lantai",
+ "gen.why.e.apartments_shed": "{n} dari {of} unit apartemen per lantai pada campuran default dihilangkan, mulai dari yang terbesar: fasad tidak muat lebih banyak",
  "gen.why.e.grid_usable": "{pct}% ruangan memuat persegi panjang di dalam sumbu grid selebar ini ke dua arah",
  "gen.why.e.glazing": "{n} jendela, {glass} m2 kaca: setiap ruang berpencahayaan dikaca hingga proporsi ini dari luas lantainya",
  "gen.why.e.edge_clear": "jendela dan pintu menjaga jarak ini dari sambungan dinding",

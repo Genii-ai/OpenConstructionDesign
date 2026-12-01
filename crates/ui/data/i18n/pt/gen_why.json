@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "o programa pede uma fachada cortina: {n} fachadas cortina em {k} pisos em vez de janelas em vãos de parede",
  "gen.why.e.grid_span": "{axes} eixos de malha, vãos até {span} m; {cols} pilar(es) de {col} m",
  "gen.why.e.grid_form": "malha {form} lida a partir do contorno da laje; pilares apenas onde todos os pisos os deixam livres",
+ "gen.why.e.apartments_shed": "{n} dos {of} apartamentos por piso do mix predefinido foram omitidos, os maiores primeiro: a fachada não comporta mais",
  "gen.why.e.grid_usable": "{pct}% dos compartimentos contém um retângulo nos eixos desta malha nesta largura, nos dois sentidos",
  "gen.why.e.glazing": "{n} janelas, {glass} m2 de vidro: cada compartimento iluminado envidraçado nesta percentagem da sua área de pavimento",
  "gen.why.e.edge_clear": "janelas e portas mantêm esta distância às juntas de paredes",

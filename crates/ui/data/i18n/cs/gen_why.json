@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "zadání žádá lehký obvodový plášť: {n} plášťů v {k} podlažích místo oken v polích stěn",
  "gen.why.e.grid_span": "{axes} os sítě, rozpětí nejvýše {span} m; {cols} sloup(ů) o průřezu {col} m",
  "gen.why.e.grid_form": "síť {form} odvozená z obrysu desky; sloupy jen tam, kde je všechna podlaží nechávají volné",
+ "gen.why.e.apartments_shed": "Z {of} bytů na podlaží ve výchozím mixu bylo vynecháno {n}, od největších: fasáda jich pojme nejvýše tolik",
  "gen.why.e.grid_usable": "{pct} % místností pojme obdélník v osách sítě této šířky v obou směrech",
  "gen.why.e.glazing": "{n} oken, {glass} m2 skla: každá osvětlená místnost prosklena na tento podíl své podlahové plochy",
  "gen.why.e.edge_clear": "okna a dveře drží tuto vzdálenost od styků stěn",

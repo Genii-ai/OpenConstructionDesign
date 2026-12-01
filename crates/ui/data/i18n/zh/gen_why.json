@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "任务书要求幕墙：{k} 层共 {n} 面幕墙，取代墙开间中的窗",
  "gen.why.e.grid_span": "{axes} 条轴网，跨度不超过 {span} m；{cols} 根柱，截面 {col} m",
  "gen.why.e.grid_form": "由楼板轮廓读取的 {form} 轴网；仅在所有楼层均留空处设柱",
+ "gen.why.e.apartments_shed": "默认户型组合每层 {of} 套中已舍去 {n} 套，从最大的开始：立面容纳不下更多",
  "gen.why.e.grid_usable": "{pct}% 的房间可在两个方向的该宽度轴网内容纳矩形",
  "gen.why.e.glazing": "{n} 扇窗，玻璃 {glass} m2：每个采光房间的玻璃面积为其楼面面积的该比例",
  "gen.why.e.edge_clear": "门窗与墙体交接处保持此距离",

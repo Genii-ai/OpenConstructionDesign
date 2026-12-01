@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "bản yêu cầu đòi hỏi tường kính: {n} tường kính trên {k} tầng thay cho cửa sổ trong các ô tường",
  "gen.why.e.grid_span": "{axes} trục lưới, nhịp tối đa {span} m; {cols} cột, kích thước {col} m",
  "gen.why.e.grid_form": "lưới {form} đọc từ đường bao sàn; cột chỉ đặt ở nơi mọi tầng đều để trống",
+ "gen.why.e.apartments_shed": "Đã bỏ {n} trong số {of} căn hộ mỗi tầng của cơ cấu mặc định, căn lớn nhất trước: mặt tiền không chứa thêm được nữa",
  "gen.why.e.grid_usable": "{pct}% số phòng chứa được hình chữ nhật trong các trục lưới rộng như vậy theo cả hai hướng",
  "gen.why.e.glazing": "{n} cửa sổ, {glass} m2 kính: mỗi phòng có sáng được kính hóa tới tỷ lệ này trên diện tích sàn",
  "gen.why.e.edge_clear": "cửa sổ và cửa đi giữ khoảng cách này với các mối nối tường",

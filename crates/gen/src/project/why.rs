@@ -315,6 +315,12 @@ pub fn explain_project(spec: &ProjectSpec, p: &GProject) -> Vec<Why> {
             add("rooms", id, x, key, vec![("n", s(n)), ("w", s(x))]);
         }
     }
+    // a default flat mix the facade could not hold: how many flats per floor were left out
+    if let Some(&(_, shed)) = p.metrics.iter().find(|m| m.0 == "apartments_shed") {
+        let of: u32 = spec.apartments.iter().map(|a| a.count).sum();
+        add("rooms", "room.apartment_frontage", rule("room.apartment_frontage"), "apartments_shed",
+            vec![("n", s(shed as u32)), ("of", s(of))]);
+    }
     let narrow = p
         .storeys
         .iter()

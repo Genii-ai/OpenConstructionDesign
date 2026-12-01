@@ -35,6 +35,7 @@ pub const EN: &[(&str, &str)] = &[
     ("curtain_brief", "the brief asks for a curtain wall: {n} curtain walls on {k} storeys instead of windows in wall bays"),
     ("grid_span", "{axes} grid axes, spans at most {span} m; {cols} column(s) of {col} m"),
     ("grid_form", "{form} grid read from the plate outline; columns only where every storey leaves them free"),
+    ("apartments_shed", "{n} of the {of} flats per floor of the default mix left out, largest first: the facade holds no more"),
     ("grid_usable", "{pct}% of the rooms hold a rectangle in the grid axes this wide both ways"),
     ("glazing", "{n} windows, {glass} m2 of glass: each lit room glazed to this share of its floor"),
     ("edge_clear", "windows and doors keep this from wall junctions"),

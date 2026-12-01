@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "programmet ber om en glassfasade: {n} glassfasader på {k} etasjer i stedet for vinduer i veggfelt",
  "gen.why.e.grid_span": "{axes} rutenettakser, spenn maks. {span} m; {cols} søyle(r) på {col} m",
  "gen.why.e.grid_form": "{form} rutenett lest fra dekkets omriss; søyler bare der alle etasjene lar dem stå fri",
+ "gen.why.e.apartments_shed": "{n} av de {of} leilighetene per etasje i standardmiksen er utelatt, de største først: fasaden har ikke plass til flere",
  "gen.why.e.grid_usable": "{pct} % av rommene har plass til et rektangel i rutenettaksene i denne bredden begge veier",
  "gen.why.e.glazing": "{n} vinduer, {glass} m2 glass: hvert lyst rom glassert til denne andelen av gulvarealet",
  "gen.why.e.edge_clear": "vinduer og dører holder denne avstanden fra veggskjøter",

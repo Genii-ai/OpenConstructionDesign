@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "o programa pede uma pele de vidro: {n} peles de vidro em {k} pavimentos em vez de janelas em vãos de parede",
  "gen.why.e.grid_span": "{axes} eixos de malha, vãos de no máximo {span} m; {cols} pilar(es) de {col} m",
  "gen.why.e.grid_form": "malha {form} lida a partir do contorno da laje; pilares apenas onde todos os pavimentos os deixam livres",
+ "gen.why.e.apartments_shed": "{n} dos {of} apartamentos por andar do mix padrão ficaram de fora, os maiores primeiro: a fachada não comporta mais",
  "gen.why.e.grid_usable": "{pct}% dos cômodos comporta um retângulo nos eixos desta malha nesta largura, nos dois sentidos",
  "gen.why.e.glazing": "{n} janelas, {glass} m2 de vidro: cada cômodo iluminado envidraçado nesta proporção da sua área de piso",
  "gen.why.e.edge_clear": "janelas e portas mantêm esta distância das junções de paredes",

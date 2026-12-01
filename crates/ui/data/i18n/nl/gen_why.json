@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "het programma vraagt om een vliesgevel: {n} vliesgevels op {k} verdiepingen in plaats van ramen in gevelvakken",
  "gen.why.e.grid_span": "{axes} rasterassen, overspanningen maximaal {span} m; {cols} kolom/kolommen van {col} m",
  "gen.why.e.grid_form": "raster {form} afgeleid van de plaatomtrek; kolommen alleen waar alle verdiepingen ze vrijlaten",
+ "gen.why.e.apartments_shed": "{n} van de {of} appartementen per verdieping van de standaardmix vallen af, de grootste eerst: de gevel biedt geen ruimte voor meer",
  "gen.why.e.grid_usable": "{pct}% van de ruimten bevat een rechthoek binnen de rasterassen van deze breedte in beide richtingen",
  "gen.why.e.glazing": "{n} ramen, {glass} m2 glas: elke verlichte ruimte is verglaasd tot dit aandeel van haar vloeroppervlak",
  "gen.why.e.edge_clear": "ramen en deuren houden deze afstand tot wandaansluitingen",

@@ -235,3 +235,35 @@ fn overlapping_plots_are_refused_by_name() {
     ]);
     assert!(block::plan(&input(json!({"plots": same}))).unwrap_err().contains("overlap"));
 }
+
+/// A default flat mix the plot's facade cannot hold sheds its largest flats and says so; the
+/// same mix asked in the brief is never shed: the brief is refused instead.
+#[test]
+fn only_a_default_flat_mix_is_shed_to_fit_the_facade() {
+    use ddc_gen::project::{build_project, parse_spec, why::explain_project};
+    let brief = |w: f64, d: f64| json!({"typology": "apartment_section", "floors": 2, "site": {"setbacks": [4.0, 4.0, 3.0, 4.0]},
+        "footprint": {"plot": [[0.0, 0.0], [w, 0.0], [w, d], [0.0, d]]}});
+    // the first of the block plots above whose facade cannot hold the default mix
+    let (auto, s, p, shed) = [(30.0, 36.0), (26.0, 30.0), (22.0, 26.0)]
+        .iter()
+        .find_map(|&(w, d)| {
+            let b = brief(w, d);
+            let s = parse_spec(&b).ok()?;
+            let p = build_project(&s).ok()?;
+            let shed = p.metrics.iter().find(|m| m.0 == "apartments_shed").map(|m| m.1)?;
+            Some((b, s, p, shed))
+        })
+        .expect("a plot that sheds flats");
+    assert!(s.apartments_auto && shed >= 1.0);
+    assert!(check_project(&s, &p).passed());
+    let why = explain_project(&s, &p);
+    assert!(why.iter().any(|w| w.key == "apartments_shed" && w.effect.starts_with(&format!("{} of the", shed as u32))), "the reply names the shed flats");
+    // the very same mix, asked
+    let mix: Vec<J> = s.apartments.iter().map(|a| json!({"name": a.name, "count": a.count,
+        "rooms": a.rooms.iter().map(|r| json!({"kind": r.kind.key(), "area": r.area, "count": r.count})).collect::<Vec<_>>()})).collect();
+    let mut asked = auto.clone();
+    asked["apartments"] = json!(mix);
+    let s2 = parse_spec(&asked).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!s2.apartments_auto);
+    assert!(build_project(&s2).is_err(), "an asked mix is refused, never shed");
+}

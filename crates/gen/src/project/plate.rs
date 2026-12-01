@@ -2549,11 +2549,14 @@ fn match_rooms(kind: &FlatKind, pins: &[Pin]) -> Option<Vec<(usize, usize)>> {
     let mut out: Vec<(usize, usize)> = vec![];
     for (j, p) in pins.iter().enumerate() {
         let a = footprint::signed_area(&p.polygon).abs();
-        // a laid-out flat grows its rooms to fill the band: a pinned room is its asked area or more
+        // the planner grows a room along its band by less than one least room width to fill
+        // the band (place::corridor): a pinned room is its asked area up to that much more
+        let ((x0, y0), (x1, y1)) = footprint::bbox(&p.polygon);
+        let grow = MIN_ROOM_W * (x1 - x0).max(y1 - y0);
         let hit = (0..kind.rooms.len())
             .filter(|&i| {
                 let (kd, _, asked) = &kind.rooms[i];
-                !out.iter().any(|x| x.1 == i) && *kd == p.kind && a >= asked * (1.0 - AREA_MATCH)
+                !out.iter().any(|x| x.1 == i) && *kd == p.kind && a >= asked * (1.0 - AREA_MATCH) && a <= asked * (1.0 + AREA_MATCH) + grow
             })
             .min_by(|&i, &j| (a - kind.rooms[i].2).abs().total_cmp(&(a - kind.rooms[j].2).abs()));
         match hit {
@@ -3060,6 +3063,18 @@ fn free_as(spec: &ProjectSpec, gallery: bool) -> Result<GProject, GenError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_pinned_room_matches_up_to_the_growth_the_planner_gives_and_no_further() {
+        let kind = FlatKind { rooms: vec![(RoomKind::Bath, "Bath".into(), 4.0)], fr: vec![], w: 0.0, cap: None, count: 1 };
+        let pin = |w: f64, d: f64| vec![Pin { storey: 0, kind: RoomKind::Bath, name: "Bath".into(), owner: PRole::Apartment(1), polygon: crate::layout::rect(0.0, 0.0, w, d) }];
+        // grown to fill its band (4.66 m2, as the free planner lays it): still the bath asked
+        assert!(match_rooms(&kind, &pin(2.0, 2.33)).is_some());
+        // five times the asked area is another room, not a grown one
+        assert!(match_rooms(&kind, &pin(4.0, 5.0)).is_none());
+        // smaller than asked never matches
+        assert!(match_rooms(&kind, &pin(1.5, 2.0)).is_none());
+    }
+
     use super::*;
     use crate::{GOpening, GWall, WallRole};
 

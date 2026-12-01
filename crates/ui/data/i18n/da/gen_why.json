@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "programmet beder om en glasfacade: {n} glasfacader på {k} etager i stedet for vinduer i vægfag",
  "gen.why.e.grid_span": "{axes} gitterakser, spænd højst {span} m; {cols} søjle(r) på {col} m",
  "gen.why.e.grid_form": "{form} gitter aflæst fra pladens omrids; søjler kun, hvor alle etager holder dem frie",
+ "gen.why.e.apartments_shed": "{n} af de {of} lejligheder pr. etage i standardmixet er udeladt, de største først: facaden har ikke plads til flere",
  "gen.why.e.grid_usable": "{pct} % af rummene rummer et rektangel i gitterakserne i denne bredde begge veje",
  "gen.why.e.glazing": "{n} vinduer, {glass} m2 glas: hvert lyst rum er forglasset til denne andel af gulvarealet",
  "gen.why.e.edge_clear": "vinduer og døre holder denne afstand fra vægsamlinger",

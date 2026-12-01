@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "要件がカーテンウォールを求めています: 壁ベイの窓の代わりに {k} 階にカーテンウォール {n} 面",
  "gen.why.e.grid_span": "グリッド軸 {axes}、スパン最大 {span} m；柱 {cols} 本、断面 {col} m",
  "gen.why.e.grid_form": "スラブの輪郭から読み取った {form} グリッド；全階が空けている箇所にのみ柱を置く",
+ "gen.why.e.apartments_shed": "既定のミックスの1階あたり{of}戸のうち{n}戸を、大きいものから除外しました。ファサードにはこれ以上収まりません",
  "gen.why.e.grid_usable": "室の {pct}% が、両方向にこの幅のグリッド軸内で長方形を取れる",
  "gen.why.e.glazing": "窓 {n} 箇所、ガラス {glass} m2：採光される各室は床面積のこの割合まで開口",
  "gen.why.e.edge_clear": "窓と出入口は壁の取り合いからこの距離を保つ",

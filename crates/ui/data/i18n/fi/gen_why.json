@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "ohjelma pyytää kehäseinää: {n} kehäseinää {k} kerroksessa ikkunoiden sijaan seinäruuduissa",
  "gen.why.e.grid_span": "{axes} ruudukkoakselia, jänteet enintään {span} m; {cols} pilari(a) kokoa {col} m",
  "gen.why.e.grid_form": "ruudukko {form} laatan ulkoreunasta; pilarit vain siellä, missä kaikki kerrokset jättävät ne vapaaksi",
+ "gen.why.e.apartments_shed": "Oletussekoituksen {of} asunnosta kerrosta kohden jätettiin pois {n}, suurimmat ensin: julkisivuun ei mahdu enempää",
  "gen.why.e.grid_usable": "{pct} % huoneista mahtuu suorakulmio tämän levyisen ruudukon akseleihin molempiin suuntiin",
  "gen.why.e.glazing": "{n} ikkunaa, {glass} m2 lasia: jokainen valoisa huone lasitettu tähän osuuteen lattiapinta-alastaan",
  "gen.why.e.edge_clear": "ikkunat ja ovet pitävät tämän etäisyyden seinäliitoksista",

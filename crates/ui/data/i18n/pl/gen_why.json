@@ -24,6 +24,7 @@
  "gen.why.e.curtain_brief": "program prosi o ścianę kurtynową: ścian kurtynowych {n} na {k} kondygnacjach zamiast okien w polach ścian",
  "gen.why.e.grid_span": "{axes} osi siatki, rozpiętości co najwyżej {span} m; {cols} słup(ów) o przekroju {col} m",
  "gen.why.e.grid_form": "siatka {form} odczytana z obrysu płyty; słupy tylko tam, gdzie wszystkie kondygnacje zostawiają je wolne",
+ "gen.why.e.apartments_shed": "Pominięto {n} z {of} mieszkań na kondygnację w domyślnym zestawie, od największych: fasada nie pomieści więcej",
  "gen.why.e.grid_usable": "{pct}% pomieszczeń mieści prostokąt w osiach siatki tej szerokości w obu kierunkach",
  "gen.why.e.glazing": "{n} okien, {glass} m2 szkła: każde doświetlane pomieszczenie przeszklone w tym udziale swojej powierzchni podłogi",
  "gen.why.e.edge_clear": "okna i drzwi zachowują tę odległość od załamań ścian",
