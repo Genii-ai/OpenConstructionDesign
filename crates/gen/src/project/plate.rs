@@ -2549,10 +2549,13 @@ fn match_rooms(kind: &FlatKind, pins: &[Pin]) -> Option<Vec<(usize, usize)>> {
     let mut out: Vec<(usize, usize)> = vec![];
     for (j, p) in pins.iter().enumerate() {
         let a = footprint::signed_area(&p.polygon).abs();
-        let hit = (0..kind.rooms.len()).find(|&i| {
-            let (kd, _, asked) = &kind.rooms[i];
-            !out.iter().any(|x| x.1 == i) && *kd == p.kind && (asked - a).abs() <= AREA_MATCH * asked
-        });
+        // a laid-out flat grows its rooms to fill the band: a pinned room is its asked area or more
+        let hit = (0..kind.rooms.len())
+            .filter(|&i| {
+                let (kd, _, asked) = &kind.rooms[i];
+                !out.iter().any(|x| x.1 == i) && *kd == p.kind && a >= asked * (1.0 - AREA_MATCH)
+            })
+            .min_by(|&i, &j| (a - kind.rooms[i].2).abs().total_cmp(&(a - kind.rooms[j].2).abs()));
         match hit {
             Some(i) => out.push((j, i)),
             None if p.kind == RoomKind::Storage => {}
@@ -2826,7 +2829,8 @@ fn free_storey(sh: &Shared, k: usize, g: &FreeGeo, region: &Region, f: FreeFloor
         let room0 = units.len();
         for (i, (kd, name, area)) in kind.rooms.iter().enumerate() {
             let name = pairs.iter().find(|x| x.1 == i).map_or_else(|| name.clone(), |x| pins[x.0].name.clone());
-            units.push(Unit { kind: *kd, name, owner, asked: Some(*area), grown: fl.grown.contains(&i) });
+            let pin_grown = pairs.iter().any(|x| x.1 == i && footprint::signed_area(&pins[x.0].polygon).abs() > area * (1.0 + AREA_MATCH));
+            units.push(Unit { kind: *kd, name, owner, asked: Some(*area), grown: pin_grown || fl.grown.contains(&i) });
         }
         let store0 = units.len();
         for _ in 0..fl.stores {
