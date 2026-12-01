@@ -1565,9 +1565,30 @@ pub fn build_project(spec: &ProjectSpec) -> Result<GProject, GenError> {
             break;
         }
     }
+    // a default flat mix the facade cannot hold sheds its largest flat at a time
+    let mut s = spec.clone();
+    let mut shed = 0;
+    while s.apartments_auto && matches!(r, Err(GenError::Infeasible(_))) && s.apartments.iter().map(|a| a.count).sum::<u32>() > 1 {
+        shed_largest(&mut s.apartments);
+        shed += 1;
+        r = run(&s);
+    }
     let mut p = r?;
+    if shed > 0 {
+        p.metrics.push(("apartments_shed", f64::from(shed)));
+    }
     names::default_rooms(&mut p, spec.lang);
     Ok(p)
+}
+
+/// One flat fewer of the largest type of a mix (by asked area).
+pub(super) fn shed_largest(apts: &mut Vec<super::ApartmentReq>) {
+    let size = |a: &super::ApartmentReq| a.rooms.iter().map(|r| r.area * f64::from(r.count)).sum::<f64>();
+    let Some(big) = (0..apts.len()).filter(|&i| apts[i].count > 0).max_by(|&i, &j| size(&apts[i]).total_cmp(&size(&apts[j]))) else { return };
+    apts[big].count -= 1;
+    if apts[big].count == 0 {
+        apts.remove(big);
+    }
 }
 
 /// The bar by the `layout.strategy` rule: the band, free placement, or (auto) the free plan

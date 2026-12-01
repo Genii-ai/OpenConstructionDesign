@@ -415,6 +415,8 @@ pub struct ProjectSpec {
     pub storey_rooms: std::collections::BTreeMap<usize, Vec<RoomReq>>,
     /// Apartments of a typical floor (apartment sections only).
     pub apartments: Vec<ApartmentReq>,
+    /// The brief named no apartments: the default mix may shed its largest flats to fit the facade.
+    pub apartments_auto: bool,
     pub roof: RoofKind,
     pub roof_slope: f64,
     pub fire_rating: String,

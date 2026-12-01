@@ -822,6 +822,7 @@ pub fn parse_spec_with(v: &J, pg: Option<&Programme>) -> Result<ProjectSpec, Spe
         ground_rooms,
         storey_rooms,
         apartments,
+        apartments_auto: typology == Typology::ApartmentSection && v["apartments"].is_null(),
         roof,
         roof_slope,
         fire_rating,

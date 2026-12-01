@@ -88,11 +88,16 @@ fn bbox(poly: &[(f64, f64)]) -> ((f64, f64), (f64, f64)) {
 }
 
 /// Rooms the spec asks on floor `k`, apartments counted room by room.
-fn asked_rooms(spec: &ProjectSpec, k: usize) -> u32 {
+fn asked_rooms(spec: &ProjectSpec, p: &GProject, k: usize) -> u32 {
     // a periodic storey (a refuge floor) lays its own rooms instead of the flats
     if spec.traits.flats && spec.periodic_at(k).is_none() {
-        return spec
-            .apartments
+        // a default mix the facade could not hold shed its largest flats while built
+        let mut apts = spec.apartments.clone();
+        let shed = p.metrics.iter().find(|m| m.0 == "apartments_shed").map_or(0, |m| m.1 as u32);
+        for _ in 0..shed {
+            super::build::shed_largest(&mut apts);
+        }
+        return apts
             .iter()
             .map(|a| {
                 let own: u32 = a
@@ -325,7 +330,7 @@ pub fn check_project(spec: &ProjectSpec, p: &GProject) -> Gates {
         let shared = p.metrics.iter().find(|m| m.0 == "program_shared").filter(|_| !spec.traits.flats);
         let want = match shared {
             Some(&(_, n)) => spec.storey_rooms(k).iter().map(|r| r.count.div_ceil(n as u32)).sum::<u32>() * p.copies,
-            None => asked_rooms(spec, k) * p.copies,
+            None => asked_rooms(spec, p, k) * p.copies,
         };
         if met != want {
             let fix = room_fix(spec, l, met, want);
