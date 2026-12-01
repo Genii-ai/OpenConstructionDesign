@@ -447,7 +447,7 @@ fn sprinklers(p: &mut GProject) {
             if let (Some(inlet), Some(below)) = (inlet, tops.get(&g).copied()) {
                 let (heads_below, ix) = (below.1, *x + inlet.at.0 - out.at.0);
                 let pts = vec![v3(*x, anchor.1, below.0), v3(ix, anchor.1, below.0), v3(ix, anchor.1, p.storeys[first].elevation + inlet.at.2)];
-                p.fire.runs.push(pl.run(FireRun::Riser, first, pts, heads_below));
+                p.fire.runs.push(pl.run(FireRun::Main, first, pts, heads_below));
                 if let Some(prev) = p.fire.runs.iter_mut().rev().find(|r| r.kind == FireRun::Riser && r.run.points.last().is_some_and(|q| (q.0 - *x).abs() < 1e-6 && (q.2 - below.0).abs() < 1e-6) && r.run.caps.1) {
                     prev.run.caps.1 = false;
                 }
@@ -471,8 +471,17 @@ fn sprinklers(p: &mut GProject) {
     svc::spread_nodes(&mut rs);
     let ports = ports(p);
     let refs: Vec<&super::GRun> = p.fire.runs.iter().map(|r| &r.run).collect();
-    let faults = svc::net_faults(&refs, &ports);
-    p.fire.issues.extend(faults);
+    // a zone's booster pump passes the water from the zone below through to its riser
+    let port = |l: &GFireLink, c: &str| svc::port_world(p, l.storey, l.fixture, c).map(|c| v3(c.at.0, c.at.1, c.at.2));
+    let through: Vec<(V3, V3)> = p
+        .fire
+        .links
+        .iter()
+        .filter(|l| l.connector == "Inlet" && p.storeys[l.storey].layout.fixtures[l.fixture].family == PUMP)
+        .filter_map(|l| Some((port(l, "Inlet")?, port(l, "Outlet")?)))
+        .collect();
+    let faults = svc::net_faults_through(&refs, &ports, &through);
+    p.fire.issues.extend(faults.into_iter().map(|f| f.1));
 }
 
 /// A run that starts or ends at the plan point.

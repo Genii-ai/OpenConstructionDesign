@@ -1159,6 +1159,12 @@ fn node_trims(runs: &[&GRun], net: &Net, ports: &[V3], out: &mut Vec<(V3, String
 
 /// [`net_faults`] with the point each fault is at.
 pub(crate) fn net_faults_at(runs: &[&GRun], ports: &[V3]) -> Vec<(V3, String)> {
+    net_faults_through(runs, ports, &[])
+}
+
+/// [`net_faults_at`] where each pair of connectors is joined through equipment (a booster
+/// pump's inlet and outlet), so the network on both sides is one.
+pub(crate) fn net_faults_through(runs: &[&GRun], ports: &[V3], through: &[(V3, V3)]) -> Vec<(V3, String)> {
     let mut out: Vec<(V3, String)> = vec![];
     if runs.is_empty() {
         return out;
@@ -1207,6 +1213,13 @@ pub(crate) fn net_faults_at(runs: &[&GRun], ports: &[V3]) -> Vec<(V3, String)> {
             } else if !through_risers {
                 loops += 1;
             }
+        }
+    }
+    let node_at = |p: V3| net.nodes.iter().position(|q| (*q - p).len() < PORT_TOL);
+    for (a, b) in through {
+        if let (Some(a), Some(b)) = (node_at(*a), node_at(*b)) {
+            let (a, b) = (root(&mut parent, a), root(&mut parent, b));
+            parent[a] = b;
         }
     }
     let parts: HashSet<usize> = (0..net.nodes.len()).map(|i| root(&mut parent, i)).collect();
