@@ -89,7 +89,7 @@ pub(super) const GAPS: &[(&str, &str, &str)] = &[
     ("opening", "grips", "B1"), ("opening", "array", "B1"),
     ("mep_run", "plan", "A1"), ("mep_run", "move", "A1"), ("mep_run", "copy", "A1"), ("mep_run", "rotate", "A1"), ("mep_run", "mirror", "A1"), ("mep_run", "array", "A1"),
     ("comp", "plan", "E4"),
-    ("rebar_set", "plan", "E6"), ("rebar_set", "3d", "E6"),
+    ("rebar_set", "plan", "E6"),
     ("analytical_adj", "plan", "E6"), ("analytical_adj", "3d", "E6"), ("analytical_adj", "props", "E6"), ("analytical_adj", "schedule", "E6"),
     ("solid", "plan", "E7"), ("solid", "move", "E7"), ("solid", "copy", "E7"), ("solid", "rotate", "E7"), ("solid", "mirror", "E7"), ("solid", "array", "E7"),
     ("anno", "3d", "E8"), ("anno", "grips", "E8"),
