@@ -100,8 +100,13 @@ fn check_plate(s: &ProjectSpec, p: &GProject, what: &str) {
     }
     if s.floors > 1 {
         assert!(p.storeys.iter().all(|st| st.stair_room.is_some()), "{what}: a floor without its stair");
-        let n = p.storeys.len();
-        assert_eq!(p.storeys.iter().map(|st| st.layout.stairs.len()).sum::<usize>(), n - 1, "{what}");
+        // every stair of the core climbs each storey; on to the roof only by fire.stair_to_roof
+        let (top, below) = p.storeys.split_last().unwrap();
+        let cores = below[0].layout.stairs.len();
+        assert!(cores >= 1, "{what}: no stair");
+        assert!(below.iter().all(|st| st.layout.stairs.len() == cores), "{what}: flights per storey");
+        let roof = if ddc_gen::project::fire::stairs_to_roof(s) { cores } else { 0 };
+        assert_eq!(top.layout.stairs.len(), roof, "{what}: flights to the roof");
     }
 }
 

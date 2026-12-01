@@ -47,8 +47,8 @@ fn every_stair_has_two_guards_and_the_flat_roof_one_ring() {
     assert!(q.len() >= 5 && q.first() == q.last(), "a closed ring: {q:?}");
     let z = p.roof.elevation - top.elevation;
     assert!(q.iter().all(|x| (x.2 - z).abs() < 1e-9));
-    // inside the roof outline
-    let (lo, hi) = p.roof.ring.iter().fold((f64::MAX, f64::MIN), |a, r| (a.0.min(r.0), a.1.max(r.0)));
+    // inside the roof outline, parted round the stair heads into the extra roofs
+    let (lo, hi) = std::iter::once(&p.roof).chain(&p.extra_roofs).flat_map(|r| &r.ring).fold((f64::MAX, f64::MIN), |a, r| (a.0.min(r.0), a.1.max(r.0)));
     assert!(q.iter().all(|x| x.0 > lo && x.0 < hi), "{q:?}");
     // the lower storeys hold no roof guard
     for s in &p.storeys[..p.storeys.len() - 1] {
