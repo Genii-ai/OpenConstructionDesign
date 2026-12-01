@@ -1,0 +1,60 @@
+name: crate test
+description: Build and test one crate or one shard of a crate, the tests of one tier (tools/ci_tiers.py).
+inputs:
+  crate:
+    required: true
+  shard:
+    default: ""
+  features:
+    default: ""
+  tier:
+    description: fast, generator, heavy or all
+    default: all
+runs:
+  using: composite
+  steps:
+    - name: toolchain
+      shell: bash
+      run: |
+        rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+        rustup default "$RUST_TOOLCHAIN"
+    - name: system libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libfontconfig1-dev
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    # One dependency cache per crate and OS, shared by its shards and written by one of them;
+    # also written when tests fail, so a red crate does not rebuild its dependencies every run.
+    - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: test-${{ runner.os }}-${{ inputs.crate }}
+        cache-on-failure: true
+        save-if: ${{ inputs.shard == '' || startsWith(inputs.shard, '1/') }}
+    - name: build
+      if: inputs.shard == ''
+      shell: bash
+      run: cargo build -p ${{ inputs.crate }} --all-targets --locked ${{ inputs.features && format('--features {0}', inputs.features) || '' }}
+    # the released ddc ships ai (default), gen and publish: all must build without the window
+    - name: check ddc with the ERP link
+      if: inputs.crate == 'ddc-cli'
+      shell: bash
+      run: cargo check -p ddc-cli --features link --locked
+    # failed tests of tests/unfinished.txt and tests/timing.txt are reported but do not block
+    - name: test
+      if: inputs.shard == ''
+      shell: bash
+      env:
+        CI_TIER: ${{ inputs.tier }}
+      run: python tools/known_tests.py run ${{ inputs.crate }} -- --locked ${{ inputs.features && format('--features {0}', inputs.features) || '' }}
+    - name: build shard
+      if: inputs.shard != ''
+      shell: bash
+      run: python tools/ci_shard.py build ${{ inputs.crate }} ${{ inputs.shard }} --tier ${{ inputs.tier }}
+    - name: test shard
+      if: inputs.shard != ''
+      shell: bash
+      run: python tools/ci_shard.py run ${{ inputs.crate }} ${{ inputs.shard }} --tier ${{ inputs.tier }}

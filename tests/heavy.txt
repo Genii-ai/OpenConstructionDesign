@@ -1,0 +1,19 @@
+# Timing measurements and heavy test matrices: they run in the non-blocking `timing and heavy` job
+# of the CI and in the nightly run, never in the required gate. The tests themselves are unchanged.
+# One line per filter: <crate> <substring of the full test name>. See tools/ci_tiers.py.
+# Whole units of tools/ci_shard.py (qa, layout, ai_tower, app_ai_b, frame budgets) are in HEAVY_UNITS.
+
+# 2026-12-01: wall-clock budgets that a shared runner cannot hold.
+ddc-app conflict_check_budget
+ddc-app readset_overhead_of_a_1000_item_plan
+ddc-model journal_walk_budget_500_ops_on_10k_walls
+ddc-render frame_with_timeline_costs_at_most_a_tenth_more
+
+# 2026-12-01: matrices of over a minute; the names say fast but they walk every family or command.
+ddc-app lifecycle_fast
+ddc-app gaps_only_shrink
+ddc-app a_plan_of_700k_bodies_applies_whole_in_one_undo_step
+ddc-app every_command_on_
+ddc-app e2e_property::
+ddc-app e2e_ai_tool_fuzz::
+ddc-io mutated_fixtures_never_panic

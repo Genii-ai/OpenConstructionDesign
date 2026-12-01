@@ -7,6 +7,8 @@
   python tools/ci_shard.py run   <crate> <k>/<n>   run shard k (every unit, failures collected)
   python tools/ci_shard.py check <crate> <n>       assert the n shards cover every target once
 
+`plan`, `build` and `run` take `--tier fast|generator|heavy|all` (default all), see tools/ci_tiers.py.
+
 Targets come from `cargo metadata`, so a new test file is always picked up. The lib of a crate
 listed in LIB_GROUPS is cut by test-name filters; its rest unit skips the same strings, so the
 lib tests are split exactly. Units go to shards by measured minutes (largest first). `run` judges
@@ -19,6 +21,7 @@ import re
 import subprocess
 import sys
 
+import ci_tiers
 import known_tests
 
 # Minutes per target on a 4-core CI runner (debug build); unlisted targets weigh DEFAULT_MIN.
@@ -36,7 +39,7 @@ WEIGHTS = {
     "ddc-app": {
         # a lib unit carries 3 min for building the lib tests; an entry for a tests/<dir>/main.rs
         # binary replaces the sum of its members; app_ai_b and lib:ai_tower end in 1800 s timeouts
-        "lib:qa": 14.7, "lib:layout": 12.5, "lib:ai": 23, "lib:ai_tower": 33, "lib:rest": 18.5,
+        "lib:qa": 14.7, "lib:layout": 12.5, "lib:ai": 15, "lib:ai_eval": 8, "lib:ai_tower": 33, "lib:rest": 18.5,
         "app_ai_a": 1, "app_ai_b": 30.2, "app_ai_c": 1.5, "app_ai_d": 5, "app_ai_e": 1.5,
         "app_ai_f": 4.4, "app_ai_g": 9.3, "app_e2e_a": 0.6, "app_e2e_b": 4.3, "app_e2e_c": 1.6,
         "command_invariants": 14.9, "e2e_ai_project": 8, "e2e_goal": 1, "e2e_ai_checkpoints": 0.6,
@@ -57,6 +60,7 @@ LIB_GROUPS = {
         "lib:qa": ["qa_app_layout::"],
         "lib:layout": ["layout_contract::", "layout_fold::", "layout_looks_tests::"],
         "lib:ai": ["ai::"],
+        "lib:ai_eval": ["ai::eval::"],
         "lib:ai_tower": ["ai::eval::tests_h01::"],
     },
 }
@@ -114,6 +118,21 @@ def units(pkg):
     return list(dict.fromkeys(out))  # one examples unit however many examples
 
 
+def tier_units(pkg, tier):
+    """The units of one CI tier; the filtered unit runs the name filters of tests/<tier>.txt."""
+    crate, all_units = pkg["name"], units(pkg)
+    if tier == "all":
+        return all_units
+    if crate in ci_tiers.GENERATOR_CRATES:
+        return all_units if tier == "generator" else []
+    heavy = ci_tiers.HEAVY_UNITS.get(crate, set())
+    if tier == "fast":
+        return [u for u in all_units if u[0] not in heavy]
+    out = [u for u in all_units if tier == "heavy" and u[0] in heavy]
+    names = ci_tiers.filters(crate, tier)
+    return out + ([("filtered", "filtered", tuple(names))] if names else [])
+
+
 def members(src):
     """Module files of a `tests/<dir>/main.rs` binary; each must be declared there exactly once.
     A `#[path]` module is a shared helper from outside the directory: neither a member nor weighed."""
@@ -127,7 +146,7 @@ def members(src):
     return mods
 
 
-def assign(pkg, n):
+def assign(pkg, n, tier="all"):
     crate, w = pkg["name"], WEIGHTS.get(pkg["name"], {})
     default = DEFAULT_MIN.get(crate, 1.0)
     groups = {t["name"]: m for t in pkg["targets"] if "test" in t["kind"]
@@ -135,24 +154,27 @@ def assign(pkg, n):
     def weight(key):
         if key in groups and key not in w:
             return sum(w.get(m, default) for m in groups[key])
-        return w.get(key, 0.2 if key in ("doc", "examples") or key.startswith("bin:") else default)
+        return w.get(key, 10 if key == "filtered" else 0.2 if key in ("doc", "examples") or key.startswith("bin:") else default)
     shards = [[] for _ in range(n)]
     load = [0.0] * n
-    for u in sorted(units(pkg), key=lambda u: (-weight(u[0]), u[0])):
+    for u in sorted(tier_units(pkg, tier), key=lambda u: (-weight(u[0]), u[0])):
         i = min(range(n), key=lambda j: (load[j], j))
         shards[i].append(u)
         load[i] += weight(u[0])
     return shards, load
 
 
-def commands(crate, shard, build):
+def commands(crate, shard, build, tier="all"):
     base = ["cargo", "test", "-p", crate, "--locked", "--no-fail-fast"]
+    cut = ci_tiers.skips(crate, tier)  # a fast run leaves out the tests of the other tiers
     cmds, targets = [], []
     for _, kind, arg in shard:
         if kind == "lib":
-            cmds.append(base + ["--lib"] + (["--", *arg] if arg else []))
+            cmds.append(base + ["--lib"] + (["--", *arg, *cut] if arg else ["--", *cut] if cut else []))
         elif kind == "lib-rest":
-            cmds.append(base + ["--lib", "--"] + [x for s in arg for x in ("--skip", s)])
+            cmds.append(base + ["--lib", "--"] + [x for s in arg for x in ("--skip", s)] + cut)
+        elif kind == "filtered":
+            cmds.append(base + ["--tests", "--", *arg])
         elif kind == "doc":
             cmds.append(base + ["--doc"])
         elif kind == "examples":
@@ -160,10 +182,10 @@ def commands(crate, shard, build):
         else:
             targets += [f"--{kind}", arg]
     if targets:
-        cmds.append(base + targets)
+        cmds.append(base + targets + (["--", *cut] if cut else []))
     if build:
         libs = any(k in ("lib", "lib-rest") for _, k, _ in shard)
-        tgt = (["--lib"] if libs else []) + targets
+        tgt = ["--tests"] if any(k == "filtered" for _, k, _ in shard) else (["--lib"] if libs else []) + targets
         cmds = [c for c in cmds if c[1] == "build"]
         if tgt:
             cmds.insert(0, ["cargo", "test", "-p", crate, "--locked", "--no-run"] + tgt)
@@ -183,6 +205,13 @@ def check(pkg, n):
 
 
 def main(argv):
+    tier = "all"
+    if "--tier" in argv:
+        i = argv.index("--tier")
+        tier = argv[i + 1] if i + 1 < len(argv) else ""
+        argv = argv[:i] + argv[i + 2:]
+        if tier not in ci_tiers.TIERS:
+            sys.exit(f"ci_shard: bad tier {tier!r}")
     if len(argv) != 4 or argv[1] not in ("plan", "build", "run", "check"):
         sys.exit(__doc__)
     mode, crate, spec = argv[1:]
@@ -194,14 +223,14 @@ def main(argv):
     if not 1 <= k <= n:
         sys.exit(f"ci_shard: bad shard {spec}")
     check(pkg, n)
-    shards, load = assign(pkg, n)
+    shards, load = assign(pkg, n, tier)
     shard = shards[k - 1]
     print(f"shard {k}/{n} of {crate}, about {load[k - 1]:.0f} min: " + " ".join(u[0] for u in shard))
     if mode == "plan":
         return 0
     unfinished, timing = known_tests.load(known_tests.UNFINISHED), known_tests.load(known_tests.TIMING)
     failed, tests = [], known_tests.Outcome()
-    for cmd in commands(crate, shard, mode == "build"):
+    for cmd in commands(crate, shard, mode == "build", tier):
         if mode == "run" and cmd[1] == "test":
             tests.run(cmd)
             continue

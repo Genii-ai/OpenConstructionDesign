@@ -4,7 +4,8 @@
 
   python tools/known_tests.py run <crate> [--out DIR] -- <cargo test arguments>
 
-Runs `cargo test -p <crate> --no-fail-fast <arguments>`. A failed test that is listed is printed
+Runs `cargo test -p <crate> --no-fail-fast <arguments>`; the environment variable CI_TIER
+(fast, generator, heavy, all) selects the tests as tools/ci_tiers.py says. A failed test that is listed is printed
 and written to the job summary but does not fail the job. Every other failure, a compile error or
 a crashed test binary fails it, and so does a test of unfinished.txt that passes. With --out the
 results are also appended to failures.txt, unfinished_failed.txt, timing_failed.txt and
@@ -15,6 +16,8 @@ import os
 import re
 import subprocess
 import sys
+
+import ci_tiers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNFINISHED = os.path.join(ROOT, "tests", "unfinished.txt")
@@ -148,8 +151,13 @@ def main(argv):
         sys.exit(__doc__)
     crate, out = head[1], head[3] if len(head) == 4 else None
     unfinished, timing = load(UNFINISHED), load(TIMING)
+    tier = os.environ.get("CI_TIER", "all")  # see tools/ci_tiers.py
+    if not ci_tiers.runs_crate(crate, tier):
+        print(f"{crate}: no tests in tier {tier}")
+        return 0
+    cut = ci_tiers.skips(crate, tier) or ci_tiers.filters(crate, tier)
     o = Outcome()
-    o.run(["cargo", "test", "-p", crate, "--no-fail-fast", *argv[argv.index("--") + 1:]])
+    o.run(["cargo", "test", "-p", crate, "--no-fail-fast", *argv[argv.index("--") + 1:], *(["--", *cut] if cut else [])])
     return report(crate, o, unfinished, timing, out)
 
 

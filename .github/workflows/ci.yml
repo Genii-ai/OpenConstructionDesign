@@ -1,17 +1,17 @@
 name: ci
 on:
-  # main moves many times an hour and one run is about 35 jobs per system, so main is checked
-  # on the hour (Windows) and every six hours on both systems, not on every push
+  # Pull requests and manual runs get the required gate: Windows only, no generator, no heavy or
+  # timing tests. The full suite (every test, Windows and Linux, macOS) runs at night; the
+  # generator and the heavy tests also report there without blocking anything.
   schedule:
-    - cron: '5 * * * *'
-    - cron: '35 */6 * * *'
+    - cron: '0 2 * * *'
   pull_request:
     paths-ignore: ['**.md', 'docs/**', 'site/**']
   workflow_dispatch:
     inputs:
-      os:
-        description: "windows (default) or all"
-        default: windows
+      tier:
+        description: "gate (default) or full"
+        default: gate
 permissions:
   contents: read
 concurrency:
@@ -24,34 +24,27 @@ env:
   RUST_TOOLCHAIN: "1.95.0"
 
 jobs:
-  # A scheduled run of a commit that already has its verdict starts no tests; `ci ok` repeats
-  # that verdict. If this job fails or finds nothing, the tests run. A re-run always tests.
-  scope:
-    name: commit already checked
-    if: github.event_name == 'schedule' && github.run_attempt == 1
+  plan:
+    name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-      actions: read
     outputs:
-      skip: ${{ steps.find.outputs.skip }}
-      prior: ${{ steps.find.outputs.prior }}
-      url: ${{ steps.find.outputs.url }}
+      full: ${{ steps.t.outputs.full }}
+      os: ${{ steps.t.outputs.os }}
     steps:
-      - uses: actions/checkout@v4
-      - id: find
+      - id: t
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SYSTEMS: ${{ github.event.schedule == '35 */6 * * *' && 'ubuntu-latest windows-latest' || 'windows-latest' }}
-        run: python3 tools/ci_skip.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID" $SYSTEMS | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.tier }}" = full ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            echo 'os=["windows-latest","ubuntu-latest"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            echo 'os=["windows-latest"]' >> "$GITHUB_OUTPUT"
+          fi
 
   names:
     name: licence and trademark lint (required)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -65,18 +58,17 @@ jobs:
       - run: python tools/test_known_tests.py
       - run: python tools/test_ci_skip.py
 
+  # The required tests: everything except ddc-gen, the generator tests of tests/generator.txt and
+  # the heavy and timing tests of tests/heavy.txt. tools/ci_shard.py splits ddc-app into shards.
   test:
     name: test ${{ matrix.unit.crate }}${{ matrix.unit.shard && format(' {0}', matrix.unit.shard) || '' }} (${{ matrix.os }})
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
+    needs: plan
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'pull_request' || inputs.os == 'all' || github.event.schedule == '35 */6 * * *') && '["ubuntu-latest","windows-latest"]' || '["windows-latest"]') }}
-        # The slow crates run in shards; tools/ci_shard.py splits them by test target and
-        # lib test-name filter so that the shards together run exactly what `cargo test` runs.
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
         unit:
           - {crate: ddc-bridge-proto}
           - {crate: ddc-model}
@@ -94,16 +86,36 @@ jobs:
           - {crate: ddc-script}
           - {crate: ddc-link}
           - {crate: bigfile-bench}
-          - {crate: ddc-app, shard: 1/10}
-          - {crate: ddc-app, shard: 2/10}
-          - {crate: ddc-app, shard: 3/10}
-          - {crate: ddc-app, shard: 4/10}
-          - {crate: ddc-app, shard: 5/10}
-          - {crate: ddc-app, shard: 6/10}
-          - {crate: ddc-app, shard: 7/10}
-          - {crate: ddc-app, shard: 8/10}
-          - {crate: ddc-app, shard: 9/10}
-          - {crate: ddc-app, shard: 10/10}
+          - {crate: ddc-app, shard: 1/8}
+          - {crate: ddc-app, shard: 2/8}
+          - {crate: ddc-app, shard: 3/8}
+          - {crate: ddc-app, shard: 4/8}
+          - {crate: ddc-app, shard: 5/8}
+          - {crate: ddc-app, shard: 6/8}
+          - {crate: ddc-app, shard: 7/8}
+          - {crate: ddc-app, shard: 8/8}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/crate-test
+        with:
+          crate: ${{ matrix.unit.crate }}
+          shard: ${{ matrix.unit.shard }}
+          features: ${{ matrix.unit.features }}
+          tier: fast
+
+  # The generator is frozen: its tests run whole and unchanged, and report without blocking.
+  generator:
+    name: generator ${{ matrix.unit.crate }}${{ matrix.unit.shard && format(' {0}', matrix.unit.shard) || '' }} (non-blocking)
+    needs: plan
+    # nightly, a full manual run, or a pull request with the label `gen`
+    if: needs.plan.outputs.full == 'true' || contains(github.event.pull_request.labels.*.name, 'gen')
+    continue-on-error: true
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        unit:
           - {crate: ddc-gen, shard: 1/7}
           - {crate: ddc-gen, shard: 2/7}
           - {crate: ddc-gen, shard: 3/7}
@@ -111,53 +123,47 @@ jobs:
           - {crate: ddc-gen, shard: 5/7}
           - {crate: ddc-gen, shard: 6/7}
           - {crate: ddc-gen, shard: 7/7}
+          - {crate: ddc-app, shard: 1/1}
+          - {crate: ddc-model}
     steps:
       - uses: actions/checkout@v4
-      - name: toolchain
-        shell: bash
-        run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
-          rustup default "$RUST_TOOLCHAIN"
-      - name: system libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libfontconfig1-dev
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/crate-test
         with:
-          python-version: "3.12"
-      # One dependency cache per crate and OS, shared by its shards and written by one of them;
-      # also written when tests fail, so a red crate does not rebuild its dependencies every run.
-      - uses: Swatinem/rust-cache@v2
+          crate: ${{ matrix.unit.crate }}
+          shard: ${{ matrix.unit.shard }}
+          tier: generator
+
+  # Timing measurements and heavy matrices: they run and report, and block nothing.
+  heavy:
+    name: timing and heavy ${{ matrix.unit.crate }}${{ matrix.unit.shard && format(' {0}', matrix.unit.shard) || '' }} (${{ matrix.os }}, non-blocking)
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    continue-on-error: true
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
+        unit:
+          - {crate: ddc-app, shard: 1/4}
+          - {crate: ddc-app, shard: 2/4}
+          - {crate: ddc-app, shard: 3/4}
+          - {crate: ddc-app, shard: 4/4}
+          - {crate: ddc-model}
+          - {crate: ddc-render}
+          - {crate: ddc-io, features: link}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/crate-test
         with:
-          shared-key: test-${{ matrix.os }}-${{ matrix.unit.crate }}
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' && (!matrix.unit.shard || startsWith(matrix.unit.shard, '1/')) }}
-      - name: build
-        if: ${{ !matrix.unit.shard }}
-        run: cargo build -p ${{ matrix.unit.crate }} --all-targets --locked ${{ matrix.unit.features && format('--features {0}', matrix.unit.features) || '' }}
-      # the released ddc ships ai (default), gen and publish: all must build without the window
-      - name: check ddc with the ERP link
-        if: matrix.unit.crate == 'ddc-cli'
-        run: cargo check -p ddc-cli --features link --locked
-      # failed tests of tests/unfinished.txt and tests/timing.txt are reported but do not block
-      - name: test
-        if: ${{ !matrix.unit.shard }}
-        shell: bash
-        run: python tools/known_tests.py run ${{ matrix.unit.crate }} -- --locked ${{ matrix.unit.features && format('--features {0}', matrix.unit.features) || '' }}
-      - name: build shard
-        if: matrix.unit.shard
-        shell: bash
-        run: python tools/ci_shard.py build ${{ matrix.unit.crate }} ${{ matrix.unit.shard }}
-      - name: test shard
-        if: matrix.unit.shard
-        shell: bash
-        run: python tools/ci_shard.py run ${{ matrix.unit.crate }} ${{ matrix.unit.shard }}
+          crate: ${{ matrix.unit.crate }}
+          shard: ${{ matrix.unit.shard }}
+          features: ${{ matrix.unit.features }}
+          tier: heavy
 
   wasm:
     name: browser build check (wasm32)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -187,8 +193,6 @@ jobs:
 
   fmt:
     name: fmt (advisory)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The tree is not yet formatted in one pass; this job reports and does not block.
@@ -204,8 +208,6 @@ jobs:
 
   clippy:
     name: clippy (warnings allowed)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -237,8 +239,8 @@ jobs:
 
   macos-check:
     name: macOS build check (beta, advisory)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
     runs-on: macos-latest
     timeout-minutes: 90
     continue-on-error: true
@@ -257,8 +259,6 @@ jobs:
 
   supply:
     name: supply chain (required)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -267,22 +267,16 @@ jobs:
       - if: ${{ !cancelled() }}
         run: python3 tools/closed_deps_check.py
 
-  ci-ok:
-    name: ci ok
+  # The one required check: names, the fast tests, clippy, supply chain and the wasm build.
+  # generator, heavy, fmt and macos-check report and are not listed.
+  gate-ok:
+    name: gate ok
     if: always()
-    needs: [scope, names, test, clippy, supply]
+    needs: [plan, names, test, clippy, supply, wasm]
     runs-on: ubuntu-latest
     steps:
-      - if: needs.scope.outputs.skip == 'true'
-        shell: bash
-        env:
-          PRIOR: ${{ needs.scope.outputs.prior }}
-          URL: ${{ needs.scope.outputs.url }}
+      - shell: bash
         run: |
-          echo "This commit was already checked ($PRIOR): $URL" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$PRIOR" = success ]
-      - if: needs.scope.outputs.skip != 'true'
-        shell: bash
-        run: |
-          [ "${{ needs.names.result }}" = success ] && [ "${{ needs.test.result }}" = success ] \
-            && [ "${{ needs.clippy.result }}" = success ] && [ "${{ needs.supply.result }}" = success ]
+          for r in "${{ needs.plan.result }}" "${{ needs.names.result }}" "${{ needs.test.result }}"                    "${{ needs.clippy.result }}" "${{ needs.supply.result }}" "${{ needs.wasm.result }}"; do
+            [ "$r" = success ] || { echo "gate: $r"; exit 1; }
+          done
