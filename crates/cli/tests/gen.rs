@@ -26,7 +26,7 @@ fn example() -> Value {
 fn go(brief: &Value, d: &Path, out: &str, force: bool) -> (Value, i32) {
     let b = d.join("brief.json");
     std::fs::write(&b, brief.to_string()).unwrap();
-    let (text, code) = run(&GenArgs { brief: b, out: d.join(out), force }, true, true);
+    let (text, code) = run(&GenArgs { brief: b, out: d.join(out), force, metrics: None }, true, true);
     (serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}")), code)
 }
 
@@ -132,21 +132,21 @@ fn usage_and_file_errors_exit_two_without_touching_files() {
     // not JSON
     let b = d.join("b.json");
     std::fs::write(&b, "{not json").unwrap();
-    let (t, c) = run(&GenArgs { brief: b.clone(), out: d.join("m.ddc"), force: false }, true, true);
+    let (t, c) = run(&GenArgs { brief: b.clone(), out: d.join("m.ddc"), force: false, metrics: None }, true, true);
     assert_eq!(c, 2);
     assert!(t.contains("not JSON"), "{t}");
     // missing brief
-    let (_, c) = run(&GenArgs { brief: d.join("none.json"), out: d.join("m.ddc"), force: false }, true, true);
+    let (_, c) = run(&GenArgs { brief: d.join("none.json"), out: d.join("m.ddc"), force: false, metrics: None }, true, true);
     assert_eq!(c, 2);
     // output that is the input, or not a .ddc, or already there
     std::fs::write(&b, EXAMPLE).unwrap();
-    assert_eq!(run(&GenArgs { brief: b.clone(), out: b.clone(), force: true }, true, true).1, 2);
+    assert_eq!(run(&GenArgs { brief: b.clone(), out: b.clone(), force: true, metrics: None }, true, true).1, 2);
     assert_eq!(std::fs::read_to_string(&b).unwrap(), EXAMPLE);
-    assert_eq!(run(&GenArgs { brief: b.clone(), out: d.join("m.ifc"), force: false }, true, true).1, 2);
+    assert_eq!(run(&GenArgs { brief: b.clone(), out: d.join("m.ifc"), force: false, metrics: None }, true, true).1, 2);
     std::fs::write(d.join("m.ddc"), "keep me").unwrap();
-    assert_eq!(run(&GenArgs { brief: b.clone(), out: d.join("m.ddc"), force: false }, true, true).1, 2);
+    assert_eq!(run(&GenArgs { brief: b.clone(), out: d.join("m.ddc"), force: false, metrics: None }, true, true).1, 2);
     assert_eq!(std::fs::read_to_string(d.join("m.ddc")).unwrap(), "keep me");
-    assert_eq!(run(&GenArgs { brief: b, out: d.join("m.ddc"), force: true }, true, true).1, 0);
+    assert_eq!(run(&GenArgs { brief: b, out: d.join("m.ddc"), force: true, metrics: None }, true, true).1, 0);
     assert!(std::fs::metadata(d.join("m.ddc")).unwrap().len() > 1000);
 }
 
