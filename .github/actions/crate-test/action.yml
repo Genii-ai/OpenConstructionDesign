@@ -31,7 +31,8 @@ runs:
     # also written when tests fail, so a red crate does not rebuild its dependencies every run.
     - uses: Swatinem/rust-cache@v2
       with:
-        shared-key: test-${{ runner.os }}-${{ inputs.crate }}
+        shared-key: test-${{ runner.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}-${{ inputs.crate }}
+        cache-workspace-crates: true
         cache-on-failure: true
         save-if: ${{ inputs.shard == '' || startsWith(inputs.shard, '1/') }}
     - name: build

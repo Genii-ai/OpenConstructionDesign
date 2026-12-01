@@ -39,10 +39,10 @@ WEIGHTS = {
     "ddc-app": {
         # a lib unit carries 3 min for building the lib tests; an entry for a tests/<dir>/main.rs
         # binary replaces the sum of its members; app_ai_b and lib:ai_tower end in 1800 s timeouts
-        "lib:qa": 14.7, "lib:layout": 12.5, "lib:ai": 15, "lib:ai_eval": 8, "lib:ai_tower": 33, "lib:rest": 18.5,
-        "app_ai_a": 1, "app_ai_b": 30.2, "app_ai_c": 1.5, "app_ai_d": 5, "app_ai_e": 1.5,
-        "app_ai_f": 4.4, "app_ai_g": 9.3, "app_e2e_a": 0.6, "app_e2e_b": 4.3, "app_e2e_c": 1.6,
-        "command_invariants": 14.9, "e2e_ai_project": 8, "e2e_goal": 1, "e2e_ai_checkpoints": 0.6,
+        "lib:qa": 14.7, "lib:layout": 12.5, "lib:ai": 15, "lib:ai_eval": 8, "lib:ai_tower": 33, "lib:rest": 9, "lib:tools": 5, "lib:shell": 5,
+        "app_ai_a": 1, "app_ai_b": 30.2, "app_ai_c": 1.5, "app_ai_d": 3, "app_ai_e": 1.5,
+        "app_ai_f": 3.4, "app_ai_g": 6, "app_e2e_a": 0.6, "app_e2e_b": 4.6, "app_e2e_c": 1.6,
+        "command_invariants": 3, "e2e_ai_project": 5, "e2e_goal": 1, "e2e_ai_checkpoints": 0.6,
         "e2e_ai_invariants": 0.6, "e2e_ai_live": 0.4, "e2e_ai_flow": 0.3, "ai_contract": 0.1, "aifam_eval": 0.1, "big_bodies": 0.1,
         "ai_limits_commands": 0.1, "big_model": 0.1, "big_model_rows": 0.1, "conn_bench": 0.1,
         "detail_bench": 0.1, "e2e_ai_erp_brief": 0.2, "e2e_ai_palette": 0.1, "e2e_ai_script": 0.1,
@@ -62,6 +62,8 @@ LIB_GROUPS = {
         "lib:ai": ["ai::"],
         "lib:ai_eval": ["ai::eval::"],
         "lib:ai_tower": ["ai::eval::tests_h01::"],
+        "lib:tools": ["tools::"],
+        "lib:shell": ["shell::"],
     },
 }
 
