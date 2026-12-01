@@ -1361,10 +1361,38 @@ fn chord_ring(r0: &[P], fixed: &[P]) -> Vec<P> {
         part.pop();
         out.extend(part);
     }
+    let out = drop_stubs(out);
     if out.len() < 3 || (footprint::signed_area(&out).abs() - footprint::signed_area(&r).abs()).abs() > 0.05 * footprint::signed_area(&r).abs() {
         return r0.to_vec();
     }
     out
+}
+
+/// A corner edge shorter than `MARGIN` goes: its neighbours meet where their lines cross, when
+/// that is as close, so no wall stub stays between them.
+fn drop_stubs(mut r: Vec<P>) -> Vec<P> {
+    let mut i = 0;
+    while r.len() > 3 && i < r.len() {
+        let n = r.len();
+        let (p, a, b, q) = (r[(i + n - 1) % n], r[i], r[(i + 1) % n], r[(i + 2) % n]);
+        let (u, v) = (sub(a, p), sub(q, b));
+        let den = cross(u, v);
+        if dist(a, b) < MARGIN && den.abs() > CLOSE * len_of(u) * len_of(v) {
+            let t = cross(sub(b, p), v) / den;
+            let x = (p.0 + u.0 * t, p.1 + u.1 * t);
+            if dist(x, a) < MARGIN && dist(x, b) < MARGIN {
+                r[i] = x;
+                r.remove((i + 1) % n);
+                continue;
+            }
+        }
+        i += 1;
+    }
+    r
+}
+
+fn len_of(a: P) -> f64 {
+    dot(a, a).sqrt()
 }
 
 /// Douglas-Peucker on an open run: pushes the kept points after the first, the last included.
