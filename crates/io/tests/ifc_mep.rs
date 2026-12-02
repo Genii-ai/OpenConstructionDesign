@@ -12,6 +12,83 @@ fn count(t: &str, ent: &str) -> usize {
     t.matches(&format!("={ent}(")).count()
 }
 
+/// The text without GlobalIds (22 random characters may spell "inf" by chance): the first
+/// attribute of an entity line, where it decodes as a GUID. Entities without a GlobalId that
+/// begin with a name are left whole.
+fn without_global_ids(t: &str) -> String {
+    const NAMED_FIRST: [&str; 5] = [
+        "IFCPROPERTY",
+        "IFCQUANTITY",
+        "IFCPHYSICAL",
+        "IFCMATERIAL",
+        "IFCCOMPLEXPROPERTY",
+    ];
+    t.lines()
+        .map(|line| {
+            let cut = || {
+                let (head, rest) = line.split_once("('")?;
+                let (_, entity) = head.split_once('=')?;
+                let plain = entity.bytes().all(|c| c.is_ascii_alphanumeric());
+                let rooted = plain
+                    && (entity == "IFCPROPERTYSET"
+                        || !NAMED_FIRST.iter().any(|n| entity.starts_with(n)));
+                let (id, tail) = rest.split_once('\'')?;
+                let guid = id.len() == 22
+                    && matches!(id.as_bytes()[0], b'0'..=b'3')
+                    && id
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'$'));
+                (rooted && guid && tail.starts_with(',')).then(|| format!("{head}({tail}\n"))
+            };
+            cut().unwrap_or_else(|| format!("{line}\n"))
+        })
+        .collect()
+}
+
+/// A non-finite number written anywhere outside the GlobalIds.
+fn non_finite(t: &str) -> Option<&'static str> {
+    let t = without_global_ids(t);
+    ["NaN", "nan", "inf", "INF"]
+        .into_iter()
+        .find(|bad| t.contains(bad))
+}
+
+#[test]
+fn only_global_ids_are_left_out_of_the_non_finite_search() {
+    let id = "0aNaNinfINFnan$_456789";
+    assert_eq!(id.len(), 22);
+    assert_eq!(non_finite(&format!("#1=IFCPROJECT('{id}',$,'P');")), None);
+    assert_eq!(
+        non_finite(&format!("#1=IFCPROJECT('{id}',NaN);")),
+        Some("NaN")
+    );
+    for (text, bad) in [
+        ("#2=IFCCARTESIANPOINT((0.,NaN,1.));", "NaN"),
+        ("#2=IFCCARTESIANPOINT((0.,-inf,1.));", "inf"),
+        (
+            "#3=IFCWALL('0123456789012345678901',$,'duct NaN 1');",
+            "NaN",
+        ),
+        ("#3=IFCWALL($,$,'0123456789nan12345678901');", "nan"),
+        ("#3=IFCWALL($,$,0123456789012345678INF);", "INF"),
+        (
+            "#3=IFCWALL('0123456789012345678901',$,'0123456789nan123456789',$);",
+            "nan",
+        ),
+        (
+            "#4=IFCPROPERTYSINGLEVALUE('0123456789inf123456789',$,IFCREAL(1.),$);",
+            "inf",
+        ),
+        (
+            "#6=IFCTABLEROW((IFCLABEL('0123456789inf123456789'),$),$);",
+            "inf",
+        ),
+        ("#5=IFCWALL('4123456789inf123456789',$,$,$);", "inf"),
+    ] {
+        assert_eq!(non_finite(text), Some(bad), "{text}");
+    }
+}
+
 fn snapshot(m: &Model) -> Vec<String> {
     let names: std::collections::HashMap<i64, String> = m
         .mep_systems()
@@ -340,7 +417,7 @@ fn cable_trays_round_trip() {
     let t = export_ifc(&m).unwrap();
     assert_eq!(count(&t, "IFCCABLECARRIERSEGMENT"), 3);
     assert!(t.contains(".CABLETRAYSEGMENT."));
-    assert!(!t.contains("NaN") && !t.contains("inf"), "non-finite numbers in the file");
+    assert_eq!(non_finite(&t), None, "in the file");
     check_step(&t).unwrap();
     let v = validate_ifc(t.as_bytes());
     assert!(v.is_clean(), "{}", v.brief(10));
@@ -414,7 +491,7 @@ fn mixed_networks_round_trip_with_equal_counts() {
     assert!(fittings >= 6, "{fittings} fittings");
 
     let t = export_ifc(&m).unwrap();
-    assert!(!t.contains("NaN") && !t.contains("inf"), "non-finite numbers in the file");
+    assert_eq!(non_finite(&t), None, "in the file");
     check_step(&t).unwrap();
     let v = validate_ifc(t.as_bytes());
     assert!(v.is_clean(), "{}", v.brief(10));
@@ -447,9 +524,7 @@ fn tray_and_conduit_network_exports_finite_with_one_segment_per_run() {
 
     let t = export_ifc(&m).unwrap();
     assert_eq!(count(&t, "IFCCABLECARRIERSEGMENT"), runs.len());
-    for bad in ["NaN", "nan", "inf", "INF"] {
-        assert!(!t.contains(bad), "{bad} in the file");
-    }
+    assert_eq!(non_finite(&t), None, "in the file");
     check_step(&t).unwrap();
     let v = validate_ifc(t.as_bytes());
     assert!(v.is_clean(), "{}", v.brief(10));
@@ -473,9 +548,7 @@ fn duplicate_point_in_a_run_exports_like_the_clean_run() {
         export_ifc(&m).unwrap()
     };
     let t = build(vec![(0.0, 0.0, 2.8), (4.0, 0.0, 2.8), (4.0, 0.0, 2.8), (4.0, 3.0, 2.8)]);
-    for bad in ["NaN", "nan", "inf", "INF"] {
-        assert!(!t.contains(bad), "{bad} in the file");
-    }
+    assert_eq!(non_finite(&t), None, "in the file");
     assert_eq!(count(&t, "IFCCABLECARRIERSEGMENT"), 1);
     check_step(&t).unwrap();
     assert!(validate_ifc(t.as_bytes()).is_clean());
