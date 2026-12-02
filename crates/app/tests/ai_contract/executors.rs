@@ -10,13 +10,18 @@ use ddc_ai::mcp::test_client::Client;
 use ddc_ai::mcp::{self};
 use ddc_ai::registry;
 use ddc_ai::{MemoryStore, SecretStore, ToolOutcome};
-use ddc_app::ai::exec;
 use ddc_app::ai::mcp_bridge::McpBridge;
 use ddc_app::ai::session::pure_exec::PureRun;
 use ddc_app::editor::Editor;
+use ddc_model::{SrcKind, ValueSrc};
 use serde_json::Value as J;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+/// The one request every executor runs: the same session, request text and time.
+fn origin() -> ValueSrc {
+    ValueSrc::ai(SrcKind::Ai, 1_700_000_000, "contract", "contract#1", "go")
+}
 
 pub struct Call {
     pub tool: String,
@@ -129,7 +134,7 @@ impl Executor for Pure {
         let steps = run.compiled();
         let applied = wrote(calls, &refusals) && !steps.steps.is_empty();
         if applied {
-            exec::apply(&mut ed, &steps).unwrap();
+            run.apply(&mut ed, &origin()).unwrap();
         }
         finish(&mut ed, top, &before, refusals, applied)
     }
@@ -155,6 +160,7 @@ impl Executor for Chat {
         // the turn ends at the cap without sending the last result back: one call of headroom
         c.limits.max_tool_calls = c.limits.max_tool_calls.max(n + 1);
         let mut s = start(&mut ed, c);
+        s.set_origin(origin());
         turn(&mut s, &mut ed, "go", ddc_ai::Mode::Propose);
         let results = tool_results(&provider);
         assert_eq!(results.len(), calls.len(), "{results:?}");
@@ -231,7 +237,8 @@ impl Executor for Wire {
         let bridge = McpBridge::start(0, store.clone()).unwrap();
         let token = mcp::reveal(&mcp::load_token(store.as_ref()).unwrap().unwrap());
         let client = Client::new(bridge.port(), token);
-        let session = start(&mut ed, cfg(ScriptedProvider::new(vec![])));
+        let mut session = start(&mut ed, cfg(ScriptedProvider::new(vec![])));
+        session.set_origin(origin());
         let mut rig = Rig { ed, bridge, session, client };
         let replies = rig.calls(calls);
         let refusals: Vec<String> = replies.iter().map(|(v, e)| code(&v.to_string(), *e)).collect();

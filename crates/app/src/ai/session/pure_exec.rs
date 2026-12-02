@@ -3,10 +3,13 @@
 //! A `Core` on the caller's thread: tool calls without a worker, a provider or a window. The
 //! contract tests run the same call here, over the wire and in the dialog and compare results.
 
-use super::{open_core, CallCx, CancelToken, Conversation, Core, SessionCfg, SourceCopy, ToolOutcome, ViewCtx, WorkerInit};
+use super::{open_core, src_kind, CallCx, CancelToken, Conversation, Core, SessionCfg, SourceCopy, ToolOutcome, ViewCtx, WorkerInit};
+use crate::ai::exec;
 use crate::ai::plan::CompiledPlan;
 use crate::ai::AiError;
+use crate::editor::Editor;
 use ddc_ai::Mode;
+use ddc_model::ValueSrc;
 use serde_json::Value as J;
 use std::path::Path;
 use std::sync::{mpsc, Arc, OnceLock};
@@ -63,6 +66,13 @@ impl PureRun {
     /// The steps of every item so far, as the card's Apply would run them.
     pub fn compiled(&self) -> CompiledPlan {
         self.core.plan.compiled(self.head)
+    }
+
+    /// Runs the compiled steps on `ed` and records `origin`, with the kind of this plan, on the
+    /// values they change: what the card's Apply does.
+    pub fn apply(&self, ed: &mut Editor, origin: &ValueSrc) -> Result<(), AiError> {
+        let src = ValueSrc { kind: src_kind(&self.core.plan.items), ..origin.clone() };
+        exec::apply_merge_verified_src(ed, &self.compiled(), None, Some(src), &mut |_, _| Ok(())).map(|_| ())
     }
 
     pub fn items(&self) -> usize {

@@ -2276,6 +2276,8 @@ pub struct UiSession {
     /// Requests sent in this session and the last one's text: the source of applied values.
     asks: u32,
     last_ask: String,
+    /// Recorded instead of this session's own request and clock; the kind stays the plan's.
+    origin: Option<ddc_model::ValueSrc>,
     /// The growing ghost of the running turn: (turn, set), and what arrived, for checks.
     partial: Option<(u64, Arc<preview::PreviewSet>)>,
     partial_log: Vec<PartialNote>,
@@ -2426,6 +2428,7 @@ impl UiSession {
             track: Default::default(),
             asks: 0,
             last_ask: String::new(),
+            origin: None,
             partial: None,
             partial_log: vec![],
             #[cfg(test)]
@@ -2862,6 +2865,22 @@ impl UiSession {
         self.gesture = on;
     }
 
+    /// Every later Apply records `origin` as the source of its values: a replay of a known
+    /// request names that request and its time.
+    pub fn set_origin(&mut self, origin: ddc_model::ValueSrc) {
+        self.origin = Some(origin);
+    }
+
+    /// Who an Apply of `items` says set the values. AI values start unverified; one clock read,
+    /// so a redo records the same time.
+    fn source_of(&self, items: &[plan::PlanItem], request: &str, prompt: &str) -> ddc_model::ValueSrc {
+        let kind = src_kind(items);
+        match &self.origin {
+            Some(o) => ddc_model::ValueSrc { kind, ..o.clone() },
+            None => ddc_model::ValueSrc::ai(kind, ddc_model::value_src::now_s(), &self.session, request, prompt),
+        }
+    }
+
     pub fn session_id(&self) -> &str {
         &self.session
     }
@@ -2972,13 +2991,7 @@ impl UiSession {
         };
         let ru = crate::ui_is_ru();
         // the agent's own prompt never reaches the app: the record names the draft instead
-        let src = ddc_model::ValueSrc::ai(
-            src_kind(&p.items),
-            ddc_model::value_src::now_s(),
-            &self.session,
-            &format!("{actor}#{}", d.number),
-            "",
-        );
+        let src = self.source_of(&p.items, &format!("{actor}#{}", d.number), "");
         match super::apply_verify::apply_verified_src(ed, &p.compiled, None, Some(src), &shown, &audit, ru) {
             Ok(None) => {}
             Ok(Some(e)) => self.events.push_back(UiEvent::Failed(e)),
@@ -3199,14 +3212,7 @@ impl UiSession {
             ..AuditEntry::default()
         };
         let ru = crate::ui_is_ru();
-        // AI values start unverified; one clock read, so a redo records the same time
-        let src = ddc_model::ValueSrc::ai(
-            src_kind(&p.items),
-            ddc_model::value_src::now_s(),
-            &self.session,
-            &format!("{}#{}", self.session, self.asks),
-            &self.last_ask,
-        );
+        let src = self.source_of(&p.items, &format!("{}#{}", self.session, self.asks), &self.last_ask);
         let before = super::exec::CellValues::read(&ed.model, &p.compiled.steps)?;
         job.stamp = Some((before, src.clone()));
         let merge = self.merge_of.clone();
