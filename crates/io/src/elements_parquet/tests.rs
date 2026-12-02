@@ -469,8 +469,10 @@ fn properties_go_to_props_with_their_units_and_skip_the_key() {
     let j: serde_json::Value = serde_json::from_str(w.props.as_ref().unwrap()).unwrap();
     assert_eq!(j["Pset_WallCommon.FireRating"], "REI 90");
     assert_eq!(j["U-Value [W/m2K]"], 0.21);
-    // the two properties, the exterior flag and the layer rows of the wall
-    assert!(j.as_object().unwrap().len() == 4 && j.get(LAYERS_PROP).is_some() && j.get("Pset_WallCommon.IsExternal").is_some(), "{j}");
+    // a layered wall has no single density
+    assert_eq!(j["DDC_QtyReason.weight_kg"], "no_density", "{j}");
+    // the two properties, the exterior flag, the layer rows and the weight reason of the wall
+    assert!(j.as_object().unwrap().len() == 5 && j.get(LAYERS_PROP).is_some() && j.get("Pset_WallCommon.IsExternal").is_some(), "{j}");
 }
 
 #[test]

@@ -113,6 +113,10 @@ fn reason_of(r: &ElementRow, column: &str) -> Option<String> {
 fn every_empty_quantity_has_a_reason_and_a_filled_one_has_none() {
     use ddc_model::{RoomSpec, SlabSpec, StairSpec};
     let (mut m, lv, w) = with_wall();
+    let wall_type = m.add_wall_type("W200b", &[LayerSpec { material: "Brick".into(), thickness: 0.2 }]).unwrap();
+    for (a, b) in [((8.0, 0.0), (8.0, 6.0)), ((8.0, 6.0), (0.0, 6.0)), ((0.0, 6.0), (0.0, 0.0))] {
+        m.add_wall(&WallSpec { a, b, level: lv, base_offset: 0.0, height: 3.0, wall_type, offset0: None }).unwrap();
+    }
     let l1 = m.add_level("1.OG", 3.0).unwrap();
     let st = m.add_slab_type("c200", &[LayerSpec { material: "Concrete".into(), thickness: 0.2 }]).unwrap();
     m.add_slab(&SlabSpec { level: lv, slab_type: st, offset: 0.0, outer: vec![(0.0, 0.0), (8.0, 0.0), (8.0, 6.0), (0.0, 6.0)], holes: vec![] }).unwrap();
