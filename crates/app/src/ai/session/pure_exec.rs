@@ -132,3 +132,7 @@ mod own_contract_tests;
 #[cfg(test)]
 #[path = "universal_edit_tests.rs"]
 mod universal_edit_tests;
+
+#[cfg(test)]
+#[path = "edit_gaps_tests.rs"]
+mod edit_gaps_tests;
