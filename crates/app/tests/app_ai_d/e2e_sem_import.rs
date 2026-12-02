@@ -48,25 +48,56 @@ fn semantics(p: &GProject) -> Vec<(Tally, Tally, Tally)> {
 fn a_generated_project_reads_back_as_it_was_built() {
     let mut ed = editor();
     let spec = json!({"typology": "office", "floors": 3, "footprint": {"polygon": [[0, 0], [36, 0], [30, 16], [6, 16]]}});
-    let (mut s, provider) = run(&mut ed, vec![tool("generate_project", json!({ "spec": spec }))]);
+    let (mut s, provider) = run(
+        &mut ed,
+        vec![tool("generate_project", json!({ "spec": spec }))],
+    );
     let r = tool_results(&provider);
     assert!(!r[0].1, "{}", r[0].0);
     apply_and_check(&mut s, &mut ed);
-    let input = project_plan::stored(&ed.model).unwrap().last().expect("a stored project").1["input"].clone();
+    let input = project_plan::stored(&ed.model)
+        .unwrap()
+        .last()
+        .expect("a stored project")
+        .1["input"]
+        .clone();
     let built = project_plan::build_on(&ed.model, &input).unwrap();
     let (want, _) = gen_arcs::merge(&built.project);
 
     let got = gen_import::import(&ed.model).unwrap();
-    assert_eq!(got.project.storeys.len(), want.storeys.len(), "{}", gen_import::to_json(&got));
+    assert_eq!(
+        got.project.storeys.len(),
+        want.storeys.len(),
+        "{}",
+        gen_import::to_json(&got)
+    );
     assert_eq!(got.project.basements.len(), want.basements.len());
     assert!(got.roof_level.is_some(), "the roof level is found");
-    assert_eq!(semantics(&got.project), semantics(&want), "kinds, roles and shafts per storey");
-    assert!(got.unresolved.is_empty(), "every kind is stored: {:?}", got.unresolved);
-    assert_eq!(got.kind_source.get("property").copied(), Some(want.storeys.iter().map(|s| s.rooms.len()).sum::<usize>()));
-    assert_eq!(gen_import::import(&ed.model).unwrap(), got, "the import is deterministic");
+    assert_eq!(
+        semantics(&got.project),
+        semantics(&want),
+        "kinds, roles and shafts per storey"
+    );
+    assert!(
+        got.unresolved.is_empty(),
+        "every kind is stored: {:?}",
+        got.unresolved
+    );
+    assert_eq!(
+        got.kind_source.get("property").copied(),
+        Some(want.storeys.iter().map(|s| s.rooms.len()).sum::<usize>())
+    );
+    assert_eq!(
+        gen_import::import(&ed.model).unwrap(),
+        got,
+        "the import is deterministic"
+    );
 
     // the tool answers the same reading
-    let (_s, provider) = run(&mut ed, vec![tool("plan_semantics", json!({"title": "dump"}))]);
+    let (_s, provider) = run(
+        &mut ed,
+        vec![tool("plan_semantics", json!({"title": "dump"}))],
+    );
     let r = tool_results(&provider);
     assert!(!r[0].1, "{}", r[0].0);
     let j = parsed(&r[0].0);
@@ -78,7 +109,10 @@ fn hand_office() -> ddc_model::Model {
     let file = std::fs::File::open(path).unwrap();
     let mut z = zip::ZipArchive::new(file).unwrap();
     let mut bytes = vec![];
-    z.by_name("s1.ddc").unwrap().read_to_end(&mut bytes).unwrap();
+    z.by_name("s1.ddc")
+        .unwrap()
+        .read_to_end(&mut bytes)
+        .unwrap();
     ddc_model::Model::from_bytes(&bytes).unwrap()
 }
 
@@ -94,19 +128,48 @@ fn a_hand_drawn_building_reads_by_its_room_names() {
     assert!(got.roof_level.is_some(), "{j}");
     assert_eq!(j["spaces"], json!(23), "{j}");
     assert!(got.unresolved.len() <= 3, "{j}");
-    let kinds = tally(got.project.storeys.iter().flat_map(|s| s.rooms.iter().map(|r| r.kind.key())));
-    let want: Tally = [("office", 8), ("lobby", 2), ("corridor", 2), ("stair", 2), ("technical", 2), ("wc", 4), ("storage", 2), ("meeting", 1)]
-        .into_iter()
-        .map(|(k, n)| (k.to_string(), n))
-        .collect();
+    let kinds = tally(
+        got.project
+            .storeys
+            .iter()
+            .flat_map(|s| s.rooms.iter().map(|r| r.kind.key())),
+    );
+    let want: Tally = [
+        ("office", 8),
+        ("lobby", 2),
+        ("corridor", 2),
+        ("stair", 2),
+        ("technical", 2),
+        ("wc", 4),
+        ("storage", 2),
+        ("meeting", 1),
+    ]
+    .into_iter()
+    .map(|(k, n)| (k.to_string(), n))
+    .collect();
     assert_eq!(kinds, want, "{j}");
     for s in &got.project.storeys {
         let roles = tally(s.layout.walls.iter().map(|w| w.role.key()));
-        assert!(roles.get("exterior").copied().unwrap_or(0) >= 4, "{}: {roles:?}", s.name);
+        assert!(
+            roles.get("exterior").copied().unwrap_or(0) >= 4,
+            "{}: {roles:?}",
+            s.name
+        );
         assert!(s.stair_room.is_some(), "{}", s.name);
-        assert!(s.rooms.iter().zip(&s.layout.rooms).all(|(_, g)| g.polygon.len() >= 3), "{}", s.name);
+        assert!(
+            s.rooms
+                .iter()
+                .zip(&s.layout.rooms)
+                .all(|(_, g)| g.polygon.len() >= 3),
+            "{}",
+            s.name
+        );
     }
-    assert_eq!(gen_import::import(&m).unwrap(), got, "the import is deterministic");
+    assert_eq!(
+        gen_import::import(&m).unwrap(),
+        got,
+        "the import is deterministic"
+    );
 }
 
 /// The rooms of a closed box, placed by hand with a kind, store it as their `RoomKind`.
@@ -115,20 +178,40 @@ fn rooms_made_by_hand_store_their_kind() {
     let box_editor = || {
         let mut ed = editor();
         let level = ed.level;
-        for (a, b) in [((0.0, 0.0), (10.0, 0.0)), ((10.0, 0.0), (10.0, 6.0)), ((10.0, 6.0), (0.0, 6.0)), ((0.0, 6.0), (0.0, 0.0))] {
+        for (a, b) in [
+            ((0.0, 0.0), (10.0, 0.0)),
+            ((10.0, 0.0), (10.0, 6.0)),
+            ((10.0, 6.0), (0.0, 6.0)),
+            ((0.0, 6.0), (0.0, 0.0)),
+        ] {
             add_wall(&mut ed, level, a, b);
         }
         ed
     };
     let kind_of = |ed: &Editor| {
-        let id: i64 = ed.model.sql().query_row("SELECT id FROM room", [], |r| r.get(0)).unwrap();
-        ed.model.props("room", id).unwrap().into_iter().find(|p| p.0 == gen_import::ROOM_KIND).map(|p| p.1)
+        let id: i64 = ed
+            .model
+            .sql()
+            .query_row("SELECT id FROM room", [], |r| r.get(0))
+            .unwrap();
+        ed.model
+            .props("room", id)
+            .unwrap()
+            .into_iter()
+            .find(|p| p.0 == gen_import::ROOM_KIND)
+            .map(|p| p.1)
     };
     let text = |s: &str| Some(rusqlite::types::Value::Text(s.to_string()));
 
     let mut ed = box_editor();
     let level = format!("level:{}", ed.level);
-    let (mut s, provider) = run(&mut ed, vec![tool("place_rooms", json!({"title": "Rooms", "level": level, "kind": "office"}))]);
+    let (mut s, provider) = run(
+        &mut ed,
+        vec![tool(
+            "place_rooms",
+            json!({"title": "Rooms", "level": level, "kind": "office"}),
+        )],
+    );
     let r = tool_results(&provider);
     assert!(!r[0].1, "{}", r[0].0);
     apply_and_check(&mut s, &mut ed);
@@ -138,12 +221,24 @@ fn rooms_made_by_hand_store_their_kind() {
     let level = ed.level;
     let room = json!({"title": "WC", "cat": "room", "items": [{"level": level, "point": [5.0, 3.0], "name": "WC", "kind": "wc"}]});
     let bad = json!({"title": "X", "cat": "room", "items": [{"level": level, "point": [5.0, 3.0], "name": "X", "kind": "spaceship"}]});
-    let (mut s, provider) = run(&mut ed, vec![tool("create_elements", bad), tool("create_elements", room)]);
+    let (mut s, provider) = run(
+        &mut ed,
+        vec![tool("create_elements", bad), tool("create_elements", room)],
+    );
     let r = tool_results(&provider);
-    assert!(r[0].1 && r[0].0.contains("spaceship"), "an unknown kind is refused: {}", r[0].0);
+    assert!(
+        r[0].1 && r[0].0.contains("spaceship"),
+        "an unknown kind is refused: {}",
+        r[0].0
+    );
     assert!(!r[1].1, "{}", r[1].0);
     apply_and_check(&mut s, &mut ed);
     assert_eq!(kind_of(&ed), text("wc"));
     let got = gen_import::import(&ed.model).unwrap();
-    assert_eq!(got.kind_source.get("property"), Some(&1), "{}", gen_import::to_json(&got));
+    assert_eq!(
+        got.kind_source.get("property"),
+        Some(&1),
+        "{}",
+        gen_import::to_json(&got)
+    );
 }

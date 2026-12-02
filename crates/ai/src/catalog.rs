@@ -2486,6 +2486,7 @@ mod tests {
             "norms_lookup",
             "norms_check",
             "norms_programme",
+            "plan_semantics",
             "list_rules",
             "get_rule",
             "explain",
@@ -2972,8 +2973,8 @@ mod tests {
         let reads = catalog().iter().filter(|s| s.access == Access::Read).count();
         let names: HashSet<_> = catalog().iter().map(|s| s.name).collect();
         assert_eq!(names.len(), catalog().len(), "duplicate tool name");
-        assert_eq!((reads, catalog().len() - reads), (57, 64));
-        assert_eq!(catalog().len(), 121);
+        assert_eq!((reads, catalog().len() - reads), (58, 64));
+        assert_eq!(catalog().len(), 122);
     }
 
     #[test]
