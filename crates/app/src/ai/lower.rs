@@ -103,6 +103,8 @@ fn lower_tool(act: &ToolAct) -> Result<Vec<Op>, String> {
         }
         ToolAct::DeleteLevel { .. } => return Err("deleting a level has no v1 form yet".into()),
         ToolAct::PlaceRooms { .. } => return Err("automatic rooms have no v1 form yet".into()),
+        ToolAct::AuthorScene(_) => return Err("an authored scene has no v1 form yet".into()),
+        ToolAct::CreateRoom(_) => return Err("a room build has no v1 form yet".into()),
         ToolAct::FootingsUnderColumns { .. } => {
             return Err("footings under columns have no v1 form yet".into())
         }
@@ -113,6 +115,7 @@ fn lower_tool(act: &ToolAct) -> Result<Vec<Op>, String> {
         ToolAct::TimelineFamily { .. } => return Err("a timeline family has no v1 form yet".into()),
         ToolAct::ElemSet { .. } => return Err("an element parameter edit has no v1 form yet".into()),
         ToolAct::ElemType { .. } => return Err("an element type change has no v1 form yet".into()),
+        ToolAct::Mate { .. } => return Err("a connector mate has no v1 form yet".into()),
     })
 }
 
@@ -224,9 +227,9 @@ pub fn lower_op_in(
         PlanOp::Delete { target } => vec![Op::Delete {
             target: lower_targets(target, sets)?,
         }],
-        PlanOp::NewType(t) => vec![lower_type(t)?],
+        PlanOp::NewType(t) if t.def.is_none() => vec![lower_type(t)?],
         PlanOp::NewParam(p) => vec![lower_param(p)?],
-        PlanOp::LoadFamily { .. } | PlanOp::PlaceFamily(_) => {
+        PlanOp::NewType(_) | PlanOp::LoadFamily { .. } | PlanOp::PlaceFamily(_) => {
             return Err("family text has no v1 form: family.define takes structured \
                         parameters, planes and forms"
                 .into())
@@ -1799,6 +1802,7 @@ fn lift_type(slot: u32, name: &str, fields: &[Field]) -> Result<NewType, String>
         material: f.opt_text("material")?.unwrap_or_default(),
         family: f.opt_text("family")?,
         values,
+        def: None,
     })
 }
 

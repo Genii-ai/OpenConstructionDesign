@@ -96,6 +96,10 @@ pub enum ToolAct {
     /// A room in every closed region of the level with no room in it.
     /// `kind`: spec word of the room kind written as the `RoomKind` property; empty for none.
     PlaceRooms { level: i64, height: f64, name: String, kind: String },
+    /// A whole described scene (`scene_cmd`): new levels, cleared levels, then its elements.
+    AuthorScene(Box<super::scene_cmd::Scene>),
+    /// A whole room: boundary walls, floor slab, room, doors and windows (`room_cmd`).
+    CreateRoom(super::room_cmd::RoomArgs),
     /// The default footing under every column of the level that has none.
     FootingsUnderColumns { level: i64 },
     /// A toposolid through survey points, as the terrain tool makes it.
@@ -119,6 +123,8 @@ pub enum ToolAct {
     ElemSet { table: &'static str, id: i64, name: String, value: String, scope: ddc_model::TypeScope },
     /// Another type for one element, or with `new_name` a copy of its type for it alone.
     ElemType { table: &'static str, id: i64, to: Option<i64>, new_name: Option<String> },
+    /// Instance b moved so its connector meets the one of a (component, connector name).
+    Mate { a: (i64, String), b: (i64, String) },
 }
 
 /// A resolved step: every value fixed on the copy, so Apply replays exactly the preview.
@@ -131,6 +137,7 @@ pub enum ToolStep {
     DeleteLevel(i64),
     /// The rooms, and the kind word each takes as its `RoomKind` property (empty: none).
     AddRooms(Vec<RoomSpec>, String),
+    Room(super::room_cmd::RoomBuild),
     Footings { columns: Vec<i64>, spec: FootingSpec },
     AddTerrain(TopoSpec),
     AddMeasure(MeasureSpec),
@@ -144,6 +151,7 @@ pub enum ToolStep {
     },
     ElemSet { table: &'static str, id: i64, name: String, value: String, scope: ddc_model::TypeScope },
     ElemType { table: &'static str, id: i64, to: Option<i64>, new_name: Option<String> },
+    Mate { a: (i64, String), b: (i64, String) },
 }
 
 /// The model target of a plan key; `None` for a category the modify tools do not change.
@@ -310,6 +318,50 @@ pub fn run(m: &mut Model, s: &ToolStep) -> Result<Made, Error> {
             }
             Ok(ids.into_iter().map(|id| ("room", id)).collect())
         }
+        ToolStep::Room(b) => {
+            use super::room_cmd::Host;
+            let specs: Vec<ddc_model::WallSpec> = b
+                .walls
+                .iter()
+                .map(|w| ddc_model::WallSpec {
+                    a: w.0,
+                    b: w.1,
+                    level: b.level,
+                    base_offset: 0.0,
+                    height: b.height,
+                    wall_type: b.wall_type,
+                    offset0: None,
+                })
+                .collect();
+            let walls = if specs.is_empty() { vec![] } else { m.add_walls(&specs)? };
+            let mut made: Made = walls.iter().map(|id| ("wall", *id)).collect();
+            let slab_type = match b.slab_type {
+                Some(t) => t,
+                None => {
+                    let layer = ddc_model::LayerSpec { material: "Concrete".to_string(), thickness: 0.2 };
+                    let t = m.add_slab_type(super::room_cmd::FLOOR_TYPE, &[layer])?;
+                    made.push(("slab_type", t));
+                    t
+                }
+            };
+            let slab = ddc_model::SlabSpec {
+                level: b.level,
+                slab_type,
+                offset: 0.0,
+                outer: b.outline.clone(),
+                holes: vec![],
+            };
+            made.push(("slab", m.add_slab(&slab)?));
+            made.extend(run(m, &ToolStep::AddRooms(vec![b.room.clone()], b.kind.clone()))?);
+            for (host, spec) in &b.openings {
+                let wall = match host {
+                    Host::New(i) => walls[*i],
+                    Host::Existing(id) => *id,
+                };
+                made.push(("opening", m.add_opening(wall, spec)?));
+            }
+            Ok(made)
+        }
         ToolStep::Footings { columns, spec } => Ok(m
             .footings_under_columns(columns, spec)?
             .into_iter()
@@ -348,6 +400,10 @@ pub fn run(m: &mut Model, s: &ToolStep) -> Result<Made, Error> {
                 (Some(t), None) => crate::elem::api::set_type(m, table, *id, *t)?,
                 (None, None) => return Err(Error::Invalid("no type to set".into())),
             }
+            Ok(vec![])
+        }
+        ToolStep::Mate { a, b } => {
+            m.mate_connectors((a.0, &a.1), (b.0, &b.1))?;
             Ok(vec![])
         }
     }
@@ -530,6 +586,7 @@ pub fn compile_tool(
         })
     };
     let s = match a {
+        ToolAct::AuthorScene(s) => return compile_scene(cx, s, out),
         ToolAct::AddLevel { name, elevation } => {
             ToolStep::AddLevel { name: name.trim().to_string(), elevation: *elevation }
         }
@@ -582,6 +639,27 @@ pub fn compile_tool(
             }
             ToolStep::AddRooms(specs, kind.clone())
         }
+        ToolAct::CreateRoom(args) => {
+            level(args.level)?;
+            let m = &cx.ed.model;
+            let first = |table: &str| -> Result<i64, PlanError> {
+                m.sql()
+                    .query_row(&format!("SELECT min(id) FROM {table}"), [], |r| r.get::<_, Option<i64>>(0))
+                    .map_err(|e| PlanError(e.to_string()))?
+                    .ok_or_else(|| PlanError(format!("no {table} in the model: create one first")))
+            };
+            let wt = first("wall_type")?;
+            let st = m
+                .sql()
+                .query_row("SELECT min(id) FROM slab_type", [], |r| r.get::<_, Option<i64>>(0))
+                .map_err(|e| PlanError(e.to_string()))?;
+            let base = crate::tr("tool.room.name", &[]);
+            let build = super::room_cmd::resolve(m, args, wt, st, &base).map_err(PlanError)?;
+            for id in &build.reused {
+                cx.declared.insert(("wall".to_string(), *id));
+            }
+            ToolStep::Room(build)
+        }
         ToolAct::FootingsUnderColumns { level: lv } => {
             level(*lv)?;
             let (columns, spec) = crate::tools::structx::footings_plan(cx.ed, *lv);
@@ -622,6 +700,50 @@ pub fn compile_tool(
             cx.declared.insert((table.to_string(), *id));
             ToolStep::ElemType { table: *table, id: *id, to: *to, new_name: new_name.clone() }
         }
+        ToolAct::Mate { a, b } => {
+            cx.ed.model.mate_solve((a.0, &a.1), (b.0, &b.1))?;
+            cx.declared.insert(("comp".to_string(), b.0));
+            ToolStep::Mate { a: a.clone(), b: b.clone() }
+        }
     };
     step(cx, s, out)
+}
+
+/// An authored scene: its new levels, then what stands on a replaced level deleted, then every
+/// element through the universal create steps, all in the one item.
+fn compile_scene(
+    cx: &mut CompileCx<'_>,
+    s: &super::scene_cmd::Scene,
+    out: &mut Vec<ModelStep>,
+) -> Result<(), PlanError> {
+    let mut ids = vec![];
+    for (name, elevation) in &s.new_levels {
+        step(cx, ToolStep::AddLevel { name: name.clone(), elevation: *elevation }, out)?;
+        let id = levels(&cx.ed.model)?
+            .into_iter()
+            .find(|l| &l.1 == name)
+            .map(|l| l.0)
+            .ok_or_else(|| PlanError(format!("level {name} was not made")))?;
+        ids.push(id);
+    }
+    let mut keys = vec![];
+    for lv in &s.replace {
+        // an earlier item of the plan may have put more on the level since the call
+        if let Some(why) = super::scene_cmd::cannot_clear(&cx.ed.model, *lv)? {
+            return Err(PlanError(why));
+        }
+        for table in super::scene_cmd::CLEARED {
+            let q = format!("SELECT id FROM {table} WHERE level=?1 ORDER BY id");
+            let mut st = cx.ed.model.sql().prepare(&q)?;
+            let rows = st.query_map([lv], |r| r.get::<_, i64>(0))?;
+            for id in rows {
+                keys.push((table.to_string(), id?));
+            }
+        }
+    }
+    if !keys.is_empty() {
+        super::plan::compile_delete(cx, &keys, out)?;
+    }
+    let items = super::scene_cmd::with_levels(&s.items, &ids);
+    super::plan::compile_create(cx, s.slot0, &items, out)
 }

@@ -417,6 +417,27 @@
   "writes": true
  },
  {
+  "id": "mate_connectors",
+  "base": "mate",
+  "calls": [
+   {
+    "tool": "mate_connectors",
+    "args": {
+     "title": "Join",
+     "a": {
+      "elem": "comp:{basin}",
+      "connector": "Cold"
+     },
+     "b": {
+      "elem": "comp:{washer}",
+      "connector": "Cold"
+     }
+    }
+   }
+  ],
+  "writes": true
+ },
+ {
   "id": "move_elements",
   "base": "walls",
   "calls": [
@@ -889,6 +910,56 @@
   "refused": [
    "invalid_args"
   ]
+ },
+ {
+  "id": "author_scene",
+  "base": "house",
+  "calls": [
+   {
+    "tool": "author_scene",
+    "args": {
+     "title": "Annex",
+     "levels": [{"name": "Annex", "elevation": 40}],
+     "rooms": [
+      {"name": "Studio", "use": "office", "polygon": [[50, 50], [55, 50], [55, 54], [50, 54]],
+       "doors": [{"edge": 0}], "windows": [{"edge": 2}]}
+     ],
+     "slabs": [{"polygon": [[50, 50], [55, 50], [55, 54], [50, 54]]}]
+    }
+   }
+  ],
+  "writes": true
+ },
+ {
+  "id": "create_room",
+  "base": "house",
+  "calls": [
+   {
+    "tool": "create_room",
+    "args": {
+     "title": "Room",
+     "level": "level:{ground}",
+     "rect": [
+      50,
+      50,
+      55,
+      54
+     ],
+     "doors": [
+      {
+       "wall_side": "south"
+      }
+     ],
+     "windows": [
+      {
+       "wall_side": "north",
+       "preset": "wide"
+      }
+     ]
+    }
+   }
+  ],
+  "writes": true
  },
  {
   "id": "place_rooms",

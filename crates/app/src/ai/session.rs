@@ -159,6 +159,10 @@ pub enum ToWorker {
     SetReference(Vec<ddc_ai::ImageData>),
     /// The `point_ctx` block of the next turn (from `point::message` without the text); `None` clears it.
     SetPoint(Option<String>),
+    /// The cheaper connection of the quick family, and whether the next turn starts with one.
+    SetQuick(Option<ddc_ai::family_quick::Link>, bool),
+    /// The next turn reads this attached file as a floor plan.
+    SetPlanFile(Option<u32>),
     /// Attached files and the requirements the person confirmed; replaces the last ones.
     SetAttachments(Vec<Arc<super::attach::AttachData>>, Vec<ddc_io::attach::facts::Fact>),
     /// The person corrected one drafted value on the card; only the draft changes.
@@ -466,6 +470,7 @@ fn handler(name: &str) -> Option<Handler> {
         .chain(tools_write::HANDLERS.iter())
         .chain(super::view_tools::HANDLERS.iter())
         .chain(super::mep_tools::HANDLERS.iter())
+        .chain(super::conn_tools::HANDLERS.iter())
         .chain(super::project_tools::HANDLERS.iter())
         .chain(super::gen_tools::HANDLERS.iter())
         .chain(super::norm_tools::HANDLERS.iter())
@@ -518,7 +523,7 @@ pub struct Core {
     pub(crate) diff_page: usize,
     pub max_chars: usize,
     pub allow_snapshots: Arc<AtomicBool>,
-    images: bool,
+    pub(crate) images: bool,
     session: String,
     endpoint: String,
     model_name: String,
@@ -553,6 +558,14 @@ pub struct Core {
     pub fam_repair: ddc_ai::family_repair::RepairBook,
     /// Set while an external agent's `family_draft` runs: the draft is queued for the person.
     pub fam_from_agent: bool,
+    /// Where the quick family goes: the chat's own connection and the cheaper one, if chosen.
+    pub quick: super::quick_family::Links,
+    /// The next turn was asked for with the quick family button.
+    pub quick_next: bool,
+    /// Requests a tool made itself, until the conversation takes them.
+    pub side: Vec<ddc_ai::family_quick::SideStep>,
+    /// Texts of checked family drafts by id, for `load_family` with `draft`.
+    pub fam_drafts: BTreeMap<String, String>,
     /// Values the `measure` tool returned this turn, each with its source.
     pub measured: Vec<(f64, &'static str)>,
     /// What read tools saw since the last item: it joins the next item of this turn.
@@ -569,6 +582,8 @@ pub struct Core {
     pub reference: Vec<ddc_ai::ImageData>,
     /// The pointed-at context that goes before the text of the next turn only.
     point: Option<String>,
+    /// The attached file the next turn reads as a floor plan.
+    plan_file: Option<u32>,
     /// Files attached to the chat; tools read only the shared ones.
     pub attachments: Vec<Arc<super::attach::AttachData>>,
     /// Requirements the person confirmed on the card.
@@ -1516,7 +1531,11 @@ impl Core {
                 }
             }
             Err(e) => {
-                let r = fmt::error(&e);
+                let r = fmt::error_with(&e, || {
+                    let mut r = super::advice::advise(self, name, args)?;
+                    r.args = r.args.filter(|a| catalog::validate(spec, a).is_ok());
+                    Some(r)
+                });
                 self.flagged += r.flagged;
                 ToolOutcome {
                     text: r.text,
@@ -1570,12 +1589,19 @@ impl Core {
         self.measured.clear();
         self.reads = Default::default();
         let kept = self.keep_text.then(|| fmt::clip(&text, TEXT_KEPT));
+        let asked = text.clone();
         let text = match self.point.take() {
             Some(b) => format!("{b}{text}"),
             None => text,
         };
+        let plan_file = self.plan_file.take().filter(|_| mode == Mode::Propose);
         self.turn_t0 = Some(Instant::now());
         self.partial_begin();
+        let quick = std::mem::take(&mut self.quick_next) && mode == Mode::Propose;
+        if plan_file.is_none() && self.exact_family(&asked, mode) {
+            self.after_turn(Ok(TurnEnd::Answered), kept, None);
+            return;
+        }
         let res = {
             let mut on_event = turn_events(
                 self.tx.clone(),
@@ -1583,9 +1609,35 @@ impl Core {
                 self.step_link.clone(),
                 &mut last,
             );
-            conv.run_turn(text, note, mode, &mut *self, &mut on_event)
+            match plan_file {
+                Some(id) => Ok(super::plan_read::turn(self, conv, id, text, &mut on_event)),
+                None => match quick.then(|| super::quick_family::turn(self, conv, &text, &mut on_event)).flatten() {
+                    Some(end) => Ok(end),
+                    None => conv.run_turn(text, note, mode, &mut *self, &mut on_event),
+                },
+            }
         };
         self.after_turn(res, kept, last);
+    }
+
+    /// A request that only names a known family and its values becomes the plan item without a
+    /// model; anything else, or a type the plan refuses, goes to the model.
+    fn exact_family(&mut self, text: &str, mode: Mode) -> bool {
+        if mode != Mode::Propose || !text.contains('=') {
+            return false;
+        }
+        let all = super::fam_find::known(&self.ed.model, crate::complib::user_dir().as_deref());
+        let Some(args) = super::fam_find::exact(&all, text) else {
+            return false;
+        };
+        let cancel = self.stop.clone();
+        let cx = CallCx { mode, cancel: &cancel, actor: "chat", lang: self.lang };
+        if self.call("create_elements", &args, &cx).is_error {
+            return false;
+        }
+        let name = args["title"].as_str().unwrap_or_default();
+        self.send(FromWorker::Text(crate::tr("ai.fam_find.exact", &[("name", name)])));
+        true
     }
 
     /// Goes on with a turn that waited for the host page (browser build).
@@ -1809,6 +1861,13 @@ impl Core {
             ToWorker::SetPoint(block) => {
                 self.point = block;
             }
+            ToWorker::SetQuick(link, next) => {
+                self.quick.cheap = link;
+                self.quick_next = next;
+            }
+            ToWorker::SetPlanFile(id) => {
+                self.plan_file = id;
+            }
             ToWorker::SetAttachments(files, facts) => {
                 self.attachments = files;
                 self.requirements = facts;
@@ -1924,6 +1983,10 @@ impl ToolHost for Core {
         self.partial_tick(cx.cancel.is_cancelled());
         out
     }
+
+    fn take_side_steps(&mut self) -> Vec<ddc_ai::family_quick::SideStep> {
+        std::mem::take(&mut self.side)
+    }
 }
 
 struct WorkerInit {
@@ -1962,6 +2025,7 @@ fn open_core(init: WorkerInit) -> Result<(Core, Conversation), AiError> {
     };
     let mut gens: Vec<&'static dyn Generator> = ddc_gen::registry().to_vec();
     gens.extend(cfg.extra_generators.iter().copied());
+    let quick_of = super::quick_family::Links::new(cfg.provider.clone(), cfg.profile.clone());
     let mut conv = Conversation::new(
         cfg.provider,
         cfg.profile.clone(),
@@ -2019,6 +2083,10 @@ fn open_core(init: WorkerInit) -> Result<(Core, Conversation), AiError> {
         critic_left: 0,
         fam_repair: Default::default(),
         fam_from_agent: false,
+        quick: quick_of,
+        quick_next: false,
+        side: Vec::new(),
+        fam_drafts: Default::default(),
         measured: Vec::new(),
         reads: Default::default(),
         last_mode: None,
@@ -2027,6 +2095,7 @@ fn open_core(init: WorkerInit) -> Result<(Core, Conversation), AiError> {
         rebase: None,
         reference: Vec::new(),
         point: None,
+        plan_file: None,
         attachments: Vec::new(),
         requirements: Vec::new(),
         checkpoints: Default::default(),
@@ -2554,9 +2623,19 @@ impl UiSession {
         self.send(ToWorker::SetReference(images));
     }
 
+    /// Goes before the turn on the same channel.
+    pub fn set_quick(&mut self, cheap: Option<ddc_ai::family_quick::Link>, next: bool) {
+        self.send(ToWorker::SetQuick(cheap, next));
+    }
+
     /// Goes before the turn on the same channel; the block is used by that turn only.
     pub fn set_point(&mut self, block: Option<String>) {
         self.send(ToWorker::SetPoint(block));
+    }
+
+    /// Goes before the turn on the same channel: that turn reads the file as a floor plan.
+    pub fn set_plan_file(&mut self, id: Option<u32>) {
+        self.send(ToWorker::SetPlanFile(id));
     }
 
     /// Goes before the turn on the same channel, so the turn's tools see these files.

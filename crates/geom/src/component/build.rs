@@ -6,8 +6,10 @@
 
 use super::expr::{Dim, ANGLE, LENGTH, NUMBER};
 use super::plant;
+use super::smooth;
 use super::{
-    Axis, Expr, Family, FamilyError, Hosting, Profile, Resolved, Shape, SymShape, Vis,
+    Axis, Expr, Family, FamilyError, Hosting, Pattern, Profile, Resolved, Shape, SymShape, Vis, MAX_BUILT,
+    MAX_PATTERN,
     COARSE, FINE, MEDIUM, MODEL, PLAN,
 };
 use crate::math::{v2, v3, V2, V3};
@@ -98,7 +100,7 @@ fn cross(a: V2, b: V2, c: V2) -> f64 {
     (b - a).cross(c - a)
 }
 
-fn simple(p: &[V2]) -> bool {
+pub(super) fn simple(p: &[V2]) -> bool {
     let n = p.len();
     for i in 0..n {
         let (a, b) = (p[i], p[(i + 1) % n]);
@@ -117,7 +119,7 @@ fn simple(p: &[V2]) -> bool {
     true
 }
 
-fn prof(p: &Profile, r: &Resolved, lod: Lod, what: &str) -> Result<Prof, FamilyError> {
+fn prof(p: &Profile, r: &Resolved, n: usize, what: &str) -> Result<Prof, FamilyError> {
     let l = |e: &Expr| num(e, r, LENGTH, what);
     match p {
         Profile::Rect(a) => {
@@ -138,7 +140,6 @@ fn prof(p: &Profile, r: &Resolved, lod: Lod, what: &str) -> Result<Prof, FamilyE
             if rad <= 1e-9 {
                 return Err(gerr(what, "circle radius must be positive"));
             }
-            let n = lod.segments();
             let pts = (0..n)
                 .map(|k| {
                     let t = TAU * k as f64 / n as f64;
@@ -180,7 +181,95 @@ fn prof(p: &Profile, r: &Resolved, lod: Lod, what: &str) -> Result<Prof, FamilyE
                 circle: None,
             })
         }
+        Profile::Curve(c, v) => {
+            let k = v.len() - 1;
+            let vals = v
+                .iter()
+                .enumerate()
+                .map(|(i, e)| if i == k && c.last_is_number() { num(e, r, NUMBER, what) } else { l(e) })
+                .collect::<Result<Vec<f64>, _>>()?;
+            let pts = c.points(&vals, n).map_err(|m| gerr(what, m))?;
+            // the area does not depend on the level of detail
+            let fine = c.points(&vals, 1024).map_err(|m| gerr(what, m))?;
+            Ok(Prof { pts, area: poly::area(&fine), centroid: poly::centroid(&fine), circle: None })
+        }
     }
+}
+
+/// Placement of one pattern copy: turn by `rot` about the origin, then move by `t`.
+#[derive(Clone, Copy)]
+struct Tf {
+    rot: f64,
+    t: V3,
+}
+
+impl Tf {
+    const ID: Tf = Tf { rot: 0.0, t: V3 { x: 0.0, y: 0.0, z: 0.0 } };
+    fn p2(&self, p: V2) -> V2 {
+        let (s, c) = self.rot.sin_cos();
+        v2(c * p.x - s * p.y + self.t.x, s * p.x + c * p.y + self.t.y)
+    }
+    fn p3(&self, p: V3) -> V3 {
+        let q = self.p2(v2(p.x, p.y));
+        v3(q.x, q.y, p.z + self.t.z)
+    }
+    /// `self` after `a`.
+    fn after(&self, a: &Tf) -> Tf {
+        let q = self.p3(a.t);
+        Tf { rot: self.rot + a.rot, t: q }
+    }
+}
+
+/// Copies of a solid's pattern clauses (one identity placement without any).
+fn placements(pat: &[Pattern], r: &Resolved, name: &str) -> Result<Vec<Tf>, FamilyError> {
+    let count = |e: &Expr| -> Result<usize, FamilyError> {
+        let n = num(e, r, NUMBER, name)?;
+        if !n.is_finite() || n < 0.5 || (n - n.round()).abs() > 1e-6 || n.round() as usize > MAX_PATTERN {
+            return Err(gerr(name, format!("pattern count must be a whole number from 1 to {MAX_PATTERN}, got {n}")));
+        }
+        Ok(n.round() as usize)
+    };
+    let l = |e: &Expr| num(e, r, LENGTH, name);
+    let mut out = vec![Tf::ID];
+    for p in pat {
+        let a = p.exprs();
+        let step: Vec<Tf> = match p {
+            Pattern::Array(_) => {
+                let d = v3(l(&a[1])?, l(&a[2])?, l(&a[3])?);
+                (0..count(&a[0])?).map(|k| Tf { rot: 0.0, t: d * k as f64 }).collect()
+            }
+            Pattern::Grid(_) => {
+                let (nx, ny, dx, dy) = (count(&a[0])?, count(&a[1])?, l(&a[2])?, l(&a[3])?);
+                (0..ny)
+                    .flat_map(|j| (0..nx).map(move |i| Tf { rot: 0.0, t: v3(dx * i as f64, dy * j as f64, 0.0) }))
+                    .collect()
+            }
+            Pattern::Polar(_) => {
+                let (n, c) = (count(&a[0])?, v2(l(&a[1])?, l(&a[2])?));
+                let sweep = num(&a[3], r, ANGLE, name)?;
+                let d = if sweep.abs() >= TAU - 1e-9 { sweep / n as f64 } else { sweep / (n.max(2) - 1) as f64 };
+                (0..n)
+                    .map(|k| {
+                        let turn = Tf { rot: d * k as f64, t: v3(0.0, 0.0, 0.0) };
+                        let back = turn.p2(c);
+                        Tf { rot: turn.rot, t: v3(c.x - back.x, c.y - back.y, 0.0) }
+                    })
+                    .collect()
+            }
+        };
+        out = out.iter().flat_map(|a| step.iter().map(move |s| s.after(a))).collect();
+        if out.len() > MAX_PATTERN {
+            return Err(gerr(name, format!("pattern makes {} copies, limit {MAX_PATTERN}", out.len())));
+        }
+    }
+    Ok(out)
+}
+
+fn placed(m: &Mb, outline: &[(V2, V2)], tf: &Tf) -> (Mb, Vec<(V2, V2)>) {
+    (
+        Mb { pos: m.pos.iter().map(|p| tf.p3(*p)).collect(), tris: m.tris.clone() },
+        outline.iter().map(|(a, b)| (tf.p2(*a), tf.p2(*b))).collect(),
+    )
 }
 
 /// Mesh accumulator for a single body.
@@ -335,7 +424,7 @@ fn shape(
             dir,
             range,
         } => {
-            let p = prof(profile, r, lod, name)?;
+            let p = prof(profile, r, lod.segments(), name)?;
             let (a, b) = (l(&range[0])?, l(&range[1])?);
             let (a, b) = (a.min(b), a.max(b));
             if b - a <= 1e-9 {
@@ -366,7 +455,7 @@ fn shape(
             axis,
             angle,
         } => {
-            let p = prof(profile, r, lod, name)?;
+            let p = prof(profile, r, lod.segments(), name)?;
             let (ax, ay) = (l(&axis[0])?, l(&axis[1])?);
             let th = num(angle, r, ANGLE, name)?;
             if th <= 1e-9 || th > TAU + 1e-9 {
@@ -423,7 +512,7 @@ fn shape(
             th * p.area * p.centroid.x
         }
         Shape::Sweep { profile, path } => {
-            let p = prof(profile, r, lod, name)?;
+            let p = prof(profile, r, lod.segments(), name)?;
             let mut pts = vec![];
             for q in path {
                 pts.push(v3(l(&q[0])?, l(&q[1])?, l(&q[2])?));
@@ -487,7 +576,7 @@ fn shape(
             range,
             dir,
         } => {
-            let (p0, p1) = (prof(bottom, r, lod, name)?, prof(top, r, lod, name)?);
+            let (p0, p1) = (prof(bottom, r, lod.segments(), name)?, prof(top, r, lod.segments(), name)?);
             if p0.pts.len() != p1.pts.len() {
                 return Err(gerr(
                     name,
@@ -538,6 +627,72 @@ fn shape(
                 _ => (poly::area(&p0.pts), poly::area(&p1.pts)),
             };
             (b - a) / 6.0 * (a0 + 4.0 * am + a1)
+        }
+        Shape::Loft { sections, at, dir, round, shell } => {
+            let mesh_at = |segments: usize| -> Result<(Mb, smooth::Loft), FamilyError> {
+                let same = sections.windows(2).all(|w| match (&w[0], &w[1]) {
+                    (Profile::Curve(a, _), Profile::Curve(b, _)) => a == b,
+                    (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
+                });
+                let pts = sections
+                    .iter()
+                    .map(|p| Ok(prof(p, r, segments, name)?.pts))
+                    .collect::<Result<Vec<Vec<V2>>, FamilyError>>()?;
+                if !same || pts.windows(2).any(|w| w[0].len() != w[1].len()) {
+                    return Err(gerr(name, "loft outlines must be of one kind with equal point counts"));
+                }
+                let mut z = at.iter().map(|e| l(e)).collect::<Result<Vec<f64>, _>>()?;
+                if sections.len() == 2 && sections[0] == sections[1] && z[0] > z[1] {
+                    z.swap(0, 1);
+                }
+                if z.windows(2).any(|w| w[1] - w[0] <= 1e-6) {
+                    return Err(gerr(name, "heights in z() must grow"));
+                }
+                let rd = round.iter().map(|e| l(e)).collect::<Result<Vec<f64>, _>>()?;
+                let round = match (rd.as_slice(), shell) {
+                    ([], _) => [0.0, 0.0],
+                    ([a], Some(_)) => [*a, 0.0],
+                    ([a], None) => [*a, *a],
+                    (v, _) => [v[0], v[1]],
+                };
+                let shell = shell.as_ref().map(|e| l(e)).transpose()?;
+                let loft = smooth::Loft { sections: pts, z, round, shell };
+                let rings = loft.rings(segments).map_err(|e| gerr(name, e))?;
+                let mut m = Mb::default();
+                let ids: Vec<Vec<u32>> = rings
+                    .iter()
+                    .map(|(w, pts)| {
+                        pts.iter()
+                            .map(|q| {
+                                m.v(match dir {
+                                    Axis::Z => v3(q.x, q.y, *w),
+                                    Axis::X => v3(*w, q.x, q.y),
+                                    Axis::Y => v3(q.x, *w, q.y),
+                                })
+                            })
+                            .collect()
+                    })
+                    .collect();
+                let last = ids.len() - 1;
+                m.cap(&rings[0].1, &ids[0], true);
+                m.cap(&rings[last].1, &ids[last], false);
+                for w in ids.windows(2) {
+                    sides(&mut m, &w[0], &w[1]);
+                }
+                if *dir == Axis::Y {
+                    m.flip();
+                }
+                Ok((m, loft))
+            };
+            let (body, loft) = mesh_at(lod.segments())?;
+            m = body;
+            if *dir == Axis::Z {
+                loft.sections.iter().for_each(|s| ring_edges(s, &mut plan));
+            } else {
+                bbox_rect(&m, &mut plan);
+            }
+            // one fixed fine mesh, so the volume is the same at every level of detail
+            mesh_at(96)?.0.volume()
         }
         Shape::Mesh { body, scale } => {
             let s = match scale {
@@ -709,6 +864,42 @@ fn inside(a: &[V3; 2], b: &[V3; 2]) -> bool {
         && a[1].z <= b[1].z + e
 }
 
+fn apart(a: &[V3; 2], b: &[V3; 2]) -> bool {
+    let e = 1e-9;
+    a[0].x >= b[1].x - e
+        || a[0].y >= b[1].y - e
+        || a[0].z >= b[1].z - e
+        || a[1].x <= b[0].x + e
+        || a[1].y <= b[0].y + e
+        || a[1].z <= b[0].z + e
+}
+
+/// A member `build_lenient` left out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fault {
+    /// Nested families from the outside in, as their definitions are named.
+    pub family: Vec<String>,
+    /// Solid, cut or nest; `symbol` for a plan symbol.
+    pub name: String,
+    pub msg: String,
+    /// Which plan symbol of the family.
+    pub symbol: Option<usize>,
+    /// Box of the family's solids, for a cut that leaves it.
+    pub bbox: Option<[V3; 2]>,
+    /// The cut does not touch that box at all.
+    pub miss: bool,
+}
+
+impl Fault {
+    pub(super) fn of(name: &str, e: FamilyError) -> Fault {
+        let msg = match e {
+            FamilyError::Geometry { msg, .. } => msg,
+            e => e.to_string(),
+        };
+        Fault { family: vec![], name: name.into(), msg, symbol: None, bbox: None, miss: false }
+    }
+}
+
 fn bounds(m: &Mb) -> [V3; 2] {
     let mut b = [
         v3(f64::MAX, f64::MAX, f64::MAX),
@@ -724,6 +915,38 @@ fn bounds(m: &Mb) -> [V3; 2] {
 impl Family {
     /// Body from the resolved values (`resolve`) at level of detail `lod`.
     pub fn build(&self, r: &Resolved, lod: Lod) -> Result<Built, FamilyError> {
+        self.build_in(r, lod, None)
+    }
+
+    /// Body without the solids, cuts, symbols and nests that cannot be built, each reported.
+    /// An error only when nothing is left to show.
+    pub fn build_lenient(&self, r: &Resolved, lod: Lod) -> Result<(Built, Vec<Fault>), FamilyError> {
+        let first = match self.build(r, lod) {
+            Ok(b) => return Ok((b, vec![])),
+            Err(e) => e,
+        };
+        let mut faults = vec![];
+        let b = self.build_in(r, lod, Some(&mut faults))?;
+        if b.mesh.triangles.is_empty() && b.plan.is_empty() {
+            return Err(first);
+        }
+        Ok((b, faults))
+    }
+
+    /// What `build_lenient` leaves out, also when nothing is left to show.
+    pub(super) fn faults(&self, r: &Resolved, lod: Lod) -> Result<Vec<Fault>, FamilyError> {
+        let mut faults = vec![];
+        self.build_in(r, lod, Some(&mut faults))?;
+        Ok(faults)
+    }
+
+    /// `faults`: bad members are reported there and left out, not refused.
+    pub(super) fn build_in(
+        &self,
+        r: &Resolved,
+        lod: Lod,
+        mut faults: Option<&mut Vec<Fault>>,
+    ) -> Result<Built, FamilyError> {
         let mut mesh = Mesh::default();
         let (mut volume, mut surface) = (0.0, 0.0);
         let mut bbox: Option<[V3; 2]> = None;
@@ -735,7 +958,23 @@ impl Family {
             if r.hidden.contains(&s.name) {
                 continue;
             }
-            let (m, v, outline) = shape(&s.shape, r, lod, &s.name)?;
+            let made = shape(&s.shape, r, lod, &s.name).and_then(|(m, v, o)| {
+                let tfs = placements(&s.pattern, r, &s.name)?;
+                if !s.pattern.is_empty() && parts.len() + tfs.len() > MAX_BUILT {
+                    return Err(gerr(&s.name, format!("patterns make more than {MAX_BUILT} bodies")));
+                }
+                Ok((m, v, o, tfs))
+            });
+            let (m0, v, outline0, tfs) = match (made, faults.as_mut()) {
+                (Ok(x), _) => x,
+                (Err(e), Some(f)) => {
+                    f.push(Fault::of(&s.name, e));
+                    continue;
+                }
+                (Err(e), None) => return Err(e),
+            };
+            for tf in tfs {
+            let (m, outline) = placed(&m0, &outline0, &tf);
             // a bare tree has no foliage: the part stays, empty, with its plan outline
             if m.pos.is_empty() && matches!(s.shape, Shape::Plant { .. }) {
                 if !s.void && s.vis & PLAN != 0 && s.vis & lod.bit() != 0 {
@@ -760,7 +999,12 @@ impl Family {
             // shade, light and streak organs are tone skins over the crown and bark: no volume of their own
             let tone = !s.void && v == 0.0 && matches!(s.shape, Shape::Plant { organ, .. } if organ.is_tone());
             if !v.is_finite() || (v <= 0.0 && !surface_only && !tone) {
-                return Err(gerr(&s.name, "solid has no volume"));
+                let e = gerr(&s.name, "solid has no volume");
+                match faults.as_mut() {
+                    Some(f) => f.push(Fault::of(&s.name, e)),
+                    None => return Err(e),
+                }
+                break;
             }
             let visible = !s.void && s.vis & MODEL != 0 && s.vis & lod.bit() != 0;
             let b = bounds(&m);
@@ -769,7 +1013,7 @@ impl Family {
                 if self.hosting != Hosting::Wall {
                     volume -= v;
                 }
-                voids.push((s.name.clone(), b));
+                voids.push((s.name.clone(), b, v, parts.len()));
             } else {
                 if !s.alt {
                     volume += v;
@@ -804,6 +1048,7 @@ impl Family {
                 visible,
                 size: (b[1].x - b[0].x).max(b[1].y - b[0].y).max(b[1].z - b[0].z),
             });
+            }
         }
         // A model cut into open pieces (one per material) bounds a volume together when the
         // pieces close along their shared edges: the volume is then the sum of signed volumes.
@@ -831,17 +1076,39 @@ impl Family {
             }
         }
         let bbox = bbox.unwrap_or([v3(0.0, 0.0, 0.0); 2]);
-        for (name, b) in voids {
-            if self.hosting != Hosting::Wall && !inside(&b, &bbox) {
-                return Err(gerr(&name, "void reaches outside the solids"));
+        voids.retain(|_| self.hosting != Hosting::Wall);
+        let mut kept = vec![];
+        for (name, b, v, k) in voids {
+            if inside(&b, &bbox) {
+                kept.push((name, v, k));
+                continue;
             }
+            let e = gerr(&name, "void reaches outside the solids");
+            let Some(f) = faults.as_mut() else { return Err(e) };
+            let miss = apart(&b, &bbox);
+            f.push(Fault { bbox: Some(bbox), miss, ..Fault::of(&name, e) });
+            volume += v;
+            parts[k].volume = 0.0;
         }
         if volume < -1e-12 {
-            return Err(gerr(&self.name, "voids exceed the solids"));
+            let Some(f) = faults.as_mut() else {
+                return Err(gerr(&self.name, "voids exceed the solids"));
+            };
+            kept.sort_by(|a, b| a.1.total_cmp(&b.1));
+            while volume < -1e-12 {
+                let Some((name, v, k)) = kept.pop() else { break };
+                f.push(Fault::of(&name, gerr(&name, "void cuts away more than the solids hold")));
+                volume += v;
+                parts[k].volume = 0.0;
+            }
+            volume = volume.max(0.0);
         }
-        for sym in &self.symbols {
+        for (k, sym) in self.symbols.iter().enumerate() {
             if sym.vis & PLAN != 0 && sym.vis & lod.bit() != 0 {
-                symbol_lines(&sym.shape, r, lod, &mut plan)?;
+                if let Err(e) = symbol_lines(&sym.shape, r, lod, &mut plan) {
+                    let Some(f) = faults.as_mut() else { return Err(e) };
+                    f.push(Fault { symbol: Some(k), ..Fault::of("symbol", e) });
+                }
             }
         }
         let mut b = Built {
@@ -852,7 +1119,7 @@ impl Family {
             parts,
             plan,
         };
-        self.ext.finish_build(r, lod, &mut b)?;
+        self.ext.finish_build(r, lod, &mut b, faults)?;
         Ok(b)
     }
 
@@ -861,12 +1128,15 @@ impl Family {
     pub fn void_meshes(&self, r: &Resolved, lod: Lod) -> Result<Vec<Mesh>, FamilyError> {
         let mut out = vec![];
         for s in self.solids.iter().filter(|s| s.void && !r.hidden.contains(&s.name)) {
-            let (m, _, _) = shape(&s.shape, r, lod, &s.name)?;
-            out.push(Mesh {
-                face_of: vec![0; m.tris.len()],
-                positions: m.pos,
-                triangles: m.tris,
-            });
+            let (m0, _, _) = shape(&s.shape, r, lod, &s.name)?;
+            for tf in placements(&s.pattern, r, &s.name)? {
+                let (m, _) = placed(&m0, &[], &tf);
+                out.push(Mesh {
+                    face_of: vec![0; m.tris.len()],
+                    positions: m.pos,
+                    triangles: m.tris,
+                });
+            }
         }
         Ok(out)
     }

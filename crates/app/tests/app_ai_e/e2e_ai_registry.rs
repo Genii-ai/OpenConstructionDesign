@@ -51,6 +51,11 @@ fn rooms_with_fixtures() -> (Editor, i64) {
 fn fixture(id: &str) -> (Editor, i64) {
     match id {
         "route_mep" | "supply_fixtures" | "power_devices" => rooms_with_fixtures(),
+        "mate_connectors" => {
+            let (mut ed, _) = rooms_with_fixtures();
+            let washer = put(&mut ed, "Washing Machine", "600", 5.0, 0.0);
+            (ed, washer)
+        }
         "edit_mass" | "mass_to_family" | "make_family" => {
             let (ed, plain, _) = masses();
             (ed, plain)
@@ -122,6 +127,8 @@ const APPLY_ELSEWHERE: &[(&str, &str)] = &[
     ("flip_openings", "e2e_ai_levels: flips"),
     ("delete_level", "e2e_ai_levels: delete_level"),
     ("place_rooms", "e2e_ai_levels: place_rooms"),
+    ("author_scene", "e2e_ai_scene: a_two_storey_house_is_one_call_and_one_undo_step"),
+    ("create_room", "e2e_ai_room: a_rectangular_room_is_one_undo_step"),
     ("place_footings", "e2e_ai_levels: place_footings"),
     ("create_terrain", "e2e_ai_levels: create_terrain"),
 ];
@@ -225,6 +232,12 @@ fn scenario(id: &str, ed: &Editor, panel: i64) -> Vec<Script> {
         "power_devices" => vec![tool(
             "power_devices",
             json!({"title": "Power", "panel": format!("comp:{panel}")}),
+        )],
+        // the washbasin is wall-hosted and stays; the free-standing washer moves to its cold connector
+        "mate_connectors" => vec![tool(
+            "mate_connectors",
+            json!({"title": "Join", "a": {"elem": format!("comp:{}", panel - 5), "connector": "Cold"},
+                   "b": {"elem": format!("comp:{panel}"), "connector": "Cold"}}),
         )],
         "measure_save" => vec![tool(
             id,

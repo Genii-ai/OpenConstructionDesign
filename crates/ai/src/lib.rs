@@ -5,11 +5,13 @@
 
 pub mod catalog;
 pub mod contract;
+mod contract_fixed;
 pub mod convo;
 pub mod egress;
 pub mod fake;
 pub mod gateway;
 pub mod family_draft;
+pub mod family_quick;
 pub mod family_repair;
 pub mod host_bridge;
 mod http;

@@ -101,14 +101,14 @@ fn no_args() -> Schema {
 
 fn title() -> Schema {
     desc(
-        "Short plan item title, shown to the person",
+        "Item title, shown to the person",
         str_max(MAX_TITLE_CHARS),
     )
 }
 
 fn why() -> Schema {
     opt(desc(
-        "Optional one-sentence reason for this change, shown in the history",
+        "One-sentence reason, for the history",
         str_max(MAX_WHY_CHARS),
     ))
 }
@@ -189,7 +189,7 @@ fn render_3d() -> Schema {
         ("pitch", opt(desc("Degrees, -89 to 89", num()))),
     ]);
     obj(vec![
-        ("target", opt(desc("\"all\" or {\"refs\": [\"wall:12\"]}: what the frame must contain", one_of(vec![
+        ("target", opt(desc("\"all\" or {\"refs\": [\"wall:12\", \"comp:3\"]}: what the frame must contain", one_of(vec![
             enum_(&["all"]),
             obj(vec![("refs", arr_max(str_(), 50))]),
         ])))),
@@ -573,8 +573,8 @@ fn words_lang(what: &str) -> Schema {
     opt(desc(format!("{what}; default the person's interface language"), enum_(project::names::locales())))
 }
 
-/// Connection type keys of the steel catalogue, plus `auto`.
-const STEEL_TYPES: [&str; 11] = [
+/// Connection type keys of the catalogue (steel, timber, concrete, mixed), plus `auto`.
+const STEEL_TYPES: [&str; 16] = [
     "auto",
     "base_plate",
     "pinned",
@@ -586,6 +586,11 @@ const STEEL_TYPES: [&str; 11] = [
     "purlin_cleat",
     "stair_stringer",
     "sphere_node",
+    "post_cap",
+    "beam_bracket",
+    "half_lap",
+    "mortise_tenon",
+    "dowel_seat",
 ];
 
 fn connect_members() -> Schema {
@@ -595,7 +600,7 @@ fn connect_members() -> Schema {
         (
             "type",
             opt(desc(
-                "Connection type; auto (default, with no members) picks the type of every free node",
+                "Connection type; auto (default) picks the type: of every free steel node with no members, of every typed node among the named members (any material) with members",
                 enum_(&STEEL_TYPES),
             )),
         ),
@@ -605,7 +610,7 @@ fn connect_members() -> Schema {
                 "column:ID / beam:ID in type order: base_plate column; pinned, rigid_end_plate \
                  support then beam; splices lower/first then upper/second; truss_gusset chord \
                  then webs; bracing_gusset host(s) then braces; purlin_cleat rafter then purlin; \
-                 stair_stringer support then stringer; sphere_node all members. Omit for bulk",
+                 stair_stringer support then stringer; sphere_node all members; post_cap post then beam on it; beam_bracket and mortise_tenon support then member; half_lap the two members; dowel_seat (concrete) support then seated beam. Omit for bulk",
                 arr(str_()),
             )),
         ),
@@ -614,7 +619,7 @@ fn connect_members() -> Schema {
             "params",
             opt(desc(
                 "bolt, plate, leg, gap, embed, ball (mm); class (4.6, 8.8, 10.9); rows, cols, \
-                 anchors; variant (fin, end_plate, cover); stiffeners; side (1, -1)",
+                 anchors; variant (fin, end_plate, cover); stiffeners; side (1, -1); pin (mm: screw, dowel, peg or bar diameter of the timber and concrete families); mat (steel/timber/concrete per member, read from the member types when left out)",
                 map(),
             )),
         ),
@@ -779,6 +784,113 @@ fn place_rooms() -> Schema {
     ])
 }
 
+const AUTHOR_SCENE_HELP: &str = "Plan: a whole building or a part of it in one call, one undo step. Levels match by name: an existing one merges (mode replace clears it first), a new one needs elevation. Items name their level; default the only level given. Room outlines are wall axes; neighbours share one wall. A door or window sits on room edge i (point i to i+1), offset its centre from point i (default the middle). The whole call is checked first: every problem comes back with its path and nothing is written.";
+
+fn author_scene() -> Schema {
+    let lv = || opt(str_max(80));
+    let ring = || arr_max(arr_max(num(), 2), 64);
+    let at = || arr_max(num(), 2);
+    let opening = || {
+        opt(arr_max(
+            obj(vec![
+                ("edge", int_range(0, 63)),
+                ("offset", opt(num())),
+                ("width", opt(num())),
+                ("height", opt(num())),
+                ("sill", opt(num())),
+            ]),
+            16,
+        ))
+    };
+    obj(vec![
+        ("title", title()),
+        ("why", why()),
+        (
+            "levels",
+            opt(arr_max(
+                obj(vec![
+                    ("name", str_max(80)),
+                    ("elevation", opt(num())),
+                    ("height", opt(desc("Storey height m", num()))),
+                    ("mode", opt(desc("merge, replace", str_max(20)))),
+                ]),
+                16,
+            )),
+        ),
+        ("grids", opt(arr_max(obj(vec![("name", str_max(8)), ("a", at()), ("b", at())]), 64))),
+        (
+            "rooms",
+            opt(arr_max(
+                obj(vec![
+                    ("level", lv()),
+                    ("name", opt(str_max(80))),
+                    ("use", opt(desc("living, bath, office, ...", str_max(40)))),
+                    ("polygon", ring()),
+                    ("height", opt(num())),
+                    ("doors", opening()),
+                    ("windows", opening()),
+                ]),
+                200,
+            )),
+        ),
+        ("walls", opt(arr_max(obj(vec![("level", lv()), ("a", at()), ("b", at()), ("height", opt(num()))]), 200))),
+        ("slabs", opt(arr_max(obj(vec![("level", lv()), ("polygon", ring()), ("offset", opt(num()))]), 64))),
+        (
+            "roofs",
+            opt(arr_max(
+                obj(vec![
+                    ("level", lv()),
+                    ("polygon", ring()),
+                    ("kind", opt(desc("gable, hip, flat", str_max(20)))),
+                    ("slope", opt(desc("Degrees, default 30", num()))),
+                    ("overhang", opt(num())),
+                    ("offset", opt(num())),
+                ]),
+                16,
+            )),
+        ),
+        (
+            "structure",
+            opt(obj(vec![
+                ("columns", opt(arr_max(obj(vec![("level", lv()), ("at", at()), ("top_level", lv())]), 400))),
+                ("beams", opt(arr_max(obj(vec![("level", lv()), ("a", at()), ("b", at()), ("z", opt(num()))]), 400))),
+            ])),
+        ),
+        (
+            "families",
+            opt(arr_max(
+                obj(vec![("family", str_max(80)), ("level", lv()), ("at", at()), ("rotation", opt(num()))]),
+                400,
+            )),
+        ),
+    ])
+}
+
+fn create_room() -> Schema {
+    let opening = |what: &'static str, presets: &'static str| {
+        obj(vec![
+            ("wall_side", opt(desc("Boundary side that hosts it: the edge facing that way (+y north); the longest of equals", enum_(&["north", "south", "east", "west"])))),
+            ("wall_index", opt(desc("Instead of wall_side: the edge from point i to point i+1 of the outline (rect: 0 south, 1 east, 2 north, 3 west)", int_range(0, 63)))),
+            ("preset", opt(desc(presets, str_max(20)))),
+            ("width", opt(desc("Width in metres instead of the preset's", num()))),
+            ("offset", opt(desc(what, num()))),
+        ])
+    };
+    let at = "Centre distance in metres from the edge's first point; default the edge's middle; kept 0.25 m clear of both corners";
+    obj(vec![
+        ("title", title()),
+        ("why", why()),
+        ("level", level_ref()),
+        ("polygon", opt(desc("Room outline [[x, y], ...] m, wall axes, either winding, 3 to 64 points", arr_max(xy("Point"), 64)))),
+        ("rect", opt(desc("Instead of polygon: [x0, y0, x1, y1] m, opposite corners", arr_max(num(), 4)))),
+        ("height", opt(desc("Wall and room height in metres; default the storey height", num()))),
+        ("name", opt(desc("Room name; default the room word and its number", str_max(80)))),
+        ("use", opt(desc("Room kind, stored as its RoomKind property: office, living, bedroom, kitchen, bath, wc, corridor, storage, ...", str_max(40)))),
+        ("doors", opt(desc("Doors", arr_max(opening(at, "single (0.9 x 2.1, default), narrow, entry, double, sliding"), 32)))),
+        ("windows", opt(desc("Windows", arr_max(opening(at, "standard (1.2 x 1.4, sill 0.9, default), wide, tall, small, ribbon"), 32)))),
+    ])
+}
+
 fn plan_semantics() -> Schema {
     obj(vec![("title", opt(title()))])
 }
@@ -881,6 +993,7 @@ pub const ELEM_SET: &str = "elem_set";
 pub const ELEM_SET_TYPE: &str = "elem_set_type";
 const ELEM_DESCRIBE_HELP: &str = "Every parameter of one element of any kind, as the properties panel lists it: name, kind (length, angle, area, volume, number, int, yesno, text, material, choice, type), unit, instance or type value, editable, formula, origin (type, native, family, project, column) and the value as text. Lengths in metres, areas in m2, volumes in m3; native angles in degrees, family angles in radians. Also the types the element may take, how many elements share its type, and whether its family opens by parts.";
 const ELEM_SET_HELP: &str = "Plan: set one parameter of one element of any kind, by its name from elem_describe, to a value in the listed unit. A type value that other elements share needs the person's choice: scope all changes every element of the type, scope new_type with new_type_name moves only this element to a copy of its type first. A formula or column value is refused with the reason.";
+const MATE_CONNECTORS_HELP: &str = "Plan: join two components at their connectors. Component b moves and turns so its connector meets a's with the axes opposed (a pump's Discharge to a valve's Inlet), and a rigid assembly joint ties them. Connector kind, system and size must match; a size mismatch is refused with the types of b's family that fit.";
 const ELEM_SET_TYPE_HELP: &str = "Plan: give one element another type of its kind (type: name or id from elem_describe), or with new_type_name a copy of its current type that only this element uses. A kind without types is refused.";
 
 fn elem_ref() -> Schema {
@@ -960,13 +1073,25 @@ fn underlay_trace() -> Schema {
 
 pub const PLAN_FROM_IMAGE: &str = "plan_from_image";
 
-const PLAN_FROM_IMAGE_HELP: &str = "Plan: read an attached floor plan picture (png, jpg) or PDF page into walls with thickness, doors, windows and room labels, drafted on a level. The geometry comes from a deterministic read of the drawing (lines, wall pairs, gaps, door swings), never from guessing: do not invent walls it did not find. A picture needs its scale one way: px_per_m, dpi with scale (N of 1:N), calibrate [x1, y1, x2, y2] in pixels with length_m (a dimension you can read), or width_m / height_m of the drawn plan. A PDF uses the sheet scale found or `scale`. You may add room labels you read on the picture as rooms [{name, number, at: [x, y] in pixels, or sheet mm for a PDF}]. Reads below min_confidence come back as `check`, to show the person. Draft only: nothing reaches the model before Apply.";
+const PLAN_FROM_IMAGE_HELP: &str = "Plan: read an attached floor plan picture (png, jpg), dxf, dwg or PDF page into walls with thickness, doors, windows and room labels, drafted on a level. The geometry comes from a deterministic read of the drawing (lines, wall pairs, gaps, door swings), never from guessing: do not invent walls it did not find. When the plan prints its dimensions and you see the picture, pass your own reading as plan instead and no scale: it is repaired locally (walls snap to the printed dimensions, corners close, openings go onto their wall) and what does not fit comes back as check. A picture needs its scale one way: px_per_m, dpi with scale (N of 1:N), calibrate [x1, y1, x2, y2] in pixels with length_m (a dimension you can read), or width_m / height_m of the drawn plan. A PDF uses the sheet scale found or `scale`. You may add room labels you read on the picture as rooms [{name, number, at: [x, y] in pixels, or sheet mm for a PDF}]. Reads below min_confidence come back as `check`, to show the person. Draft only: nothing reaches the model before Apply.";
+
+fn plan_reading() -> Schema {
+    let list = |what, item| opt(desc(what, arr_max(item, 400)));
+    let chains = || opt(arr_max(arr_max(num(), 100), 8));
+    obj(vec![
+        ("walls", desc("[x0, y0, x1, y1, thickness] along wall axes; a wall runs on through its openings", arr_max(arr_max(num(), 5), 400))),
+        ("doors", list("[x, y, width]: centre on the wall axis", arr_max(num(), 3))),
+        ("windows", list("[x, y, width]: centre on the wall axis", arr_max(num(), 3))),
+        ("rooms", list("[name, x, y]", arr_max(one_of(vec![str_max(100), num()]), 3))),
+        ("dims", opt(desc("Printed dimension chains between wall axes that start at the origin, each a list of mm", obj(vec![("x", chains()), ("y", chains())])))),
+    ])
+}
 
 fn plan_from_image() -> Schema {
     obj(vec![
         ("title", title()),
         ("why", why()),
-        ("id", desc("Attachment id of a png, jpg or pdf", int())),
+        ("id", desc("Attachment id of a png, jpg, pdf, dxf or dwg", int())),
         ("page", opt(desc("PDF page, 1-based", int_range(1, 100_000)))),
         ("scale", opt(desc("N of the scale 1:N: the PDF sheet scale, or with dpi for a scanned picture", num()))),
         ("dpi", opt(desc("Picture resolution in dots per inch; needs scale", num()))),
@@ -975,6 +1100,7 @@ fn plan_from_image() -> Schema {
         ("length_m", opt(desc("The length between the calibrate points, metres", num()))),
         ("width_m", opt(desc("Width of the drawn plan (its ink, left to right), metres", num()))),
         ("height_m", opt(desc("Height of the drawn plan (its ink, top to bottom), metres", num()))),
+        ("plan", opt(desc("Your reading, in metres: origin at the axis of the lower-left outer corner, x right, y up", plan_reading()))),
         ("rooms", opt(desc(
             "Room labels read on the picture",
             arr_max(obj(vec![("name", str_max(100)), ("number", opt(str_max(20))), ("at", arr_max(num(), 2))]), 200),
@@ -1028,6 +1154,8 @@ pub const MASS_EDITS: [&str; 8] =
     ["push_pull", "push_region", "draft", "shell", "fillet", "chamfer", "offset", "split_face"];
 /// Face sides of `edit_mass` and the `mass:ID@side` pin; north is +y.
 pub const MASS_SIDES: [&str; 6] = ["top", "bottom", "north", "south", "east", "west"];
+const CREATE_ROOM_HELP: &str = "Plan: one whole room as one undo step: boundary walls joined at the corners (an edge an existing wall of the level already covers reuses that wall), the floor slab, the room and its doors and windows from presets, centred on their edge unless offset is given and kept clear of the corners. Give polygon or rect.";
+
 const EDIT_MASS_HELP: &str = "Plan: one history step on a mass, as the Forms tab adds it. push_pull moves one face by distance (outward positive); push_region pushes an outline drawn on one face by distance (default 1); draft tilts the side faces by angle about the top or bottom face picked with them (default the base); shell hollows it to distance thickness (default 0.3) with the faces given left open; fillet (default 0.5) or chamfer (default 0.3) rounds the edges between face pairs (faces 1 and 2, 3 and 4 ...); offset moves faces outward by distance (default 0.5); split_face splits one face through its centre. Name a face by its tag, its side or a point on it. The mass keeps its id.";
 
 fn edit_mass() -> Schema {
@@ -1068,7 +1196,7 @@ fn make_family() -> Schema {
     ])
 }
 
-const DEFINE_FAMILY_HELP: &str = "Plan: define a parametric family from structured JSON; it lands as a DRAFT family the person promotes, and nothing reaches the model before Apply. Every length, area, volume and angle parameter has a unit, and every literal length in planes, forms and constraints is text with a unit (\"500mm\") or a formula of parameters. Formulas and the flex check under `tests` (parameter sets) run before the item exists; a refusal names the path. Voids (`\"void\": true`) make holes. Place instances with create_type (cat comp, fields.family) and create_elements (cat comp).";
+const DEFINE_FAMILY_HELP: &str = "Plan: define a parametric family from structured JSON, a DRAFT the person promotes. Every length, area, volume and angle parameter has a unit, and every literal length in planes, forms and constraints is text with a unit (\"500mm\") or a formula of parameters. Formulas and `tests` (parameter sets) are checked first; a refusal names the path. Voids (`\"void\": true`) make holes. Repeats: `pattern` \"grid(nx, ny, dx, dy)\", \"array(n, dx, dy, dz)\" or \"polar(n, cx, cy)\". Place instances with create_type (cat comp, fields.family) and create_elements (cat comp).";
 
 const CREATE_GEOMETRY_HELP: &str = "Plan: create real geometry with geometry operations: {action: solid|mass|boolean|void|reshape|convert|freeform|edit_point|thicken|trim|rebuild|panelize|surface_shell|gridshell|member|plate, ...} or {op: pattern, ...}. Forms are extrude, revolve, sweep, loft, swept_blend of profiles (rect, circle, ring, polygon, I, H, tube...). A freeform NURBS surface or shell (roof, canopy, facade) is {action: freeform, level, surface: {by: loft, curves: [{pts: [P3...], fit: through|control|polyline, degree}]} | {by: ruled, a, b} | {by: revolve, profile, axis_a, axis_b, angle} | {by: points, rows: [[P3...]...]} | {by: network, u_curves, v_curves, degree, tolerance} (every u-curve crosses every v-curve) | {by: dome, center, radius, rise} | {by: vault, a, b, span, rise}, thickness, side: normal|reverse|center, trim: {outer, holes} in 0..1 uv}; edit_point moves control point i, j; thicken sets the shell; trim cuts it; rebuild {target, count_u, count_v, degree_u, degree_v} gives a new control net and reports the deviation. A curtain system on a freeform surface is {action: panelize, host, columns, rows, pattern: quad|triangle|diamond, planarize: rounds, mullion: {width, depth}, glass, flat, cold}; columns and rows are {by: count, n} | {by: equal, n} (equal length) | {by: width, width}, rows also {by: heights, heights: [...]} (floor lines); the receipt reports flat, cold-bent and hot-bent panels. A roof or slab on a freeform surface is {action: surface_shell, host, kind: roof|slab, layers: [{thickness, material, name}], side: normal|reverse|center, openings: [[P2...]] (plan polygons cut through)}; it follows later host edits. A diagrid, gridshell or cable net is {action: gridshell, level, host: {shape: dome, center, radius, rise, oculus} | {shape: vault, a, b, span, rise} | {shape: hypar, center, lx, ly, rise, angle} | {shape: plane, corner, w, h, angle} | {shape: paraboloid, vertex, radius, depth, hub, tilt, azimuth} (dish, antenna reflector; stands on its hub ring), kind: diagrid|gridshell|cable_net, pattern: diagrid|triangular|quad_braced|quad, count_u, count_v, supports: base|edges|corners, member: \"CHS 88.9x5\" (catalogue section), edge, node (ball diameter)}. A real beam or brace row is {action: member, level, start, end, section: \"CHS 88.9x5\", role: beam|brace, rotation}; a plate is {action: plate, level, outline: [P3...], thickness, openings: [[P3...]], material}: flat ones become slabs with holes, upright rectangular ones walls with a void opening per opening. Write lengths as bare numbers in metres and points as [x, y, z] (shortest); an angle is {v, unit}. Repeat a part with {op: pattern} instead of writing it again. A boolean works on masses and keeps both operands (`keep_tool` true): it adds a linked result mass, so make the operand with action mass, not solid. Later operations of the call name the solid, mass, freeform, panelize, surface_shell, gridshell, member or plate op i of `ops` as {by: new, slot: i}. Draft only: nothing reaches the model before Apply.";
 
@@ -1116,7 +1244,7 @@ fn define_family() -> Schema {
         (
             "family",
             desc(
-                "{name, category, host, params:[{name, type, scope, unit, default, min, max, formula}], refs:[{name, axis, at|free}], constraints:[{eq|dim|angle|align}], forms:[{name, extrude|revolve|sweep|blend, z, mat, void}], types:[{name, values}], tests:[{param: value}]}",
+                "{name, category, host, params:[{name, type, scope, unit, default, min, max, formula}], refs:[{name, axis, at|free}], constraints:[{eq|dim|angle|align}], forms:[{name, extrude|revolve|sweep|blend, z, mat, void, pattern}], types:[{name, values}], tests:[{param: value}]}",
                 map(),
             ),
         ),
@@ -1159,16 +1287,17 @@ fn load_family() -> Schema {
     obj(vec![
         ("title", title()),
         ("why", why()),
-        ("def", desc("Family definition text", str_())),
+        ("def", opt(desc("Family definition text", str_()))),
+        ("draft", opt(desc("Instead of def: a draft_id", str_max(MAX_FAMILY_NAME)))),
         (
             "place",
             opt(desc(
-                "Also place one instance, shown as a draft in the model: Apply places it, Edit in place opens the family to change first",
+                "Also place one draft instance; Apply places it",
                 obj(vec![
-                    ("at", desc("Insertion point [x, y] or [x, y, z] in metres", arr_max(num(), 3))),
-                    ("level", opt(desc("Level id or full level name; default the current level", one_of(vec![int(), str_()])))),
-                    ("rotation", opt(desc("Rotation about z, degrees", num()))),
-                    ("type", opt(desc("Type name of the family; default its first type", str_max(MAX_FAMILY_NAME)))),
+                    ("at", desc("[x, y] or [x, y, z] in metres", arr_max(num(), 3))),
+                    ("level", opt(desc("Level id or name; default current", one_of(vec![int(), str_()])))),
+                    ("rotation", opt(desc("Degrees about z", num()))),
+                    ("type", opt(desc("Type; default the first", str_max(MAX_FAMILY_NAME)))),
                 ]),
             )),
         ),
@@ -1916,6 +2045,22 @@ fn supply_fixtures() -> Schema {
     ])
 }
 
+fn mate_end() -> Schema {
+    obj(vec![
+        ("elem", desc("Placed component, comp:12", str_max(80))),
+        ("connector", desc("Connector name of that component, e.g. Discharge, Inlet", str_max(120))),
+    ])
+}
+
+fn mate_connectors() -> Schema {
+    obj(vec![
+        ("title", title()),
+        ("why", why()),
+        ("a", desc("Stays in place", mate_end())),
+        ("b", desc("Moves and turns so its connector meets a's", mate_end())),
+    ])
+}
+
 fn power_devices() -> Schema {
     obj(vec![
         ("title", title()),
@@ -1926,6 +2071,29 @@ fn power_devices() -> Schema {
         ("room", room_opt()),
         ("variant", opt(int_range(0, 2))),
     ])
+}
+
+fn conn_scope() -> Vec<(&'static str, Schema)> {
+    vec![
+        ("members", opt(desc("column:ID, beam:ID, brace:ID", arr(str_())))),
+        ("selection", opt(desc("true: the selected columns, beams and braces", bool_()))),
+        ("level", opt(desc("Level id", int()))),
+    ]
+}
+
+fn suggest_connections() -> Schema {
+    obj(conn_scope())
+}
+
+fn check_connections() -> Schema {
+    let mut v = conn_scope();
+    v.push(("ids", opt(desc("Placed connections: steel_conn:ID (default: all, or those at level)", arr(str_())))));
+    v.push((
+        "type",
+        opt(desc("A proposed connection instead: its type, with members and params", enum_(&STEEL_TYPES[1..]))),
+    ));
+    v.push(("params", opt(desc("Params of the proposed connection, as connect_members takes them", map()))));
+    obj(v)
 }
 
 fn panel_schedule() -> Schema {
@@ -1983,6 +2151,14 @@ fn family_text_only() -> Schema {
     )])
 }
 
+fn family_find() -> Schema {
+    obj(vec![
+        ("query", str_max(MAX_FAMILY_NAME)),
+        ("category", opt(str_max(MAX_FAMILY_NAME))),
+        ("host", opt(enum_(&["none", "wall", "floor", "ceiling", "face"]))),
+    ])
+}
+
 fn family_name_only() -> Schema {
     obj(vec![("name", desc("A project family name", str_max(MAX_FAMILY_NAME)))])
 }
@@ -1991,14 +2167,26 @@ fn family_draft() -> Schema {
     obj(vec![
         (
             "text",
-            desc("The family definition text, at most 200 KB; nest takes project families or begin … end blocks only", str_()),
+            opt(desc("Definition text, at most 200 KB", str_())),
         ),
-        ("name", opt(desc("Draft name; default: the family name in the text", str_max(MAX_FAMILY_NAME)))),
-        ("base_family", opt(desc("A project family this draft edits", str_max(MAX_FAMILY_NAME)))),
+        (
+            "patch",
+            opt(desc("Instead of text: lines that replace the same head and name; `-head name` removes", arr(str_()))),
+        ),
+        ("name", opt(desc("Default: the family name", str_max(MAX_FAMILY_NAME)))),
+        ("base_family", opt(desc("Project family to edit", str_max(MAX_FAMILY_NAME)))),
     ])
 }
 
-const LOAD_FAMILY_HELP: &str = "Plan: load a family definition. To make a family from a phrase or a photo, read family_reference once, write the text with parameters for what should vary, then call this with place: it is checked like family_draft and every visible body needs a material with a look (mat(...)). From a photo, first answer with the overall sizes and a part list, let the person correct them, then call.";
+fn family_quick() -> Schema {
+    obj(vec![
+        ("brief", desc("What the family is: overall sizes, parts, materials, what should vary", str_())),
+        ("base_family", opt(desc("A project family to change", str_max(MAX_FAMILY_NAME)))),
+        ("target", opt(desc("References of the elements the family is for", arr_max(str_(), 40)))),
+    ])
+}
+
+const LOAD_FAMILY_HELP: &str = "Plan: load a family. First family_find: known ones need only numbers. New: family_quick, then its draft_id as draft. If that fails, or for a photo: read family_reference, make what varies a parameter, use place; visible bodies need mat(...) with a look. Photo: first answer sizes and parts to correct.";
 
 // A slice, not a fixed-size array: the count can never drift from the entries.
 static CATALOG: &[ToolSpec] = &[
@@ -2047,11 +2235,11 @@ static CATALOG: &[ToolSpec] = &[
     propose("replace_type", "Plan: change the type of a target.", replace_type).plan_item().with_effect(Effect::Overwrites),
     propose("create_elements", "Plan: create elements of one category. Call describe_category first.", create_elements).plan_item().at_version(2),
     propose(UNDERLAY_TRACE, UNDERLAY_TRACE_HELP, underlay_trace).plan_item(),
-    propose(PLAN_FROM_IMAGE, PLAN_FROM_IMAGE_HELP, plan_from_image).plan_item(),
+    propose(PLAN_FROM_IMAGE, PLAN_FROM_IMAGE_HELP, plan_from_image).plan_item().at_version(2),
     propose("delete_elements", "Plan: delete a target.", delete_elements).plan_item().with_effect(Effect::Overwrites),
     propose("create_type", "Plan: add a type to a category with a name and optional fields. Check list_types first so a copy is not made.", create_type).plan_item(),
     propose("add_param", "Plan: add a parameter.", add_param).plan_item(),
-    propose("load_family", LOAD_FAMILY_HELP, load_family).plan_item().at_version(2),
+    propose("load_family", LOAD_FAMILY_HELP, load_family).plan_item().at_version(3),
     propose("define_family", DEFINE_FAMILY_HELP, define_family).plan_item(),
     propose("create_geometry", CREATE_GEOMETRY_HELP, create_geometry).plan_item(),
     propose("run_script", RUN_SCRIPT_HELP, run_script).at_version(2),
@@ -2097,7 +2285,7 @@ static CATALOG: &[ToolSpec] = &[
          Connections are not checked by analysis.",
         connect_members,
     )
-    .at_version(2),
+    .at_version(3),
     // modify tools: the same model calls as the ribbon's Modify tab, one plan item each
     propose("move_elements", "Plan: move a target by an offset in metres; hosted doors and windows slide along their wall only.", move_elements).plan_item().with_effect(Effect::Overwrites),
     propose("copy_elements", "Plan: copy a target once per offset in metres. `created` lists the copies.", copy_elements).plan_item().at_version(2),
@@ -2113,7 +2301,9 @@ static CATALOG: &[ToolSpec] = &[
     propose("create_level", "Plan: a new level with a unique name at an elevation in metres; the answer names it as level:ID.", create_level).plan_item(),
     propose("edit_level", "Plan: rename a level or move it to a new elevation in metres.", edit_level).plan_item().with_effect(Effect::Overwrites),
     propose("delete_level", "Plan: delete a level; the last level is refused.", delete_level).plan_item().with_effect(Effect::Overwrites),
+    propose("author_scene", AUTHOR_SCENE_HELP, author_scene).plan_item(),
     propose("place_rooms", "Plan: a room in every closed wall region of a level that has no room yet; numbers continue the level's sequence; kind sets the room kind. None free: no_effect.", place_rooms).plan_item().at_version(2),
+    propose("create_room", CREATE_ROOM_HELP, create_room).plan_item(),
     propose("place_footings", "Plan: a concrete pad footing 1.2 x 1.2 x 0.5 m under every column of a level that has none. None free: no_effect.", place_footings).plan_item(),
     propose("set_material", "Plan: set how a material looks in 3D: a library class (look), a colour #RRGGBB, a built-in texture with its tile in metres, and surface values roughness, metallic, opacity and ior. A new name becomes a project material. Assign it to elements by name in layers, create_geometry parts and fields. Already so: no_effect.", set_material).plan_item().with_effect(Effect::Overwrites).at_version(2),
     propose(ELEM_SET, ELEM_SET_HELP, elem_set).plan_item().with_effect(Effect::Overwrites),
@@ -2149,11 +2339,16 @@ static CATALOG: &[ToolSpec] = &[
     propose("route_mep", "Plan: route a whole network from a source to target connectors. The router keeps clear of structure and other runs, cuts sleeves and slab holes, gives drains their fall, sizes every piece by flow and adds the fittings. Replies with the metrics of three variants. State the intent: never hand-place points. Air ducts: friction_pa_m sizes by equal friction and the metrics carry the critical path loss.", route_mep).at_version(3),
     propose("supply_fixtures", "Plan: cold water, hot water and waste from a riser group to every plumbing fixture of a level or room, as one item.", supply_fixtures),
     propose("power_devices", "Plan: feed devices (sockets, lights, switches) from a panel: conduits routed, devices grouped into circuits within the breaker, voltage drop checked. Replies with the circuits.", power_devices),
+    read("suggest_connections", "Typed connections for members (any material: steel, timber, concrete, mixed), the selection or a level: topology (base, embedded, bearing, end_to_face, hanger, end_to_end, crossing, bracing), the family and params connect_members takes, and the reason. Monolithic concrete nodes come with type null and say why.", suggest_connections),
+    read("check_connections", "Rule findings of placed connections (ids, a level or all) or of one proposed connection (type, members, params): bolt and fastener spacing, end and edge distances (EN 1993-1-8, EN 1995-1-1, concrete minimums), plate thickness against fastener size and clashes, each with rule, severity, part and a hint to fix it. Geometry only, no force check.", check_connections),
+    propose("mate_connectors", MATE_CONNECTORS_HELP, mate_connectors).plan_item().with_effect(Effect::Overwrites),
     read("panel_schedule", "Circuits of a panel: devices, load, current, breaker, cable, length, voltage drop and findings, with totals and a table in the person's language.", panel_schedule).at_version(2),
-    read("family_read", "Definition text of a project family, to edit it as a draft.", family_name_only),
-    read("family_reference", "The family definition text reference: statements, units, the findings codes. Read it once before the first family_draft.", no_args),
-    read("family_validate", "Check a family definition text without keeping it: returns the report with stable codes and line numbers.", family_text_only),
-    draft("family_draft", "Offer a family definition as a draft in the family editor. The text is checked first; an invalid text is refused with the report. Nothing reaches the project until the person loads the draft.", family_draft),
+    read("family_find", "Look here first: known families and parameters.", family_find),
+    read("family_read", "Text of a project family, to edit as a draft.", family_name_only),
+    read("family_reference", "Family text reference: statements, units, findings codes. Read once first.", no_args),
+    read("family_validate", "Check a definition: report with codes and lines.", family_text_only),
+    draft("family_draft", "Offer a checked draft to the family editor; after a refusal send only patch lines. Only the person loads it.", family_draft).at_version(2),
+    draft("family_quick", "Make a family from a brief at low cost: one separate model request, checked, kept as a draft. Answers draft_id for load_family. Use it first; if it fails, write the text yourself.", family_quick),
     propose("load_requirements", "Read information requirements from a workbook path or from rows and offer them to the person, who saves them as the project's requirements. Every refused cell is listed with sheet, row and column; nothing is saved while any is refused.", load_requirements),
 ];
 
@@ -2393,6 +2588,14 @@ mod tests {
     }
 
     #[test]
+    fn the_author_scene_schema_stays_small() {
+        let n = (spec("author_scene").input)().to_json().to_string().len()
+            + AUTHOR_SCENE_HELP.len();
+        // Measured 4491 (~1120 tokens). The limit only goes down.
+        assert!(n <= 4500, "{n}");
+    }
+
+    #[test]
     fn the_design_part_of_the_project_schema_stays_compact() {
         let d = design().to_json().to_string().len();
         let all = generate_project().to_json().to_string().len();
@@ -2472,6 +2675,8 @@ mod tests {
             "edit_mass",
             // the selection is replaced by one instance of the new family
             "make_family",
+            // the second component is moved onto the first
+            "mate_connectors",
         ];
         let marked: Vec<&str> =
             catalog().iter().filter(|s| s.destructive()).map(|s| s.name).collect();
@@ -2530,6 +2735,8 @@ mod tests {
             "elem_describe",
             "render_sheet",
             "mark_checkpoint",
+            "suggest_connections",
+            "check_connections",
             "panel_schedule",
             "get_context",
             "list_levels",
@@ -2583,6 +2790,7 @@ mod tests {
             "find_missing",
             "check_requirements",
             "requirements_report",
+            "family_find",
             "family_read",
             "family_validate",
             "family_reference",
@@ -2637,6 +2845,8 @@ mod tests {
             "edit_level",
             "delete_level",
             "place_rooms",
+            "author_scene",
+            "create_room",
             "place_footings",
             "create_terrain",
             "set_material",
@@ -2653,6 +2863,7 @@ mod tests {
             "route_mep",
             "supply_fixtures",
             "power_devices",
+            "mate_connectors",
         ];
         for n in reads {
             assert_eq!(spec(n).access, Access::Read, "{n}");
@@ -2660,11 +2871,25 @@ mod tests {
         for n in writes {
             assert_eq!(spec(n).access, Access::Propose, "{n}");
         }
-        let drafts = ["family_draft"];
+        let drafts = ["family_draft", "family_quick"];
         for n in drafts {
             assert_eq!(spec(n).access, Access::Draft, "{n}");
         }
         assert_eq!(catalog().len(), reads.len() + writes.len() + drafts.len());
+    }
+
+    /// The size is that of the family tools before `family_find` joined them.
+    #[test]
+    fn looking_a_family_up_costs_no_more_prompt_than_before() {
+        let chars = |n: &str| {
+            let s = spec(n);
+            n.len() + s.summary.chars().count() + (s.input)().to_json().to_string().chars().count()
+        };
+        let tools =
+            ["family_find", "family_read", "family_reference", "family_validate", "family_draft", "load_family"];
+        let now: usize = tools.into_iter().map(chars).sum();
+        assert!(now <= 2805, "{now} characters");
+        assert!(spec("load_family").summary.contains("First family_find"));
     }
 
     #[test]
@@ -2679,7 +2904,7 @@ mod tests {
         assert!(!allowed(d, Mode::ReadOnly, true));
         assert!(allowed(d, Mode::Propose, true));
         assert_eq!(validate(d, &json!({ "text": "family A" })), Ok(()));
-        assert!(validate(d, &json!({})).is_err());
+        assert_eq!(validate(d, &json!({ "patch": ["category generic"] })), Ok(()));
         assert!(validate(d, &json!({ "text": "f", "path": "C:/x" })).is_err());
         assert!(validate(spec("family_read"), &json!({ "name": "Table" })).is_ok());
     }
@@ -3050,8 +3275,8 @@ mod tests {
         let reads = catalog().iter().filter(|s| s.access == Access::Read).count();
         let names: HashSet<_> = catalog().iter().map(|s| s.name).collect();
         assert_eq!(names.len(), catalog().len(), "duplicate tool name");
-        assert_eq!((reads, catalog().len() - reads), (59, 66));
-        assert_eq!(catalog().len(), 125);
+        assert_eq!((reads, catalog().len() - reads), (62, 70));
+        assert_eq!(catalog().len(), 132);
     }
 
     #[test]

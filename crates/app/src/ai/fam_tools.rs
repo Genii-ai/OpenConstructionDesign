@@ -11,11 +11,13 @@ use ddc_ai::CallCx;
 use ddc_model::Model;
 use serde_json::{json, Value as J};
 
-pub const HANDLERS: [(&str, Handler); 4] = [
+pub const HANDLERS: [(&str, Handler); 6] = [
+    ("family_find", super::fam_find::family_find),
     ("family_reference", family_reference),
     ("family_read", family_read),
     ("family_validate", family_validate),
     ("family_draft", family_draft),
+    ("family_quick", super::quick_family::family_quick),
 ];
 
 /// The definition text of a project family by name.
@@ -53,6 +55,7 @@ pub fn grey_parts(m: &Model, def: &str) -> Result<Vec<(String, String)>, String>
 fn family_read(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, String> {
     let name = a["name"].as_str().ok_or("name must be text")?;
     let text = project_def(&c.ed.model, name)
+        .or_else(|| ddc_geom::component::parts::source(name).map(str::to_string))
         .ok_or_else(|| fd::Refusal::UnknownFamily(name.to_string()).wire())?;
     let mut o = Out::new(c.max_chars);
     o.put("name", &json!(name)).put_text("text", &text);
@@ -65,11 +68,17 @@ fn family_reference(c: &mut Core, _a: &J, _cx: &CallCx<'_>) -> Result<Done, Stri
     Ok(o.finish().into())
 }
 
-fn family_validate(c: &mut Core, a: &J, _cx: &CallCx<'_>) -> Result<Done, String> {
+fn family_validate(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     let text = a["text"].as_str().ok_or("text must be text")?;
     let report = fd::check(text).map_err(|r| r.wire())?;
     let mut o = Out::new(c.max_chars);
     o.put("report", &report);
+    if report["ok"] == true {
+        let id = c.fam_repair.state(cx.actor, web_time::Instant::now()).passed(text);
+        o.put("draft_id", &json!(id));
+    } else if let Some(r) = c.fam_repair.state(cx.actor, web_time::Instant::now()).offer(text) {
+        o.put("auto_repair", &r);
+    }
     Ok(o.finish().into())
 }
 
@@ -83,6 +92,7 @@ pub fn family_draft(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String
     let (rounds, tokens) = if d.is_ok() { before } else { (repair.rounds, repair.tokens) };
     c.fam_repair = book;
     let d = d?;
+    c.keep_draft(&d.name, &d.text);
     c.send(FromWorker::FamilyDraft {
         name: d.name.clone(),
         text: d.text.clone(),

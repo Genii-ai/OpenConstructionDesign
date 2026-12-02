@@ -904,7 +904,7 @@
             "type": "integer"
           },
           "target": {
-            "description": "\"all\" or {\"refs\": [\"wall:12\"]}: what the frame must contain",
+            "description": "\"all\" or {\"refs\": [\"wall:12\", \"comp:3\"]}: what the frame must contain",
             "oneOf": [
               {
                 "enum": [
@@ -2495,12 +2495,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -4015,12 +4015,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -4197,7 +4197,7 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -4206,7 +4206,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -4338,12 +4338,12 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -4493,12 +4493,12 @@
             "type": "number"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -4633,7 +4633,7 @@
             "type": "number"
           },
           "id": {
-            "description": "Attachment id of a png, jpg or pdf",
+            "description": "Attachment id of a png, jpg, pdf, dxf or dwg",
             "type": "integer"
           },
           "length_m": {
@@ -4661,6 +4661,102 @@
             "maximum": 100000,
             "minimum": 1,
             "type": "integer"
+          },
+          "plan": {
+            "additionalProperties": false,
+            "description": "Your reading, in metres: origin at the axis of the lower-left outer corner, x right, y up",
+            "properties": {
+              "dims": {
+                "additionalProperties": false,
+                "description": "Printed dimension chains between wall axes that start at the origin, each a list of mm",
+                "properties": {
+                  "x": {
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  },
+                  "y": {
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "doors": {
+                "description": "[x, y, width]: centre on the wall axis",
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "type": "array"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              "rooms": {
+                "description": "[name, x, y]",
+                "items": {
+                  "items": {
+                    "oneOf": [
+                      {
+                        "maxLength": 100,
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "maxItems": 3,
+                  "type": "array"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              "walls": {
+                "description": "[x0, y0, x1, y1, thickness] along wall axes; a wall runs on through its openings",
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              "windows": {
+                "description": "[x, y, width]: centre on the wall axis",
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "type": "array"
+                },
+                "maxItems": 400,
+                "type": "array"
+              }
+            },
+            "required": [
+              "walls"
+            ],
+            "type": "object"
           },
           "px_per_m": {
             "description": "Picture pixels per metre of the building",
@@ -4701,12 +4797,12 @@
             "type": "number"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           },
@@ -4817,10 +4913,10 @@
           }
         ]
       },
-      "summary": "Plan: read an attached floor plan picture (png, jpg) or PDF page into walls with thickness, doors, windows and room labels, drafted on a level. The geometry comes from a deterministic read of the drawing (lines, wall pairs, gaps, door swings), never from guessing: do not invent walls it did not find. A picture needs its scale one way: px_per_m, dpi with scale (N of 1:N), calibrate [x1, y1, x2, y2] in pixels with length_m (a dimension you can read), or width_m / height_m of the drawn plan. A PDF uses the sheet scale found or `scale`. You may add room labels you read on the picture as rooms [{name, number, at: [x, y] in pixels, or sheet mm for a PDF}]. Reads below min_confidence come back as `check`, to show the person. Draft only: nothing reaches the model before Apply.",
+      "summary": "Plan: read an attached floor plan picture (png, jpg), dxf, dwg or PDF page into walls with thickness, doors, windows and room labels, drafted on a level. The geometry comes from a deterministic read of the drawing (lines, wall pairs, gaps, door swings), never from guessing: do not invent walls it did not find. When the plan prints its dimensions and you see the picture, pass your own reading as plan instead and no scale: it is repaired locally (walls snap to the printed dimensions, corners close, openings go onto their wall) and what does not fit comes back as check. A picture needs its scale one way: px_per_m, dpi with scale (N of 1:N), calibrate [x1, y1, x2, y2] in pixels with length_m (a dimension you can read), or width_m / height_m of the drawn plan. A PDF uses the sheet scale found or `scale`. You may add room labels you read on the picture as rooms [{name, number, at: [x, y] in pixels, or sheet mm for a PDF}]. Reads below min_confidence come back as `check`, to show the person. Draft only: nothing reaches the model before Apply.",
       "surface": "all",
       "text": "api.cmd.plan_from_image",
-      "version": 1
+      "version": 2
     },
     {
       "destructive": true,
@@ -4886,12 +4982,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -5019,12 +5115,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -5171,7 +5267,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -5179,7 +5275,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -5303,12 +5399,17 @@
             "description": "Family definition text",
             "type": "string"
           },
+          "draft": {
+            "description": "Instead of def: a draft_id",
+            "maxLength": 80,
+            "type": "string"
+          },
           "place": {
             "additionalProperties": false,
-            "description": "Also place one instance, shown as a draft in the model: Apply places it, Edit in place opens the family to change first",
+            "description": "Also place one draft instance; Apply places it",
             "properties": {
               "at": {
-                "description": "Insertion point [x, y] or [x, y, z] in metres",
+                "description": "[x, y] or [x, y, z] in metres",
                 "items": {
                   "type": "number"
                 },
@@ -5316,7 +5417,7 @@
                 "type": "array"
               },
               "level": {
-                "description": "Level id or full level name; default the current level",
+                "description": "Level id or name; default current",
                 "oneOf": [
                   {
                     "type": "integer"
@@ -5327,11 +5428,11 @@
                 ]
               },
               "rotation": {
-                "description": "Rotation about z, degrees",
+                "description": "Degrees about z",
                 "type": "number"
               },
               "type": {
-                "description": "Type name of the family; default its first type",
+                "description": "Type; default the first",
                 "maxLength": 80,
                 "type": "string"
               }
@@ -5342,19 +5443,18 @@
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
         },
         "required": [
-          "title",
-          "def"
+          "title"
         ],
         "type": "object"
       },
@@ -5454,10 +5554,10 @@
           }
         ]
       },
-      "summary": "Plan: load a family definition. To make a family from a phrase or a photo, read family_reference once, write the text with parameters for what should vary, then call this with place: it is checked like family_draft and every visible body needs a material with a look (mat(...)). From a photo, first answer with the overall sizes and a part list, let the person correct them, then call.",
+      "summary": "Plan: load a family. First family_find: known ones need only numbers. New: family_quick, then its draft_id as draft. If that fails, or for a photo: read family_reference, make what varies a parameter, use place; visible bodies need mat(...) with a look. Photo: first answer sizes and parts to correct.",
       "surface": "all",
       "text": "api.cmd.load_family",
-      "version": 2
+      "version": 3
     },
     {
       "destructive": false,
@@ -5466,16 +5566,16 @@
         "additionalProperties": false,
         "properties": {
           "family": {
-            "description": "{name, category, host, params:[{name, type, scope, unit, default, min, max, formula}], refs:[{name, axis, at|free}], constraints:[{eq|dim|angle|align}], forms:[{name, extrude|revolve|sweep|blend, z, mat, void}], types:[{name, values}], tests:[{param: value}]}",
+            "description": "{name, category, host, params:[{name, type, scope, unit, default, min, max, formula}], refs:[{name, axis, at|free}], constraints:[{eq|dim|angle|align}], forms:[{name, extrude|revolve|sweep|blend, z, mat, void, pattern}], types:[{name, values}], tests:[{param: value}]}",
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -5582,7 +5682,7 @@
           }
         ]
       },
-      "summary": "Plan: define a parametric family from structured JSON; it lands as a DRAFT family the person promotes, and nothing reaches the model before Apply. Every length, area, volume and angle parameter has a unit, and every literal length in planes, forms and constraints is text with a unit (\"500mm\") or a formula of parameters. Formulas and the flex check under `tests` (parameter sets) run before the item exists; a refusal names the path. Voids (`\"void\": true`) make holes. Place instances with create_type (cat comp, fields.family) and create_elements (cat comp).",
+      "summary": "Plan: define a parametric family from structured JSON, a DRAFT the person promotes. Every length, area, volume and angle parameter has a unit, and every literal length in planes, forms and constraints is text with a unit (\"500mm\") or a formula of parameters. Formulas and `tests` (parameter sets) are checked first; a refusal names the path. Voids (`\"void\": true`) make holes. Repeats: `pattern` \"grid(nx, ny, dx, dy)\", \"array(n, dx, dy, dz)\" or \"polar(n, cx, cy)\". Place instances with create_type (cat comp, fields.family) and create_elements (cat comp).",
       "surface": "all",
       "text": "api.cmd.define_family",
       "version": 1
@@ -5606,12 +5706,12 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -5747,12 +5847,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -5843,12 +5943,12 @@
             "type": "integer"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -6784,12 +6884,12 @@
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -6879,12 +6979,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -7023,12 +7123,12 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -7168,12 +7268,12 @@
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -7423,12 +7523,12 @@
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -7552,12 +7652,12 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -7684,12 +7784,12 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -7765,7 +7865,7 @@
         "additionalProperties": false,
         "properties": {
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           }
@@ -8110,7 +8210,7 @@
             "type": "integer"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -8134,7 +8234,7 @@
             "type": "array"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -8769,7 +8869,7 @@
             "type": "number"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -8778,7 +8878,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -8887,12 +8987,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -9962,12 +10062,12 @@
             "type": "number"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           },
@@ -10179,23 +10279,23 @@
             "type": "integer"
           },
           "members": {
-            "description": "column:ID / beam:ID in type order: base_plate column; pinned, rigid_end_plate support then beam; splices lower/first then upper/second; truss_gusset chord then webs; bracing_gusset host(s) then braces; purlin_cleat rafter then purlin; stair_stringer support then stringer; sphere_node all members. Omit for bulk",
+            "description": "column:ID / beam:ID in type order: base_plate column; pinned, rigid_end_plate support then beam; splices lower/first then upper/second; truss_gusset chord then webs; bracing_gusset host(s) then braces; purlin_cleat rafter then purlin; stair_stringer support then stringer; sphere_node all members; post_cap post then beam on it; beam_bracket and mortise_tenon support then member; half_lap the two members; dowel_seat (concrete) support then seated beam. Omit for bulk",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "params": {
-            "description": "bolt, plate, leg, gap, embed, ball (mm); class (4.6, 8.8, 10.9); rows, cols, anchors; variant (fin, end_plate, cover); stiffeners; side (1, -1)",
+            "description": "bolt, plate, leg, gap, embed, ball (mm); class (4.6, 8.8, 10.9); rows, cols, anchors; variant (fin, end_plate, cover); stiffeners; side (1, -1); pin (mm: screw, dowel, peg or bar diameter of the timber and concrete families); mat (steel/timber/concrete per member, read from the member types when left out)",
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "type": {
-            "description": "Connection type; auto (default, with no members) picks the type of every free node",
+            "description": "Connection type; auto (default) picks the type: of every free steel node with no members, of every typed node among the named members (any material) with members",
             "enum": [
               "auto",
               "base_plate",
@@ -10207,12 +10307,17 @@
               "bracing_gusset",
               "purlin_cleat",
               "stair_stringer",
-              "sphere_node"
+              "sphere_node",
+              "post_cap",
+              "beam_bracket",
+              "half_lap",
+              "mortise_tenon",
+              "dowel_seat"
             ],
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -10281,7 +10386,7 @@
       "summary": "Plan: steel connections as real plates, bolts and welds from the catalogue, sized to the sections and angles and rebuilt when a section changes. Name members with a type, or omit members for every free node of the type (auto: all types) at a level. Connections are not checked by analysis.",
       "surface": "all",
       "text": "api.cmd.connect_members",
-      "version": 2
+      "version": 3
     },
     {
       "destructive": true,
@@ -10355,12 +10460,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -10549,12 +10654,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -10747,12 +10852,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -10950,12 +11055,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -11149,12 +11254,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -11369,12 +11474,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -11564,12 +11669,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -11761,12 +11866,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -11946,12 +12051,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12136,12 +12241,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12327,12 +12432,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12461,12 +12566,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12600,12 +12705,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12729,12 +12834,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12848,6 +12953,502 @@
     },
     {
       "destructive": false,
+      "id": "author_scene",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "families": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                "family": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "level": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "rotation": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "family",
+                "at"
+              ],
+              "type": "object"
+            },
+            "maxItems": 400,
+            "type": "array"
+          },
+          "grids": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                "b": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                "name": {
+                  "maxLength": 8,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "a",
+                "b"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "levels": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "elevation": {
+                  "type": "number"
+                },
+                "height": {
+                  "description": "Storey height m",
+                  "type": "number"
+                },
+                "mode": {
+                  "description": "merge, replace",
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 80,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "maxItems": 16,
+            "type": "array"
+          },
+          "roofs": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "description": "gable, hip, flat",
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                "level": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "offset": {
+                  "type": "number"
+                },
+                "overhang": {
+                  "type": "number"
+                },
+                "polygon": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "type": "array"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                },
+                "slope": {
+                  "description": "Degrees, default 30",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "polygon"
+              ],
+              "type": "object"
+            },
+            "maxItems": 16,
+            "type": "array"
+          },
+          "rooms": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "doors": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "edge": {
+                        "maximum": 63,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "height": {
+                        "type": "number"
+                      },
+                      "offset": {
+                        "type": "number"
+                      },
+                      "sill": {
+                        "type": "number"
+                      },
+                      "width": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "edge"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "level": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "polygon": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "type": "array"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                },
+                "use": {
+                  "description": "living, bath, office, ...",
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                "windows": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "edge": {
+                        "maximum": 63,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "height": {
+                        "type": "number"
+                      },
+                      "offset": {
+                        "type": "number"
+                      },
+                      "sill": {
+                        "type": "number"
+                      },
+                      "width": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "edge"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "polygon"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "slabs": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "level": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "offset": {
+                  "type": "number"
+                },
+                "polygon": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "type": "array"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "polygon"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "structure": {
+            "additionalProperties": false,
+            "properties": {
+              "beams": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "a": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "type": "array"
+                    },
+                    "b": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "type": "array"
+                    },
+                    "level": {
+                      "maxLength": 80,
+                      "type": "string"
+                    },
+                    "z": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "type": "array"
+                    },
+                    "level": {
+                      "maxLength": 80,
+                      "type": "string"
+                    },
+                    "top_level": {
+                      "maxLength": 80,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "at"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 400,
+                "type": "array"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "title": {
+            "description": "Item title, shown to the person",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "walls": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                "b": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "level": {
+                  "maxLength": 80,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "a",
+                "b"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "why": {
+            "description": "One-sentence reason, for the history",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "kind": "edit",
+      "read_only": false,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "changes": {
+                "properties": {
+                  "changed": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "created": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "deleted": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "created",
+                  "changed",
+                  "deleted"
+                ],
+                "type": "object"
+              },
+              "created": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "item": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "skipped": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "item",
+              "changes"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Plan: a whole building or a part of it in one call, one undo step. Levels match by name: an existing one merges (mode replace clears it first), a new one needs elevation. Items name their level; default the only level given. Room outlines are wall axes; neighbours share one wall. A door or window sits on room edge i (point i to i+1), offset its centre from point i (default the middle). The whole call is checked first: every problem comes back with its path and nothing is written.",
+      "surface": "all",
+      "text": "api.cmd.author_scene",
+      "version": 1
+    },
+    {
+      "destructive": false,
       "id": "place_rooms",
       "input": {
         "additionalProperties": false,
@@ -12872,12 +13473,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -12991,6 +13592,252 @@
     },
     {
       "destructive": false,
+      "id": "create_room",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "doors": {
+            "description": "Doors",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "offset": {
+                  "description": "Centre distance in metres from the edge's first point; default the edge's middle; kept 0.25 m clear of both corners",
+                  "type": "number"
+                },
+                "preset": {
+                  "description": "single (0.9 x 2.1, default), narrow, entry, double, sliding",
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                "wall_index": {
+                  "description": "Instead of wall_side: the edge from point i to point i+1 of the outline (rect: 0 south, 1 east, 2 north, 3 west)",
+                  "maximum": 63,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "wall_side": {
+                  "description": "Boundary side that hosts it: the edge facing that way (+y north); the longest of equals",
+                  "enum": [
+                    "north",
+                    "south",
+                    "east",
+                    "west"
+                  ],
+                  "type": "string"
+                },
+                "width": {
+                  "description": "Width in metres instead of the preset's",
+                  "type": "number"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "height": {
+            "description": "Wall and room height in metres; default the storey height",
+            "type": "number"
+          },
+          "level": {
+            "description": "level:ID or the exact level name",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "name": {
+            "description": "Room name; default the room word and its number",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "polygon": {
+            "description": "Room outline [[x, y], ...] m, wall axes, either winding, 3 to 64 points",
+            "items": {
+              "description": "Point",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "type": "array"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "rect": {
+            "description": "Instead of polygon: [x0, y0, x1, y1] m, opposite corners",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "title": {
+            "description": "Item title, shown to the person",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "use": {
+            "description": "Room kind, stored as its RoomKind property: office, living, bedroom, kitchen, bath, wc, corridor, storage, ...",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "why": {
+            "description": "One-sentence reason, for the history",
+            "maxLength": 300,
+            "type": "string"
+          },
+          "windows": {
+            "description": "Windows",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "offset": {
+                  "description": "Centre distance in metres from the edge's first point; default the edge's middle; kept 0.25 m clear of both corners",
+                  "type": "number"
+                },
+                "preset": {
+                  "description": "standard (1.2 x 1.4, sill 0.9, default), wide, tall, small, ribbon",
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                "wall_index": {
+                  "description": "Instead of wall_side: the edge from point i to point i+1 of the outline (rect: 0 south, 1 east, 2 north, 3 west)",
+                  "maximum": 63,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "wall_side": {
+                  "description": "Boundary side that hosts it: the edge facing that way (+y north); the longest of equals",
+                  "enum": [
+                    "north",
+                    "south",
+                    "east",
+                    "west"
+                  ],
+                  "type": "string"
+                },
+                "width": {
+                  "description": "Width in metres instead of the preset's",
+                  "type": "number"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "maxItems": 32,
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "level"
+        ],
+        "type": "object"
+      },
+      "kind": "edit",
+      "read_only": false,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "changes": {
+                "properties": {
+                  "changed": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "created": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "deleted": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "created",
+                  "changed",
+                  "deleted"
+                ],
+                "type": "object"
+              },
+              "created": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "item": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "skipped": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "item",
+              "changes"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Plan: one whole room as one undo step: boundary walls joined at the corners (an edge an existing wall of the level already covers reuses that wall), the floor slab, the room and its doors and windows from presets, centred on their edge unless offset is given and kept clear of the corners. Give polygon or rect.",
+      "surface": "all",
+      "text": "api.cmd.create_room",
+      "version": 1
+    },
+    {
+      "destructive": false,
       "id": "place_footings",
       "input": {
         "additionalProperties": false,
@@ -13001,12 +13848,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -13182,12 +14029,12 @@
             "type": "number"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -13329,7 +14176,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -13339,7 +14186,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -13470,7 +14317,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -13480,7 +14327,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -13639,12 +14486,12 @@
             "type": "number"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           },
@@ -13802,7 +14649,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -13812,7 +14659,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -14002,12 +14849,12 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -14137,12 +14984,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -14323,12 +15170,12 @@
             ]
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -14793,12 +15640,12 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -15828,12 +16675,12 @@
             "type": "object"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -15924,12 +16771,12 @@
             "type": "integer"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -16070,7 +16917,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -16089,7 +16936,7 @@
             "type": "integer"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -16200,7 +17047,7 @@
             "type": "array"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -16213,7 +17060,7 @@
             "type": "array"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -16304,7 +17151,7 @@
             "type": "string"
           },
           "title": {
-            "description": "Short plan item title, shown to the person",
+            "description": "Item title, shown to the person",
             "maxLength": 200,
             "type": "string"
           },
@@ -16322,7 +17169,7 @@
             "type": "integer"
           },
           "why": {
-            "description": "Optional one-sentence reason for this change, shown in the history",
+            "description": "One-sentence reason, for the history",
             "maxLength": 300,
             "type": "string"
           }
@@ -16392,6 +17239,377 @@
       "summary": "Plan: feed devices (sockets, lights, switches) from a panel: conduits routed, devices grouped into circuits within the breaker, voltage drop checked. Replies with the circuits.",
       "surface": "all",
       "text": "api.cmd.power_devices",
+      "version": 1
+    },
+    {
+      "destructive": false,
+      "id": "suggest_connections",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "description": "Level id",
+            "type": "integer"
+          },
+          "members": {
+            "description": "column:ID, beam:ID, brace:ID",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "selection": {
+            "description": "true: the selected columns, beams and braces",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "kind": "query",
+      "read_only": true,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Typed connections for members (any material: steel, timber, concrete, mixed), the selection or a level: topology (base, embedded, bearing, end_to_face, hanger, end_to_end, crossing, bracing), the family and params connect_members takes, and the reason. Monolithic concrete nodes come with type null and say why.",
+      "surface": "all",
+      "text": "api.cmd.suggest_connections",
+      "version": 1
+    },
+    {
+      "destructive": false,
+      "id": "check_connections",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "description": "Placed connections: steel_conn:ID (default: all, or those at level)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "level": {
+            "description": "Level id",
+            "type": "integer"
+          },
+          "members": {
+            "description": "column:ID, beam:ID, brace:ID",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "params": {
+            "description": "Params of the proposed connection, as connect_members takes them",
+            "type": "object"
+          },
+          "selection": {
+            "description": "true: the selected columns, beams and braces",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "A proposed connection instead: its type, with members and params",
+            "enum": [
+              "base_plate",
+              "pinned",
+              "rigid_end_plate",
+              "beam_splice",
+              "column_splice",
+              "truss_gusset",
+              "bracing_gusset",
+              "purlin_cleat",
+              "stair_stringer",
+              "sphere_node",
+              "post_cap",
+              "beam_bracket",
+              "half_lap",
+              "mortise_tenon",
+              "dowel_seat"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "kind": "query",
+      "read_only": true,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Rule findings of placed connections (ids, a level or all) or of one proposed connection (type, members, params): bolt and fastener spacing, end and edge distances (EN 1993-1-8, EN 1995-1-1, concrete minimums), plate thickness against fastener size and clashes, each with rule, severity, part and a hint to fix it. Geometry only, no force check.",
+      "surface": "all",
+      "text": "api.cmd.check_connections",
+      "version": 1
+    },
+    {
+      "destructive": true,
+      "id": "mate_connectors",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "additionalProperties": false,
+            "description": "Stays in place",
+            "properties": {
+              "connector": {
+                "description": "Connector name of that component, e.g. Discharge, Inlet",
+                "maxLength": 120,
+                "type": "string"
+              },
+              "elem": {
+                "description": "Placed component, comp:12",
+                "maxLength": 80,
+                "type": "string"
+              }
+            },
+            "required": [
+              "elem",
+              "connector"
+            ],
+            "type": "object"
+          },
+          "b": {
+            "additionalProperties": false,
+            "description": "Moves and turns so its connector meets a's",
+            "properties": {
+              "connector": {
+                "description": "Connector name of that component, e.g. Discharge, Inlet",
+                "maxLength": 120,
+                "type": "string"
+              },
+              "elem": {
+                "description": "Placed component, comp:12",
+                "maxLength": 80,
+                "type": "string"
+              }
+            },
+            "required": [
+              "elem",
+              "connector"
+            ],
+            "type": "object"
+          },
+          "title": {
+            "description": "Item title, shown to the person",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "why": {
+            "description": "One-sentence reason, for the history",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "a",
+          "b"
+        ],
+        "type": "object"
+      },
+      "kind": "edit",
+      "read_only": false,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "changes": {
+                "properties": {
+                  "changed": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "created": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "deleted": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "created",
+                  "changed",
+                  "deleted"
+                ],
+                "type": "object"
+              },
+              "created": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "item": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "skipped": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "item",
+              "changes"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Plan: join two components at their connectors. Component b moves and turns so its connector meets a's with the axes opposed (a pump's Discharge to a valve's Inlet), and a rigid assembly joint ties them. Connector kind, system and size must match; a size mismatch is refused with the types of b's family that fit.",
+      "surface": "all",
+      "text": "api.cmd.mate_connectors",
       "version": 1
     },
     {
@@ -16527,6 +17745,97 @@
     },
     {
       "destructive": false,
+      "id": "family_find",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "host": {
+            "enum": [
+              "none",
+              "wall",
+              "floor",
+              "ceiling",
+              "face"
+            ],
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "kind": "query",
+      "read_only": true,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Look here first: known families and parameters.",
+      "surface": "all",
+      "text": "api.cmd.family_find",
+      "version": 1
+    },
+    {
+      "destructive": false,
       "id": "family_read",
       "input": {
         "additionalProperties": false,
@@ -16598,7 +17907,7 @@
           }
         ]
       },
-      "summary": "Definition text of a project family, to edit it as a draft.",
+      "summary": "Text of a project family, to edit as a draft.",
       "surface": "all",
       "text": "api.cmd.family_read",
       "version": 1
@@ -16668,7 +17977,7 @@
           }
         ]
       },
-      "summary": "The family definition text reference: statements, units, the findings codes. Read it once before the first family_draft.",
+      "summary": "Family text reference: statements, units, findings codes. Read once first.",
       "surface": "all",
       "text": "api.cmd.family_reference",
       "version": 1
@@ -16745,7 +18054,7 @@
           }
         ]
       },
-      "summary": "Check a family definition text without keeping it: returns the report with stable codes and line numbers.",
+      "summary": "Check a definition: report with codes and lines.",
       "surface": "all",
       "text": "api.cmd.family_validate",
       "version": 1
@@ -16757,22 +18066,117 @@
         "additionalProperties": false,
         "properties": {
           "base_family": {
-            "description": "A project family this draft edits",
+            "description": "Project family to edit",
             "maxLength": 80,
             "type": "string"
           },
           "name": {
-            "description": "Draft name; default: the family name in the text",
+            "description": "Default: the family name",
             "maxLength": 80,
             "type": "string"
           },
+          "patch": {
+            "description": "Instead of text: lines that replace the same head and name; `-head name` removes",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "text": {
-            "description": "The family definition text, at most 200 KB; nest takes project families or begin … end blocks only",
+            "description": "Definition text, at most 200 KB",
             "type": "string"
           }
         },
+        "required": [],
+        "type": "object"
+      },
+      "kind": "session",
+      "read_only": false,
+      "result": {
+        "oneOf": [
+          {
+            "properties": {
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unknown_command",
+                  "invalid_args",
+                  "not_allowed",
+                  "not_found",
+                  "no_effect",
+                  "conflict",
+                  "limit",
+                  "cancelled",
+                  "busy",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "refs": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "untrusted": {
+                "const": "data"
+              }
+            },
+            "required": [
+              "untrusted",
+              "error",
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "summary": "Offer a checked draft to the family editor; after a refusal send only patch lines. Only the person loads it.",
+      "surface": "all",
+      "text": "api.cmd.family_draft",
+      "version": 2
+    },
+    {
+      "destructive": false,
+      "id": "family_quick",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "base_family": {
+            "description": "A project family to change",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "brief": {
+            "description": "What the family is: overall sizes, parts, materials, what should vary",
+            "type": "string"
+          },
+          "target": {
+            "description": "References of the elements the family is for",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "type": "array"
+          }
+        },
         "required": [
-          "text"
+          "brief"
         ],
         "type": "object"
       },
@@ -16832,9 +18236,9 @@
           }
         ]
       },
-      "summary": "Offer a family definition as a draft in the family editor. The text is checked first; an invalid text is refused with the report. Nothing reaches the project until the person loads the draft.",
+      "summary": "Make a family from a brief at low cost: one separate model request, checked, kept as a draft. Answers draft_id for load_family. Use it first; if it fails, write the text yourself.",
       "surface": "all",
-      "text": "api.cmd.family_draft",
+      "text": "api.cmd.family_quick",
       "version": 1
     },
     {

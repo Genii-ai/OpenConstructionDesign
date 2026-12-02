@@ -418,6 +418,8 @@ pub struct NewType {
     pub material: String,
     pub family: Option<String>,
     pub values: Vec<(String, ParamValue)>,
+    /// Text of a library family, loaded first when the model lacks the family.
+    pub def: Option<String>,
 }
 
 /// A family text loaded and one instance of it placed (`load_family` with `place`): the
@@ -884,6 +886,9 @@ pub fn named_keys(op: &PlanOp, sets: &Sets) -> Vec<ElKey> {
             PlanOp::Create { items, .. } => {
                 names.extend(items.iter().flat_map(NewElem::refs).filter_map(raw_name))
             }
+            PlanOp::Tool(super::modify_plan::ToolAct::AuthorScene(s)) => {
+                names.extend(s.items.iter().flat_map(NewElem::refs).filter_map(raw_name))
+            }
             PlanOp::Fix(f) => names.extend(f.elements.iter().cloned()),
             PlanOp::WallType(super::type_lib_plan::WallTypeOp::Layer { ty, .. }) => {
                 names.push(("wall_type".to_string(), *ty))
@@ -1125,7 +1130,13 @@ fn compile_place_family(
     .map(|t| t.0)
     .ok_or_else(|| {
         let have: Vec<&str> = types.iter().map(|t| t.1.as_str()).collect();
-        PlanError(format!("family {} has no type {:?}; it has {have:?}", p.name, p.ty))
+        let name = super::fmt::text(&p.name);
+        let have = ddc_ai::contract::words(&have);
+        PlanError(match &p.ty {
+            _ if have.is_empty() => format!("family {name} has no types: add a line such as type \"Standard\" to def"),
+            Some(t) => format!("family {name} has no type {}; give type one of: {have}", super::fmt::text(t)),
+            None => format!("family {name}: give type one of: {have}"),
+        })
     })?;
     let mut spec = CompSpec::at(p.level, ctype, p.at.0, p.at.1);
     spec.at = p.at;
@@ -2134,6 +2145,9 @@ pub(super) fn resolve_group(
             NewElem::SteelConn { level, kind, members, params } => {
                 let kind = ddc_geom::steel::ConnKind::parse(kind)
                     .ok_or_else(|| PlanError(format!("unknown connection type {kind}")))?;
+                if let Some(why) = kind.cut_not_made() {
+                    return Err(PlanError(why.into()));
+                }
                 let members = members
                     .iter()
                     .map(|r| Ok((r.cat.clone(), id_of(cx.slots, r)?)))
@@ -2268,7 +2282,7 @@ fn add(elem: NewResolved) -> Result<ModelStep, PlanError> {
     })
 }
 
-fn compile_delete(
+pub(super) fn compile_delete(
     cx: &mut CompileCx<'_>,
     keys: &[ElKey],
     out: &mut Vec<ModelStep>,
@@ -2354,6 +2368,10 @@ fn compile_type(
                 .ok_or("a family type needs a family name")?
                 .trim()
                 .to_lowercase();
+            let have = cx.ed.model.families()?.iter().any(|f| f.1.to_lowercase() == want);
+            if let (Some(def), false) = (&t.def, have) {
+                push(cx, out, ModelStep::Family { def: def.clone(), overwrite: false })?;
+            }
             let fam = cx
                 .ed
                 .model

@@ -131,6 +131,9 @@ fn steel_conn(c: &Core, o: &J) -> Result<NewElem, String> {
     use ddc_geom::steel::ConnKind;
     let word = o["type"].as_str().or(o["kind"].as_str()).ok_or("type must name a connection")?;
     let kind = ConnKind::parse(word.trim()).ok_or_else(|| format!("unknown type {}", fmt::text(word)))?;
+    if let Some(why) = kind.cut_not_made() {
+        return Err(why.into());
+    }
     let members = o["members"]
         .as_array()
         .ok_or("members must be a list of column, beam and brace references")?
@@ -212,7 +215,8 @@ pub(super) fn create_types(c: &mut Core, a: &J, table: &str, cx: &CallCx<'_>) ->
     out.put("items", &json!(items));
     out.put("created", &json!(created));
     out.put("note", &json!("each type is its own plan item; use the refs as `type` of elements"));
-    Ok(out.finish().into())
+    let slots: Vec<u32> = created.iter().filter_map(|r: &String| ElRef::parse(r).ok()?.slot()).collect();
+    Ok(super::tools_write::read_back(c, out.finish().into(), a, slots))
 }
 
 #[cfg(test)]

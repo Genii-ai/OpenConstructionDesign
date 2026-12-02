@@ -191,6 +191,10 @@ pub enum Entry {
 /// What the frame decided; run after the draw.
 pub enum Action {
     Send(String, Mode),
+    /// The same text as a quick family: one request first, the normal chat if that fails.
+    QuickFamily(String),
+    /// The connection id of the quick family; empty: the chat's own.
+    SetQuickProfile(String),
     Retry,
     /// Skip the automatic wait and resend now.
     RetryNow,
@@ -230,6 +234,8 @@ pub enum Action {
     AttachPreview(Option<u32>),
     /// Place an attached drawing as an underlay on the current level.
     AttachUnderlay(u32),
+    /// Read the file as a floor plan.
+    AttachReadPlan(u32),
     /// The person confirmed the project requirements card.
     ReqConfirm,
     /// A drafted value corrected on the card: the draft changes, the model does not.
@@ -251,6 +257,8 @@ pub enum Action {
     RollbackApplied(i64),
     /// "Make working": the draft families the apply with undo-log row `op_seq` wrote.
     PromoteFamilies(i64),
+    /// "Keep in my library": the families the apply with undo-log row `op_seq` wrote.
+    KeepFamilies(i64),
     /// "Edit in place" on a placed family item: its text opens in the family editor and the
     /// item leaves Apply, so the two paths never both land.
     EditFamily(u32),
@@ -472,6 +480,10 @@ pub struct PanelUi {
     pub cursor_moved: bool,
     pub pinned: Vec<ElKey>,
     pending: Option<(String, Mode)>,
+    /// The pending turn starts with the quick family.
+    quick: bool,
+    /// `Prefs::ai_quick_profile`.
+    pub quick_profile: String,
     last: Option<(String, Mode)>,
     again: bool,
     first_frame: first_frame::FirstFrame,
@@ -527,6 +539,9 @@ pub struct PanelUi {
     pub deliver_seen: Option<crate::deliver::Outputs>,
     /// Files attached to the chat and the requirements card.
     pub attach: attach_ui::AttachState,
+    /// The file the next submitted turn reads as a plan, then the one of the pending turn.
+    plan_next: Option<u32>,
+    plan_file: Option<u32>,
 }
 
 thread_local! {
@@ -601,6 +616,7 @@ impl PanelUi {
             .iter()
             .position(|p| p.id == app.prefs.ai_profile)
             .unwrap_or(0);
+        self.quick_profile = app.prefs.ai_quick_profile.clone();
         self.open = app.prefs.ai_panel_open;
         self.propose = true;
         self.preview_on = true;
@@ -1056,11 +1072,20 @@ impl PanelUi {
             }
         }
         let point = self.point.take_block();
+        let plan_file = self.plan_file;
         let text = text + &crate::ai::attach::context_block(&files, &self.attach.req);
+        let quick = self.quick;
+        let cheap = self.profiles.iter().find(|x| x.id == self.quick_profile && x.id != p.id);
+        let link = cheap.and_then(|x| connect::quick_link(&app.ed.model, x, self.once_host.as_deref()));
+        if quick && cheap.is_some() && link.is_none() {
+            self.log.push(Entry::Note("ai.quick.note_current"));
+        }
         let r = with_session(|s| {
             s.as_mut().map(|u| {
                 u.set_attachments(files, facts);
                 u.set_point(point);
+                u.set_quick(link, quick);
+                u.set_plan_file(plan_file);
                 u.set_limits(connect::turn_limits(&app.ed.model), connect::reach_of(&app.ed.model));
                 u.send_turn(&app.ed, text, view, mode)
             })
@@ -1073,6 +1098,8 @@ impl PanelUi {
             }
             Some(Ok(())) => {
                 self.pending = None;
+                self.quick = false;
+                self.plan_file = None;
                 self.starting = false;
                 stream_status::push(
                     &mut self.stream,
@@ -1085,11 +1112,12 @@ impl PanelUi {
         }
     }
 
-    fn submit(&mut self, app: &mut EditorApp, text: String, mode: Mode) {
+    fn submit(&mut self, app: &mut EditorApp, text: String, mode: Mode, quick: bool) {
         let text = text.trim().to_string();
         if text.is_empty() {
             return;
         }
+        self.plan_file = self.plan_next.take();
         self.error = None;
         self.limit = None;
         self.plan_cut = false;
@@ -1104,6 +1132,7 @@ impl PanelUi {
         self.first_frame.turn_started(first_frame::pose_of(&app.view.camera));
         self.last = Some((text.clone(), mode));
         self.pending = Some((text, mode));
+        self.quick = quick;
         self.retry.reset();
         self.dispatch(app);
     }
@@ -1242,8 +1271,16 @@ impl PanelUi {
                             _ => None,
                         })
                         .collect();
-                    receipt::Receipt::summarize(op_seq, &p.diff, &checked).map(|mut r| {
+                    let ops = p.items.iter().filter(|i| i.checked).map(|i| &i.op);
+                    let keep = crate::ai::fam_find::to_keep(
+                        ops.filter_map(made_family).collect(),
+                        crate::complib::user_dir().as_deref(),
+                    );
+                    let made = receipt::Receipt::summarize(op_seq, &p.diff, &checked)
+                        .or_else(|| receipt::Receipt::of_families(op_seq, keep.len()));
+                    made.map(|mut r| {
                         r.drafts = drafts;
+                        r.keep = keep;
                         r.of_head(head)
                     })
                 });
@@ -1333,7 +1370,13 @@ impl PanelUi {
 
     fn run(&mut self, app: &mut EditorApp, a: Action) {
         match a {
-            Action::Send(text, mode) => self.submit(app, text, mode),
+            Action::Send(text, mode) => self.submit(app, text, mode, false),
+            Action::QuickFamily(text) => self.submit(app, text, Mode::Propose, true),
+            Action::SetQuickProfile(id) => {
+                self.quick_profile = id.clone();
+                app.prefs.ai_quick_profile = id;
+                app.prefs.save();
+            }
             Action::Retry => {
                 self.retry.reset();
                 self.resend(app);
@@ -1402,6 +1445,15 @@ impl PanelUi {
             Action::AttachRemove(id) => self.attach.remove(id),
             Action::AttachShare(id) => self.attach.toggle_share(id),
             Action::AttachPreview(id) => self.attach.preview = id,
+            Action::AttachReadPlan(id) => {
+                if let Some(name) = self.attach.get(id).map(|a| a.name.clone()) {
+                    self.attach.preview = None;
+                    self.tab = 0;
+                    self.plan_next = Some(id);
+                    let cat = ddc_ui::Catalog::new(ddc_ui::i18n::current());
+                    self.submit(app, cat.tf("ai.att.plan_ask", &[("name", &name)]), Mode::Propose, false);
+                }
+            }
             Action::ReqConfirm => self.attach.req.confirmed = true,
             Action::AttachUnderlay(id) => {
                 if let Some(path) = self.attach.get(id).and_then(|a| a.path.clone()) {
@@ -1544,18 +1596,22 @@ impl PanelUi {
                     Entry::Applied(r) if r.op_seq == seq && !r.undone => Some(r.drafts.clone()),
                     _ => None,
                 });
-                let mut left = vec![];
+                let (mut left, mut made) = (vec![], vec![]);
                 for name in names.unwrap_or_default() {
                     if crate::ai::geo_tools::promote_family(&mut app.ed, &name).is_err() {
                         left.push(name);
+                    } else {
+                        made.push(name);
                     }
                 }
+                let made = crate::ai::fam_find::to_keep(made, crate::complib::user_dir().as_deref());
                 let ok = left.is_empty();
                 if let Some(r) = self.log.iter_mut().rev().find_map(|e| match e {
                     Entry::Applied(r) if r.op_seq == seq => Some(r),
                     _ => None,
                 }) {
                     r.drafts = left;
+                    r.keep.extend(made);
                 }
                 self.chat_dirty = true;
                 let (level, key) = if ok {
@@ -1564,6 +1620,27 @@ impl PanelUi {
                     (Level::Warning, "ai.receipt.promote_failed")
                 };
                 app.sh.toasts.push(level, crate::tr(key, &[]), None);
+            }
+            Action::KeepFamilies(seq) => {
+                let mut why = None;
+                if let Some(r) = self.log.iter_mut().rev().find_map(|e| match e {
+                    Entry::Applied(r) if r.op_seq == seq && !r.undone => Some(r),
+                    _ => None,
+                }) {
+                    r.keep.retain(|name| match keep_family(&app.ed.model, name) {
+                        Ok(()) => false,
+                        Err(e) => {
+                            why = Some(e);
+                            true
+                        }
+                    });
+                }
+                self.chat_dirty = true;
+                let (level, text) = match why {
+                    None => (Level::Info, crate::tr("ai.receipt.kept", &[])),
+                    Some(e) => (Level::Warning, crate::tr("ai.receipt.keep_failed", &[("why", e.as_str())])),
+                };
+                app.sh.toasts.push(level, text, None);
             }
             Action::ConsentProject { snapshots } => {
                 if let Some(host) = self.consent.take() {
@@ -1726,11 +1803,11 @@ impl PanelUi {
             }
             Action::AskFix(text) => {
                 self.tab = 0;
-                self.submit(app, text, Mode::Propose);
+                self.submit(app, text, Mode::Propose, false);
             }
             Action::AskExplain(text) => {
                 self.tab = 0;
-                self.submit(app, text, Mode::ReadOnly);
+                self.submit(app, text, Mode::ReadOnly, false);
             }
             Action::Command(id) => {
                 app.run(id);
@@ -2140,7 +2217,7 @@ pub fn ask(app: &mut EditorApp, text: &str) {
         st.tab = 0;
         st.use_selection |= sel;
         let mode = palette_rows::ask_mode(sel, st.propose);
-        st.submit(app, text.to_string(), mode);
+        st.submit(app, text.to_string(), mode, false);
     });
 }
 
@@ -2194,7 +2271,7 @@ fn h_explain(a: &mut EditorApp) {
         st.set_open(a, true);
         st.tab = 0;
         st.use_selection = true;
-        st.submit(a, text, Mode::ReadOnly);
+        st.submit(a, text, Mode::ReadOnly, false);
     });
 }
 
@@ -2205,7 +2282,7 @@ fn h_fix(a: &mut EditorApp) {
         st.watch_project(a);
         st.set_open(a, true);
         st.tab = 0;
-        st.submit(a, text, Mode::Propose);
+        st.submit(a, text, Mode::Propose, false);
     });
 }
 
@@ -2699,6 +2776,7 @@ mod tests {
             ids: vec![("wall".to_string(), 1), ("opening".to_string(), 2)],
             undone: false,
             drafts: vec![],
+            keep: vec![],
         }
     }
 
@@ -2914,6 +2992,25 @@ mod tests {
         st.run(&mut a, Action::DiscardOption(id));
         assert_eq!(status(&a, id), OptionStatus::Accepted, "an accepted option is not rejected");
     }
+}
+
+/// The family a plan item brings whose text the assistant wrote; a library family is none.
+fn made_family(op: &crate::ai::plan::PlanOp) -> Option<String> {
+    use crate::ai::plan::PlanOp;
+    match op {
+        PlanOp::PlaceFamily(f) => Some(f.name.clone()),
+        PlanOp::LoadFamily { def } if !ddc_model::library_sources().iter().any(|s| s.trim() == def.trim()) => {
+            ddc_geom::component::Family::parse(def).ok().map(|f| f.name)
+        }
+        _ => None,
+    }
+}
+
+/// The project's text of the family, as it stands now, into the person's library folder.
+fn keep_family(m: &ddc_model::Model, name: &str) -> Result<(), String> {
+    let def = crate::ai::fam_tools::project_def(m, name).ok_or_else(|| name.to_string())?;
+    let dir = crate::complib::user_dir().ok_or("no data folder")?;
+    crate::complib::keep_in_user_dir(&dir, &def).map(|_| ())
 }
 
 /// Family drafts the assistant offered since the last call; the family editor opens them.

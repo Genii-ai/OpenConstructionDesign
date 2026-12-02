@@ -22,7 +22,7 @@ const LENGTH_FIELDS: [&str; 6] = ["width", "height", "sill", "length", "thicknes
 const DEFAULT_VARIANTS: u64 = 3;
 const STOREY: f64 = 3.0;
 
-pub const HANDLERS: [(&str, Handler); 52] = [
+pub const HANDLERS: [(&str, Handler); 54] = [
     ("define_family", define_family),
     ("create_geometry", create_geometry),
     ("run_script", super::script_tools::run_script),
@@ -44,6 +44,8 @@ pub const HANDLERS: [(&str, Handler); 52] = [
     ("edit_level", super::modify_cmds::edit_level),
     ("delete_level", super::modify_cmds::delete_level),
     ("place_rooms", super::modify_cmds::place_rooms),
+    ("author_scene", super::scene_cmd::author_scene),
+    ("create_room", super::room_cmd::create_room),
     ("place_footings", super::modify_cmds::place_footings),
     ("create_terrain", super::modify_cmds::create_terrain),
     ("set_material", super::modify_cmds::set_material),
@@ -239,15 +241,40 @@ fn update_elements(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String>
     for (k, v) in set_arg {
         set.push(assign_of(c, &defs, k, v)?);
     }
+    // elements named one by one are read back; a filter may stop matching once it is applied
+    let named: Vec<ElRef> = match &target {
+        Targets::Refs(l) => l.clone(),
+        _ => vec![],
+    };
+    let own: serde_json::Map<String, J> = set_arg
+        .iter()
+        .filter(|(k, _)| plan::find_param(&defs, k).is_none())
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     let added = c.add_item(title_of(a), why_of(a), PlanOp::Assign { target, set }, cx.actor)?;
     let mut out = added_of(added, vec![]);
+    let left: Vec<i64> = c.plan.skips.get(&out.id).map(|l| l.iter().map(|s| s.id).collect()).unwrap_or_default();
+    let elems: Vec<(String, i64)> = named
+        .into_iter()
+        .filter_map(|r| {
+            let id = match r.id {
+                plan::IdOrNew::Id(n) => n,
+                plan::IdOrNew::New(s) => *c.plan.slots.get(&s)?,
+            };
+            (!left.contains(&id)).then_some((r.cat, id))
+        })
+        .collect();
     out.skipped = c
         .plan
         .skips
         .get(&out.id)
         .map(|l| l.iter().map(|s| format!("{}:{}: {}", s.cat, s.id, fmt::text(&s.why))).collect())
         .unwrap_or_default();
-    Ok(reply(c, &out))
+    let mut done = reply(c, &out);
+    if let Some(r) = super::achieved::check_set(&c.ed.model, &elems, &own, ask(c)) {
+        done.reply.text = super::achieved::flag(&done.reply.text, &r);
+    }
+    Ok(done)
 }
 
 fn replace_type(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
@@ -611,13 +638,23 @@ pub(super) fn create_elements(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Do
         return super::create_more::create_types(c, a, table, cx);
     }
     let (slot0, added) = create_raw(c, a, cx)?;
-    let mut done = reply(c, &added);
     let n = a["items"].as_array().map_or(0, Vec::len) as u32;
-    let ids: Vec<Option<i64>> = (slot0..slot0 + n).map(|s| c.plan.slots.get(&s).copied()).collect();
-    if let Some(r) = super::achieved::check_create(&c.ed.model, a, &ids) {
+    let done = reply(c, &added);
+    Ok(read_back(c, done, a, slot0..slot0 + n))
+}
+
+/// How the calls of this session are read back.
+pub(super) fn ask(c: &Core) -> super::achieved::Ask<'_> {
+    super::achieved::Ask { units: c.ed.tool.units, slots: Some(&c.plan.slots) }
+}
+
+/// The reply of a step, flagged when its new elements differ from the call's `cat` and `items`.
+pub(super) fn read_back(c: &Core, mut done: Done, call: &J, slots: impl IntoIterator<Item = u32>) -> Done {
+    let ids: Vec<Option<i64>> = slots.into_iter().map(|s| c.plan.slots.get(&s).copied()).collect();
+    if let Some(r) = super::achieved::check_made(&c.ed.model, call, &ids, ask(c)) {
         done.reply.text = super::achieved::flag(&done.reply.text, &r);
     }
-    Ok(done)
+    done
 }
 
 /// One create item of elements of `cat`: its first new slot (`cat:n<slot0>` is the first item)
@@ -663,6 +700,10 @@ fn create_grids(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
             fmt::text(&l.name)
         ));
     }
+    let asked: Vec<J> = lines
+        .iter()
+        .map(|l| json!({"name": l.name, "a": [l.a.0, l.a.1], "b": [l.b.0, l.b.1]}))
+        .collect();
     let items: Vec<NewElem> = lines
         .into_iter()
         .map(|l| NewElem::Grid { name: l.name, a: l.a, b: l.b })
@@ -672,7 +713,9 @@ fn create_grids(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     let created: Vec<String> =
         (0..items.len() as u32).map(|i| format!("grid:n{}", slot0 + i)).collect();
     let added = c.add_item(title_of(a), why_of(a), PlanOp::Create { slot0, items }, cx.actor)?;
-    Ok(reply(c, &added_of(added, created)))
+    let done = reply(c, &added_of(added, created));
+    let n = asked.len() as u32;
+    Ok(read_back(c, done, &json!({"cat": "grid", "items": asked}), slot0..slot0 + n))
 }
 
 /// `{k: v}` as catalogue parameter text; numbers are millimetres.
@@ -760,6 +803,49 @@ fn connect_members(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String>
                 params: params.clone(),
             })
             .collect()
+    } else if kind.is_none() {
+        // named members with no type: every typed connection among them, family by material
+        let pairs: Vec<(String, i64)> = refs
+            .iter()
+            .filter_map(|r| match r.id {
+                plan::IdOrNew::Id(id) => Some((r.cat.clone(), id)),
+                plan::IdOrNew::New(_) => None,
+            })
+            .collect();
+        if pairs.len() != refs.len() {
+            return Err("type is needed when a member is new in the plan".into());
+        }
+        let found = c.ed.model.conn_suggest(Some(&pairs), None).map_err(|e| e.to_string())?;
+        let given = ddc_geom::steel::Params::parse(&params)?;
+        // a column foot is meant only when the members do not meet each other
+        let specs: Vec<_> = found.into_iter().filter_map(|s| s.spec).collect();
+        let joined = specs.iter().any(|s| s.members.len() > 1);
+        let items: Vec<NewElem> = specs
+            .into_iter()
+            .filter(|s| !joined || s.members.len() > 1)
+            .map(|s| {
+                let mut p = s.params.clone();
+                for k in ddc_geom::steel::Params::keys() {
+                    if let Some(v) = param_of(&given, k) {
+                        let _ = p.set(k, &v);
+                    }
+                }
+                NewElem::SteelConn {
+                    level: s.level,
+                    kind: s.kind.key().to_string(),
+                    members: s
+                        .members
+                        .iter()
+                        .map(|(cat, id)| ElRef { cat: cat.clone(), id: plan::IdOrNew::Id(*id) })
+                        .collect(),
+                    params: p.text(),
+                }
+            })
+            .collect();
+        if items.is_empty() {
+            return Err("these members meet nowhere that a connection part fits, or every node already has one (suggest_connections lists the topology and reasons)".into());
+        }
+        items
     } else {
         let kind = kind.ok_or("type is needed when members are named")?;
         let (lo, hi) = kind.arity();
@@ -781,6 +867,23 @@ fn connect_members(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String>
             params,
         }]
     };
+    for i in &items {
+        if let NewElem::SteelConn { kind, .. } = i {
+            if let Some(why) = ConnKind::parse(kind).and_then(|k| k.cut_not_made()) {
+                return Err(format!("{why}; nothing was placed"));
+            }
+        }
+    }
+    let asked: Vec<J> = items
+        .iter()
+        .filter_map(|e| match e {
+            NewElem::SteelConn { level, kind, members, .. } => {
+                let refs: Vec<String> = members.iter().map(ElRef::text).collect();
+                Some(json!({"type": kind, "level": level, "members": refs}))
+            }
+            _ => None,
+        })
+        .collect();
     let item = c.next_item_id();
     let slot0 = c.plan.reserve_slots(items.len() as u32, item);
     let created: Vec<String> =
@@ -795,7 +898,18 @@ fn connect_members(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String>
         o.put("detailing", &s);
     }
     o.put("note", &json!("connections are not checked by analysis until member forces exist"));
-    Ok(o.finish().into())
+    let n = asked.len() as u32;
+    Ok(read_back(c, o.finish().into(), &json!({"cat": "steel_conn", "items": asked}), slot0..slot0 + n))
+}
+
+/// One parameter of `p` as text (mm for lengths), None when unset or the materials.
+fn param_of(p: &ddc_geom::steel::Params, k: &str) -> Option<String> {
+    if k == "mat" {
+        return None;
+    }
+    p.text()
+        .split(';')
+        .find_map(|kv| kv.split_once('=').filter(|x| x.0 == k).map(|x| x.1.to_string()))
 }
 
 /// The detailing sheet of a connection on existing members, built without storing it:
@@ -864,7 +978,10 @@ fn layers_of(fields: &J, known: &[String]) -> Result<Vec<LayerSpec>, String> {
 
 fn create_type(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     let (added, created) = plan_type(c, a, cx)?;
-    Ok(reply(c, &added_of(added, created)))
+    let call = json!({"cat": created[0].split(':').next(), "items": [{"name": a["name"], "fields": a["fields"]}]});
+    let slots: Vec<u32> = created.iter().filter_map(|r| ElRef::parse(r).ok()?.slot()).collect();
+    let done = reply(c, &added_of(added, created));
+    Ok(read_back(c, done, &call, slots))
 }
 
 /// One new type as its own plan item: the item and the type's reference.
@@ -896,6 +1013,18 @@ pub(super) fn plan_type(
         })
         .unwrap_or_default();
     let known = materials::names(&c.ed.model);
+    // read and checked before the slot is reserved: a refusal leaves nothing behind
+    let of = match (cat, fields["family"].as_str()) {
+        ("comp", Some(fam)) => {
+            let all = super::fam_find::known(&c.ed.model, crate::complib::user_dir().as_deref());
+            super::fam_find::type_values(&all, fam, &fields["values"])?
+        }
+        _ => None,
+    };
+    let (family, values, def) = match of {
+        Some(x) => (Some(x.family), x.values, x.def),
+        None => (fields["family"].as_str().map(str::to_string), values, None),
+    };
     let item = c.next_item_id();
     let slot = c.plan.reserve_slots(1, item);
     let t = NewType {
@@ -908,8 +1037,9 @@ pub(super) fn plan_type(
             &known,
             &fmt::visible(fields["material"].as_str().unwrap_or("concrete")),
         ),
-        family: fields["family"].as_str().map(str::to_string),
+        family,
         values,
+        def,
     };
     let added = c.add_item(title_of(a), why_of(a), PlanOp::NewType(t), cx.actor)?;
     Ok((added, vec![format!("{table}:n{slot}")]))
@@ -944,8 +1074,49 @@ fn add_param(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
     Ok(reply(c, &added_of(added, vec![])))
 }
 
+/// Library look for a material name the resolver does not know; `None`: ask the person.
+fn look_for(name: &str) -> Option<&'static str> {
+    let n = name.to_lowercase();
+    [
+        ("steel", &["chrom", "steel", "inox", "nickel"][..]),
+        ("ceramic", &["ceram", "porcel", "faience", "enamel"]),
+        ("glass", &["glass", "mirror", "crystal"]),
+        ("timber", &["wood", "oak", "walnut", "ash", "maple", "veneer"]),
+        ("plastic", &["plast", "polym", "nylon", "abs", "melamine"]),
+    ]
+    .into_iter()
+    .find(|(_, stems)| n.split(|c: char| !c.is_alphabetic()).any(|w| stems.iter().any(|s| w.starts_with(s))))
+    .map(|x| x.0)
+}
+
+/// A family without types gets one, so it can be placed.
+fn with_type(def: String) -> String {
+    use ddc_geom::component::Family;
+    if !Family::parse(&def).is_ok_and(|f| f.types.is_empty()) {
+        return def;
+    }
+    match ddc_ai::family_repair::apply_patch(&def, &json!(["type \"Default\""])) {
+        Ok(t) if Family::parse(&t).is_ok() => t,
+        _ => def,
+    }
+}
+
 fn load_family(c: &mut Core, a: &J, cx: &CallCx<'_>) -> Result<Done, String> {
-    let def = a["def"].as_str().ok_or("def must be text")?.to_string();
+    let def = match (a["def"].as_str(), a["draft"].as_str()) {
+        (Some(d), None) => d.to_string(),
+        (None, Some(id)) => {
+            let repaired = c
+                .fam_repair
+                .state(cx.actor, web_time::Instant::now())
+                .drafted(id)
+                .map(str::to_string);
+            repaired.or_else(|| c.kept_draft(id)).ok_or_else(|| {
+                CmdError::wire(ErrorCode::NotFound, format!("no checked draft {}: send def", fmt::text(id)))
+            })?
+        }
+        _ => return Err(CmdError::wire(ErrorCode::InvalidArgs, "give either def or draft")),
+    };
+    let def = with_type(ddc_geom::component::parts::embed(&def));
     if !a["place"].is_null() {
         return place_family(c, a, &def, cx);
     }
@@ -976,6 +1147,13 @@ fn place_family(c: &mut Core, a: &J, def: &str, cx: &CallCx<'_>) -> Result<Done,
         .draft(&args, &|n| super::fam_tools::project_def(&c.ed.model, n));
     c.fam_repair = book;
     let d = d?;
+    if ddc_geom::component::Family::parse(&d.text).is_ok_and(|f| f.hosting == ddc_geom::component::Hosting::Wall) {
+        return Err(CmdError::wire(
+            ErrorCode::InvalidArgs,
+            "a host wall family cannot use place: call load_family without place to save it, then place it \
+             with create_elements cat comp and host \"wall:<id>\"",
+        ));
+    }
     let grey = super::fam_tools::grey_parts(&c.ed.model, &d.text)?;
     if !grey.is_empty() {
         let named: Vec<String> = grey
@@ -985,12 +1163,32 @@ fn place_family(c: &mut Core, a: &J, def: &str, cx: &CallCx<'_>) -> Result<Done,
                 m => format!("{} (material {} has no look)", fmt::text(part), fmt::text(m)),
             })
             .collect();
+        let mut mats: Vec<&str> = grey.iter().map(|g| g.1.trim()).filter(|m| !m.is_empty()).collect();
+        mats.sort_unstable();
+        mats.dedup();
+        let calls: Vec<String> = mats
+            .iter()
+            .map(|m| {
+                match look_for(m) {
+                    Some(k) => {
+                        let a = json!({ "title": "Material look", "why": "family", "name": m, "look": k });
+                        format!("set_material {a}")
+                    }
+                    None => format!("ask the person which look {} has", fmt::text(m)),
+                }
+            })
+            .collect();
+        let looks = match calls.is_empty() {
+            true => String::new(),
+            false => format!("; or first: {}", calls.join("; ")),
+        };
         return Err(CmdError::wire(
             ErrorCode::InvalidArgs,
             format!(
                 "bodies without a material look: {}; give each mat(...) a material with a look, \
-                 such as oak, steel, glass or concrete (list_materials shows them)",
-                named.join(", ")
+                 such as oak, steel, glass or concrete (list_materials shows them){}",
+                named.join(", "),
+                looks
             ),
         ));
     }
@@ -1011,7 +1209,12 @@ fn place_family(c: &mut Core, a: &J, def: &str, cx: &CallCx<'_>) -> Result<Done,
     };
     let op = PlanOp::PlaceFamily(Box::new(place));
     let added = c.add_item(title_of(a), why_of(a), op, cx.actor)?;
-    Ok(reply(c, &added_of(added, vec![format!("comp:n{slot}")])))
+    let done = reply(c, &added_of(added, vec![format!("comp:n{slot}")]));
+    let mut asked = json!({"at": [at.0, at.1, at.2]});
+    if let Some(t) = p["type"].as_str() {
+        asked["type"] = json!(t);
+    }
+    Ok(read_back(c, done, &json!({"cat": "comp", "items": [asked]}), [slot]))
 }
 
 /// A family from structured JSON. It lands as a draft: the person promotes it.

@@ -1,23 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Artem Boiko / DataDrivenConstruction.io and OpenConstructionDesign Contributors
-//! Family editor: reference planes solved by a sketch, parameter-driven dimensions,
-//! equalities, alignments, angle parameters, text conditions, per-parameter solid visibility,
-//! insertion point and nested families. Extends the definition text:
+//! Planes solved by a sketch, conditions and nesting:
 //!
 //! ```text
-//! ref Center x = 0                 # pinned plane (as before)
-//! ref Left x ~ -400mm              # free: the sketch solves its position, ~ is the initial value
-//! refline Diag at(0, 0) angle(~30deg)   # reference line; the angle is a formula or ~free
+//! ref Center x = 0                 # pinned plane
+//! ref Left x ~ -400mm              # free: solved by the sketch
+//! refline Diag at(0, 0) angle(~30deg)   # angle: a formula or ~free
 //! dim Width Left Right             # Right − Left = Width (dimension tied to a parameter)
 //! eq Left Center Right             # equal spacing
 //! align Shelf Top                  # planes coincide (alignment lock)
 //! angle Tilt Front Diag            # counter-clockwise angle from Front to Diag = Tilt
 //! param Finish material type = if(Width > 1200mm, "Steel", "Oak")   # text condition
 //! param Legs familytype type "Leg:Round"   # nested family type
-//! visible Shelf HasShelf and Height > 600mm  # solid/nest is visible only when true
-//! origin Left Front 0              # insertion point (expressions and planes allowed)
+//! visible Shelf HasShelf and Height > 600mm  # shown only when true
+//! origin Left Front 0              # insertion point
 //! nest LegA Leg type(Round) at(Left, Front, 0) rot(0deg) set(Height = LegH, Mat = Finish)
-//! nest LegB of(Legs) at(Right, Front, 0)     # family and type come from the familytype parameter
+//! nest LegB of(Legs) at(Right, Front, 0)     # from the familytype parameter
 //! begin                            # nested definition up to `end` (after the family line)
 //! family Leg
 //! ...
@@ -669,68 +667,69 @@ impl Ext {
 
     /// Visible nests evaluated for the computed values: target, values, position, rotation.
     pub fn nest_places(&self, r: &Resolved) -> Result<Vec<NestPlace>, FamilyError> {
-        let mut out = vec![];
-        for n in &self.nests {
-            if r.hidden.contains(&n.name) {
-                continue;
-            }
-            let gerr = |msg: String| FamilyError::Geometry {
-                solid: n.name.clone(),
-                msg,
-            };
-            let (child, ty) = self.nest_target(n, r)?;
-            let mut tv: Vec<(String, Value)> = match &ty {
-                Some(t) => child.type_values(t).unwrap_or(&[]).to_vec(),
-                None => vec![],
-            };
-            for (k, val) in &n.set {
-                let p = child
-                    .param(k)
-                    .ok_or_else(|| gerr(format!("{} has no parameter {k}", child.name)))?;
-                let v = match (p.kind.is_text(), val) {
-                    (true, val) => {
-                        let t = text_of(val)
-                            .ok_or_else(|| gerr(format!("{k}: value does not match kind")))?;
-                        Value::Text(t.eval(r).map_err(&gerr)?)
-                    }
-                    (false, NestVal::Num(e)) => {
-                        let q = e.eval(&|s| r.nums.get(s).copied()).map_err(&gerr)?;
-                        let x =
-                            super::check_kind(p.kind, q).map_err(|m| gerr(format!("{k}: {m}")))?;
-                        Value::Num(x)
-                    }
-                    (false, NestVal::Text(_)) => {
-                        return Err(gerr(format!("{k}: value does not match kind")))
-                    }
-                };
-                tv.retain(|x| x.0 != *k);
-                tv.push((k.clone(), v));
-            }
-            let at = [
-                len(&n.at[0], r, &n.name)?,
-                len(&n.at[1], r, &n.name)?,
-                len(&n.at[2], r, &n.name)?,
-            ];
-            let rot = match &n.rot {
-                Some(e) => {
-                    let q = e.eval(&|s| r.nums.get(s).copied()).map_err(&gerr)?;
-                    if !expr::zero_fits(q, ANGLE) {
-                        return Err(gerr("rot() needs an angle".into()));
-                    }
-                    q.v
+        self.nests
+            .iter()
+            .filter(|n| !r.hidden.contains(&n.name))
+            .map(|n| self.nest_place(n, r))
+            .collect()
+    }
+
+    fn nest_place(&self, n: &Nest, r: &Resolved) -> Result<NestPlace, FamilyError> {
+        let gerr = |msg: String| FamilyError::Geometry {
+            solid: n.name.clone(),
+            msg,
+        };
+        let (child, ty) = self.nest_target(n, r)?;
+        let mut tv: Vec<(String, Value)> = match &ty {
+            Some(t) => child.type_values(t).unwrap_or(&[]).to_vec(),
+            None => vec![],
+        };
+        for (k, val) in &n.set {
+            let p = child
+                .param(k)
+                .ok_or_else(|| gerr(format!("{} has no parameter {k}", child.name)))?;
+            let v = match (p.kind.is_text(), val) {
+                (true, val) => {
+                    let t = text_of(val)
+                        .ok_or_else(|| gerr(format!("{k}: value does not match kind")))?;
+                    Value::Text(t.eval(r).map_err(&gerr)?)
                 }
-                None => 0.0,
+                (false, NestVal::Num(e)) => {
+                    let q = e.eval(&|s| r.nums.get(s).copied()).map_err(&gerr)?;
+                    let x =
+                        super::check_kind(p.kind, q).map_err(|m| gerr(format!("{k}: {m}")))?;
+                    Value::Num(x)
+                }
+                (false, NestVal::Text(_)) => {
+                    return Err(gerr(format!("{k}: value does not match kind")))
+                }
             };
-            out.push(NestPlace {
-                name: n.name.clone(),
-                family: child,
-                ty,
-                values: tv,
-                at,
-                rot,
-            });
+            tv.retain(|x| x.0 != *k);
+            tv.push((k.clone(), v));
         }
-        Ok(out)
+        let at = [
+            len(&n.at[0], r, &n.name)?,
+            len(&n.at[1], r, &n.name)?,
+            len(&n.at[2], r, &n.name)?,
+        ];
+        let rot = match &n.rot {
+            Some(e) => {
+                let q = e.eval(&|s| r.nums.get(s).copied()).map_err(&gerr)?;
+                if !expr::zero_fits(q, ANGLE) {
+                    return Err(gerr("rot() needs an angle".into()));
+                }
+                q.v
+            }
+            None => 0.0,
+        };
+        Ok(NestPlace {
+            name: n.name.clone(),
+            family: child,
+            ty,
+            values: tv,
+            at,
+            rot,
+        })
     }
 
     /// Tail of `build`: nested families, then a shift to the insertion point.
@@ -739,23 +738,38 @@ impl Ext {
         r: &Resolved,
         lod: Lod,
         b: &mut Built,
+        mut faults: Option<&mut Vec<super::Fault>>,
     ) -> Result<(), FamilyError> {
         let had_solids = b.parts.iter().any(|p| !p.void);
         let mut first = !had_solids;
-        for n in self.nest_places(r)? {
+        for n in self.nests.iter().filter(|n| !r.hidden.contains(&n.name)) {
+            let place = self.nest_place(n, r);
             let gerr = |msg: String| FamilyError::Geometry {
                 solid: n.name.clone(),
                 msg,
             };
-            let cr = n
-                .family
-                .resolve(&n.values, &[])
-                .map_err(|e| gerr(format!("{}: {e}", n.family.name)))?;
-            let cb = n
-                .family
-                .build(&cr, lod)
-                .map_err(|e| gerr(format!("{}: {e}", n.family.name)))?;
-            append(b, &cb, &n.name, n.at, n.rot, &mut first);
+            let mut inner = faults.is_some().then(Vec::new);
+            let built = place.and_then(|p| {
+                let e = |e: FamilyError| gerr(format!("{}: {e}", p.family.name));
+                let cr = p.family.resolve(&p.values, &[]).map_err(e)?;
+                let cb = p.family.build_in(&cr, lod, inner.as_mut()).map_err(e)?;
+                Ok((p, cb))
+            });
+            let (p, cb) = match (built, faults.as_mut()) {
+                (Ok(x), _) => x,
+                (Err(e), Some(f)) => {
+                    f.push(super::Fault::of(&n.name, e));
+                    continue;
+                }
+                (Err(e), None) => return Err(e),
+            };
+            if let Some(f) = faults.as_mut() {
+                f.extend(inner.into_iter().flatten().map(|mut x| {
+                    x.family.insert(0, p.family.name.clone());
+                    x
+                }));
+            }
+            append(b, &cb, &n.name, p.at, p.rot, &mut first);
         }
         let o = self.origin_at(r)?;
         if o.x != 0.0 || o.y != 0.0 || o.z != 0.0 {
