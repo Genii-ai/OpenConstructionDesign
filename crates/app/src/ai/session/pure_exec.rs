@@ -84,8 +84,11 @@ impl PureRun {
 impl PureRun {
     /// A scratch copy of `ed`'s project, as a unit test calls catalog tools on it.
     pub fn of_editor(ed: &crate::editor::Editor, tag: &str) -> PureRun {
-        use std::sync::atomic::AtomicBool;
-        let path = std::env::temp_dir().join(format!("ddc-pure-{tag}-{}.ddc", std::process::id()));
+        use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+        // tests with one tag run at the same time: each run needs its own file
+        static RUNS: AtomicU64 = AtomicU64::new(0);
+        let n = RUNS.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!("ddc-pure-{tag}-{}-{n}.ddc", std::process::id()));
         let _ = std::fs::remove_file(&path);
         ed.model.snapshot_to(&path).expect("snapshot");
         let cfg = SessionCfg {
