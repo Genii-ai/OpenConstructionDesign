@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.6.1 (2026-12-03)
+
+### Work wanted
+- Write down what you want done in your own words on the project, a zone, a group, a type or an element; elements inherit it. A list window finds elements without work.
+- Facts carry their source; assumed and extracted facts wait for a person to confirm them.
+- The assistant can add work and facts, and its quotes are checked against what you wrote.
+- The properties panel keeps its width with the work section open, and right-to-left text in hints, lists and headings is joined and ordered.
+
+### Element export
+- Every empty quantity says why it is empty.
+- Volume is measured from the closed body when the model holds none, and weight follows where the density of the material is known.
+- Rebar sets are rows with bar count, total length, volume and weight.
+
+### AI assistant
+- Doors and windows move along their wall; one level can serve all items of a create call; members still in the plan can be used in joints.
+- Rooms can be named by kind, such as bathroom.
+- Refusals for fixtures, columns, joints and snapshots say what to do instead.
+
+### Services
+- A repair is refused when it would crowd a run of another system.
+
+### Spreadsheet
+- Reloading a workbook hands its result out once, so a second read always gives an error.
+
+### Known limits
+- The drain slope repair still fixes nothing.
+- The weight of layered walls is still empty, with the reason no_density.
+- Work wanted is not sent to the ERP yet; publishing says so.
+
 ## 1.6.0 (2026-12-03)
 
 ### AI assistant
