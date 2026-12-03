@@ -10,13 +10,14 @@ const WHATS_NEW_FILE: &str = "whats_new.md";
 
 /// Help files of one language; a locale without help falls back to English.
 fn lang_files(lang: Lang) -> &'static [(&'static str, &'static str)] {
-    let find = |code: &str| HELP_ALL.iter().find(|e| e.0 == code).map(|e| e.1);
-    find(lang.code()).or_else(|| find("en")).unwrap_or(&[])
+    let find = |l: Lang| HELP_ALL.iter().find(|e| e.0 == l.code()).map(|e| e.1);
+    lang.chain().find_map(find).unwrap_or(&[])
 }
 
-/// The topics exist in this language; without them the window shows the English ones.
+/// The topics exist in this language or, for a regional one, in its base language; without them
+/// the window shows the English ones.
 pub fn has_help(lang: Lang) -> bool {
-    HELP_ALL.iter().any(|e| e.0 == lang.code())
+    [Some(lang), lang.parent()].into_iter().flatten().any(|l| HELP_ALL.iter().any(|e| e.0 == l.code()))
 }
 
 /// Sections required in every topic (labels — `help.sec.<name>`).
@@ -377,6 +378,18 @@ mod tests {
     /// Commands the help may mention: the registry.
     fn known(reg: &Registry, id: &str) -> bool {
         reg.get(id).is_some()
+    }
+
+    #[test]
+    fn a_regional_language_has_the_help_of_its_base() {
+        for l in [Lang::En, Lang::EnUs, Lang::EnGb] {
+            assert!(has_help(l), "{l:?}");
+        }
+        for l in Lang::ALL {
+            if let Some(base) = l.parent() {
+                assert_eq!(has_help(*l), has_help(base), "{l:?}");
+            }
+        }
     }
 
     #[test]

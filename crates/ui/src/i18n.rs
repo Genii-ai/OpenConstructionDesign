@@ -363,6 +363,45 @@ impl Catalog {
 mod tests {
     use super::*;
 
+    /// A regional English text overrides the English one: a changed text must change there too.
+    #[test]
+    fn regional_english_follows_the_changed_texts() {
+        let old = [
+            ("start.new_sub", "Empty model with levels and types"),
+            ("cmd.view.print_sheets.desc", "Prints sheets. Select the sheets and a printer."),
+            (
+                "empty.totals.hint",
+                "Start modelling: pick a tool on the ribbon or describe the project in the Generate tab.",
+            ),
+            ("cmd.file.save_ifc_as", "Save copy as IFC\u{2026}"),
+            ("welcome.new_sub", "Units and template"),
+            ("plan.hint.room", "Or describe the project in the Generate or Chat tab and the AI builds the model"),
+        ];
+        let added = [
+            "depth.disc_full.arch",
+            "depth.disc_full.struct",
+            "depth.disc_full.mep",
+            "depth.disc_full.doc",
+            "help_nav.help.guide",
+            "help_nav.help.ask",
+            "help_nav.help.bug",
+            "help_nav.help.english_only",
+        ];
+        let same = |s: &str| s.replace("modeling", "modelling");
+        let en = Catalog::new(Lang::En);
+        for lang in [Lang::EnUs, Lang::EnGb] {
+            let c = Catalog::new(lang);
+            for (k, was) in old {
+                assert_ne!(same(&c.t(k)), was, "{lang:?} {k} keeps the old text");
+                assert_eq!(same(&c.t(k)), same(&en.t(k)), "{lang:?} {k}");
+            }
+            for k in added {
+                assert_eq!(c.t(k), en.t(k), "{lang:?} {k}");
+            }
+            assert_ne!(c.t("cmd.file.save_ifc"), c.t("cmd.file.save_ifc_as").trim_end_matches('\u{2026}'), "{lang:?}");
+        }
+    }
+
     #[test]
     fn ru_plurals() {
         let c = Catalog::new(Lang::Ru);
