@@ -14,6 +14,9 @@
 - An empty new sheet offers the ready drawing set, and the rule for AI families stands in the AI assistant settings.
 - The browser editor keeps the project name of the host page after each load.
 - Start texts and help window links are up to date in the regional languages, French and Portuguese.
+- The start card holds its lines in every language; Arabic, Persian, Hebrew and Urdu lines stand on the right.
+- Every language name in the language list is readable, whatever the interface language.
+- Help texts and the key editor name the Mac keys on a Mac.
 
 ### Walls and layers
 - The role of a wall layer (structure, insulation, finish and so on) follows its layer when layers are added, removed, reordered or copied.
@@ -26,6 +29,9 @@
 - A Design values window, opened from Systems, gives heating, ventilation and cooling values for 17 countries, each with its source, clause and start date. Values without a checked source stay empty with a link, and your own values win. No lawyer has checked the values.
 - The Systems window shows cfm, gpm, ft/min and inch sizes in inch projects.
 - Routing refuses when no route reaches a target, or when a pipe or duct cannot keep its fixed size, and says which. A route without named targets passes over the devices already connected.
+- A new project sizes cables by IEC 60364-5-52; a file without the setting stays on PUE. Copper goes up to 120 mm2, soil temperature and grouping are counted for cables in the ground, and the circuit form says what is assumed and marks numbers with one source as low confidence.
+- By IEC, three-phase cables in the ground are refused.
+- Each design value taken from a law says to check it against the text in force, and the Design values window is mirrored in Arabic.
 
 ### Editing
 - Grips change the size of a column section, a pad footing and the jambs of a door or window. A column takes a type of the new size, so other columns of the old type keep theirs.
@@ -43,6 +49,12 @@
 - Points of members, vaults, plates and openings are read without a unit, and a level given by name needs no category.
 - The area column of a wall schedule is the area of the side face.
 - The assistant can trim, extend and align lines (walls and line elements).
+
+### Sheets
+- The ISO title block is the default in every language; the GOST block stays in the list. A new drawing set takes the title block that the project's sheets use most.
+
+### Download
+- The release has a Linux ARM64 package (beta).
 
 ## 1.6.2 (2026-12-03)
 
