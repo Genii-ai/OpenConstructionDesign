@@ -31,6 +31,8 @@
 - Routing refuses when no route reaches a target, or when a pipe or duct cannot keep its fixed size, and says which. A route without named targets passes over the devices already connected.
 - A new project sizes cables by IEC 60364-5-52; a file without the setting stays on PUE. Copper goes up to 120 mm2, soil temperature and grouping are counted for cables in the ground, and the circuit form says what is assumed and marks numbers with one source as low confidence.
 - By IEC, three-phase cables in the ground are refused.
+- Routes keep supply from extract and flow from return. A route over both sides, or one that cannot tell them apart, is refused and names the connectors; a route that starts at a pipe or duct stays in its system.
+- The model checks list the faults of duct and pipe networks, with the run, device and system of each.
 - Each design value taken from a law says to check it against the text in force, and the Design values window is mirrored in Arabic.
 
 ### Editing
