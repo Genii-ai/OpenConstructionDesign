@@ -129,7 +129,7 @@ pub(super) fn props_window(
                         .show(ui, th)
                         .clicked()
                     {
-                        with(|s| s.dset = Some(DsetDialog::for_lang(ru)));
+                        with(|s| s.dset = Some(DsetDialog::for_project(&ed.model)));
                         out = Some(None);
                     }
                 }
