@@ -11,7 +11,7 @@ Commands are invoked by two Latin letters typed in a row (mnemonic) or `Ctrl` co
 2. On other keyboard layouts the same physical keys work.
 3. The first letter is echoed in the status bar; inside a command single keys are step options (`Tab`, `Space`, `C`, `A`).
 4. Ctrl combinations: `Ctrl+Z` undo, `Ctrl+Y` redo, `Ctrl+K` palette, `Ctrl+E` export to XLSX, `Ctrl+A` select all, `Ctrl+3` 3D, `Ctrl+0` fit.
-5. Every shortcut shown in a tooltip runs its command. The key map window `KS` ([[cmd:mgr.keymap]]) lists them all.
+5. The key map window `KS` ([[cmd:mgr.keymap]]) lists all shortcuts.
 6. Need a command but forgot the key? [[topic:command_palette]].
 
 ## keys
