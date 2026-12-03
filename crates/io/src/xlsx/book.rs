@@ -386,7 +386,7 @@ pub(crate) fn values_and_formulas<RS: std::io::Read + std::io::Seek>(
             vals.push(Cell::new(c.pos, Data::from(c.value)));
         }
     }
-    Ok((Range::from_sparse(vals), Range::from_sparse(forms)))
+    Ok((Range::from_sparse(vals)?, Range::from_sparse(forms)?))
 }
 
 /// Key rows of a book by sheet; empty for a book without `Keys`.

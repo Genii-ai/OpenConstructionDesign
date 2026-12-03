@@ -7,7 +7,7 @@ permissive option (MIT, Apache-2.0, BSD, ISC, Zlib or similar).
 "shipped" = linked into the program on at least one supported target (x86_64-pc-windows-msvc, x86_64-apple-darwin, aarch64-apple-darwin, x86_64-unknown-linux-gnu, wasm32-unknown-unknown);
 "not shipped" = test-only crates or crates for other platforms. Bundled data: DATA_LICENSES.md.
 
-Crates: 539 (301 shipped).
+Crates: 541 (304 shipped).
 
 Crate                                  Version                    Use                  Licence
 ------------------------------------------------------------------------------------------------------------------------
@@ -71,13 +71,14 @@ bytemuck_derive                        1.12.1                     shipped       
 byteorder                              1.5.0                      shipped              Unlicense OR MIT
 byteorder-lite                         0.1.0                      shipped              Unlicense OR MIT
 bytes                                  1.12.1                     not shipped          MIT
-calamine                               0.38.0                     shipped              MIT
+calamine                               0.39.0                     shipped              MIT
 calloop                                0.13.0                     not shipped          MIT
 calloop                                0.14.5                     not shipped          MIT
 calloop-wayland-source                 0.3.0                      not shipped          MIT
 calloop-wayland-source                 0.4.1                      not shipped          MIT
 cast                                   0.3.0                      not shipped          MIT OR Apache-2.0
 cc                                     1.10.0                     shipped              MIT OR Apache-2.0
+cfb                                    0.16.0                     shipped              MIT
 cfg-if                                 1.0.5                      shipped              MIT OR Apache-2.0
 cfg_aliases                            0.2.2                      shipped              MIT
 chacha20                               0.10.2                     not shipped          MIT OR Apache-2.0
@@ -153,6 +154,7 @@ fiat-crypto                            0.2.9                      not shipped   
 find-msvc-tools                        0.1.15                     shipped              MIT OR Apache-2.0
 flate2                                 1.1.10                     shipped              MIT OR Apache-2.0
 float-cmp                              0.9.0                      shipped              MIT
+fnv                                    1.0.7                      shipped              Apache-2.0 / MIT
 foldhash                               0.1.5                      shipped              Zlib
 foldhash                               0.2.0                      shipped              Zlib
 font-types                             0.11.3                     shipped              MIT OR Apache-2.0
@@ -432,7 +434,7 @@ urlencoding                            2.1.3                      not shipped   
 usvg                                   0.45.1                     shipped              Apache-2.0 OR MIT
 utf8_iter                              1.1.0                      shipped              Apache-2.0 OR MIT
 utf_types                              1.0.0                      shipped              Apache-2.0 OR MIT
-uuid                                   1.29.0                     not shipped          Apache-2.0 OR MIT
+uuid                                   1.29.0                     shipped              Apache-2.0 OR MIT
 vcpkg                                  0.2.15                     shipped              MIT/Apache-2.0
 version_check                          0.9.5                      shipped              MIT/Apache-2.0
 walkdir                                2.5.0                      not shipped          Unlicense/MIT
@@ -3192,7 +3194,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ------------------------------------------------------------------------------
-Used by: calamine 0.38.0, quick-xml 0.41.0, quick-xml 0.42.0
+Used by: calamine 0.39.0, quick-xml 0.41.0, quick-xml 0.42.0
 ------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -3292,6 +3294,31 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+Used by: cfb 0.16.0
+------------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2017 Matthew D. Steele
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ------------------------------------------------------------------------------
 Used by: cfg_aliases 0.2.2
@@ -5577,6 +5604,35 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+Used by: fnv 1.0.7
+------------------------------------------------------------------------------
+Copyright (c) 2017 Contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 Used by: foldhash 0.1.5
