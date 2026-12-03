@@ -623,6 +623,134 @@
   "writes": true
  },
  {
+  "id": "trim_lines",
+  "base": "walls",
+  "calls": [
+   {
+    "tool": "create_elements",
+    "args": {
+     "title": "Walls",
+     "cat": "wall",
+     "items": [
+      {
+       "a": [
+        0.0,
+        8.0
+       ],
+       "b": [
+        5.0,
+        8.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "tool": "trim_lines",
+    "args": {
+     "title": "trim_lines",
+     "a": "wall:{wall2}",
+     "a_at": [
+      10.0,
+      3.0
+     ],
+     "b": "wall:n1",
+     "b_at": [
+      1.0,
+      8.0
+     ]
+    }
+   }
+  ],
+  "writes": true
+ },
+ {
+  "id": "extend_line",
+  "base": "walls",
+  "calls": [
+   {
+    "tool": "create_elements",
+    "args": {
+     "title": "Walls",
+     "cat": "wall",
+     "items": [
+      {
+       "a": [
+        0.0,
+        8.0
+       ],
+       "b": [
+        5.0,
+        8.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "tool": "extend_line",
+    "args": {
+     "title": "extend_line",
+     "line": "wall:{wall2}",
+     "line_at": [
+      10.0,
+      3.0
+     ],
+     "to": "wall:n1"
+    }
+   }
+  ],
+  "writes": true
+ },
+ {
+  "id": "align_line",
+  "base": "walls",
+  "calls": [
+   {
+    "tool": "create_elements",
+    "args": {
+     "title": "Walls",
+     "cat": "wall",
+     "items": [
+      {
+       "a": [
+        0.0,
+        8.0
+       ],
+       "b": [
+        5.0,
+        8.0
+       ]
+      },
+      {
+       "a": [
+        6.0,
+        8.5
+       ],
+       "b": [
+        9.0,
+        8.5
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "tool": "align_line",
+    "args": {
+     "title": "align_line",
+     "line": "wall:n2",
+     "line_at": [
+      7.0,
+      8.5
+     ],
+     "to": "wall:n1"
+    }
+   }
+  ],
+  "writes": true
+ },
+ {
   "id": "pin_elements",
   "base": "walls",
   "calls": [
@@ -909,6 +1037,76 @@
   "writes": false,
   "refused": [
    "invalid_args"
+  ]
+ },
+ {
+  "id": "refused_trim_unknown_line",
+  "base": "walls",
+  "calls": [
+   {
+    "tool": "trim_lines",
+    "args": {
+     "title": "x",
+     "a": "wall:{wall1}",
+     "a_at": [
+      1.0,
+      0.0
+     ],
+     "b": "wall:999",
+     "b_at": [
+      1.0,
+      8.0
+     ]
+    }
+   }
+  ],
+  "writes": false,
+  "refused": [
+   "unknown_target"
+  ]
+ },
+ {
+  "id": "refused_extend_bad_reference",
+  "base": "walls",
+  "calls": [
+   {
+    "tool": "extend_line",
+    "args": {
+     "title": "x",
+     "line": "wall:{wall1}",
+     "line_at": [
+      1.0,
+      0.0
+     ],
+     "to": "wall"
+    }
+   }
+  ],
+  "writes": false,
+  "refused": [
+   "invalid_args"
+  ]
+ },
+ {
+  "id": "refused_align_unknown_line",
+  "base": "walls",
+  "calls": [
+   {
+    "tool": "align_line",
+    "args": {
+     "title": "x",
+     "line": "wall:{wall1}",
+     "line_at": [
+      1.0,
+      0.0
+     ],
+     "to": "wall:999"
+    }
+   }
+  ],
+  "writes": false,
+  "refused": [
+   "unknown_target"
   ]
  },
  {
