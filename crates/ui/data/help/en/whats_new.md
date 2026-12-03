@@ -8,7 +8,7 @@
 - The browser editor exports IFC, glTF, STL, OBJ, STEP and 3MF as downloads.
 - A device moved by the assistant takes its pipes and ducts along.
 - Start texts promise only what the program has, and AI settings open on the privacy switches.
-- When no language is set, the program uses English.
+- When no language is set, the program uses English. A new section, and a new level made while importing a drawing, get a name in the interface language.
 - Element export: the weight of a layered wall is the sum of its layers; a missing density names the layer that stops it.
 
 ## 1.6.1

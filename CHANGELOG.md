@@ -39,7 +39,7 @@
 - Start texts promise only what the program has: a new project has one level and basic types and no template; print sheets save PDF or SVG files and use no printer; the empty project points to First steps, which works without an AI model.
 - AI settings open on the privacy switches with fine tuning folded, and the depth rows name disciplines in full.
 - The help window says when its topics are still in English, and the status bar says what its message count counts.
-- When no language is set, the program uses English.
+- When no language is set, the program uses English. A new section, and a new level made while importing a drawing, get a name in the interface language.
 - Help no longer calls working commands missing or postponed (60 lines corrected), and What's new names the running version, 1.6.0 and 1.6.1.
 
 ### Downloads
