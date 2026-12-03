@@ -16768,7 +16768,7 @@
             "type": "object"
           },
           "standard": {
-            "description": "Title block: iso, or gost (GOST R 21.101 form 3); default iso",
+            "description": "Title block: iso, or gost (GOST R 21.101 form 3); default that of the project's sheets, iso without sheets",
             "enum": [
               "gost",
               "iso"
@@ -17009,7 +17009,7 @@
                     "type": "object"
                   },
                   "standard": {
-                    "description": "Title block: iso, or gost (GOST R 21.101 form 3); default iso",
+                    "description": "Title block: iso, or gost (GOST R 21.101 form 3); default that of the project's sheets, iso without sheets",
                     "enum": [
                       "gost",
                       "iso"
