@@ -493,7 +493,7 @@ fn message_chip_says_what_it_counts() {
                 let chip = items.iter().find(|(i, _)| *i == Item::Messages).unwrap();
                 let label = chip.1.as_ref().unwrap().label.as_ref().expect("a label");
                 let want = format!("{} 1", sh.cat.t("messages.title"));
-                assert_eq!(label.text(), want, "{lang:?}");
+                assert_eq!(label.text(), ddc_ui::rtl::display(&want), "{lang:?}");
             });
         });
     }
