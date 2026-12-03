@@ -1512,7 +1512,10 @@ fn route_fields<'a>(
                     super::fmt::text(row.value.as_deref().unwrap_or("empty"))
                 )));
             };
-            // the editor API takes metres
+            // the editor API takes metres and would read a lone comma as a decimal
+            if row.kind == "length" {
+                query::check_tool_numbers(text).map_err(PlanError)?;
+            }
             let value = (row.kind == "length")
                 .then(|| query::tool_metres(&a.key, text, cx.ed.tool.units))
                 .flatten()
