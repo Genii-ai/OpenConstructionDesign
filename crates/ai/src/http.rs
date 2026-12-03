@@ -1219,7 +1219,7 @@ mod tests {
             Message { role: Role::Tool, parts: vec![Part::ToolResult { id: "c0".into(), content: "none".into(), images: vec![], is_error: false }] },
         ];
         let tools = one_tool();
-        let req = ChatRequest { model: &pf.model, messages: &msgs, tools: &tools, max_output_tokens: 100, temperature: None };
+        let req = ChatRequest { model: &pf.model, messages: &msgs, tools: &tools, max_output_tokens: 100, temperature: None, effort: Default::default() };
         let mut events = Vec::new();
         let r = p.stream(&req, &mut |e| {
             events.push(e);
