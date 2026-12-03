@@ -17,6 +17,7 @@
 - The start card holds its lines in every language; Arabic, Persian, Hebrew and Urdu lines stand on the right.
 - Every language name in the language list is readable, whatever the interface language.
 - Help texts and the key editor name the Mac keys on a Mac.
+- A drawing tool that the user picks hides the start card.
 
 ### Walls and layers
 - The role of a wall layer (structure, insulation, finish and so on) follows its layer when layers are added, removed, reordered or copied.
@@ -33,6 +34,7 @@
 - By IEC, three-phase cables in the ground are refused.
 - Routes keep supply from extract and flow from return. A route over both sides, or one that cannot tell them apart, is refused and names the connectors; a route that starts at a pipe or duct stays in its system.
 - The model checks list the faults of duct and pipe networks, with the run, device and system of each.
+- The assistant reads a duct or pipe network, makes a system and sizes a whole network. A size that the bends cannot hold is refused, with the run and both sizes.
 - Each design value taken from a law says to check it against the text in force, and the Design values window is mirrored in Arabic.
 
 ### Editing
@@ -42,6 +44,7 @@
 - In a section, every kind that is drawn can be selected. A selected element can be moved and changed with grips there; heights snap to levels.
 - A click on a solid or on a shown analytical axis selects it.
 - A locked element keeps its axis and its heights, and an attempt to lift it is refused.
+- In a large model the warnings are checked in the background (the status bar says Checking), and the first click on a wall is faster.
 
 ### AI assistant
 - The snapshot tool is offered only while pictures are allowed.
@@ -51,6 +54,7 @@
 - Points of members, vaults, plates and openings are read without a unit, and a level given by name needs no category.
 - The area column of a wall schedule is the area of the side face.
 - The assistant can trim, extend and align lines (walls and line elements).
+- The assistant gives the angle of a stair and the turn of a spiral stair in degrees; filters list every kind of element, and rebar, annotations and dimensions can be created.
 
 ### Sheets
 - The ISO title block is the default in every language; the GOST block stays in the list. A new drawing set takes the title block that the project's sheets use most.
