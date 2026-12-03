@@ -35,6 +35,7 @@
 
 ### Spreadsheet
 - A spreadsheet reading library with a known vulnerability (RUSTSEC-2026-0628) is replaced.
+- In an imported workbook, every cell of an array formula counts as a formula: its value is shown in the report and the model is not changed.
 
 ### Known limits
 - The drain slope repair does not fix every case; see Services.
