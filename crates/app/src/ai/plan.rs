@@ -2933,7 +2933,7 @@ fn left_as_it_was(r: &ddc_model::RowDiff) -> bool {
     if r.table == "shaft_cut" || r.table == "struct_issue" || r.table.ends_with("_qty") {
         return true;
     }
-    let num = |v: &Option<String>| v.as_deref().and_then(|x| x.parse::<f64>().ok());
+    let num = |v: &Option<String>| v.as_deref().and_then(ddc_model::parse_invariant);
     r.kind == RowKind::Changed
         && !r.cells.is_empty()
         && r.cells.iter().all(|c| match (num(&c.before), num(&c.after)) {
