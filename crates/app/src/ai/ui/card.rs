@@ -118,7 +118,7 @@ impl CardPrefs {
 
     pub fn parse(s: &str) -> Self {
         let mut c = Self::fresh();
-        let num = |v: &str| v.parse::<f32>().ok().filter(|x| x.is_finite());
+        let num = |v: &str| ddc_model::parse_invariant(v).map(|x| x as f32).filter(|x| x.is_finite());
         for (k, v) in s.lines().filter_map(|l| l.split_once('=')) {
             let v = v.trim();
             match k.trim() {
