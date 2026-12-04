@@ -116,7 +116,9 @@ fn no_column_or_property_of_the_package_names_a_price() {
     assert!(n.iter().any(|k| k == "ddc_layers"), "the layers are read");
     let bad: Vec<_> = n.iter().filter(|k| k.contains("price") || k.contains("cost") || k.split('_').any(|p| p == "rate")).collect();
     assert!(bad.is_empty(), "{bad:?}");
+}
 
+#[test]
 fn a_wall_of_another_storey_goes_after_the_question_and_is_listed_as_removed() {
     let mut ed = example();
     let tip_rows = read_parquet(draft(&mut ed, None).1["elements.parquet"].clone()).unwrap();
