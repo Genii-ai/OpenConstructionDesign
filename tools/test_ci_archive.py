@@ -92,7 +92,7 @@ class Matrix(unittest.TestCase):
         win, linux = self.crates(gate, a.WIN), self.crates(gate, a.LINUX)
         self.assertEqual(win | linux, self.OLD)
         self.assertFalse(win & linux)
-        self.assertEqual(linux, set(a.GROUPS["libs-any"][1].split()))
+        self.assertEqual(linux, {c.partition("+")[0] for c in a.GROUPS["libs-any"][1].split()})
         full, tests = a.matrix(True)
         self.assertEqual((self.crates(full, a.WIN), self.crates(full, a.LINUX)), (self.OLD, self.OLD))
         for b in full:
