@@ -13,6 +13,12 @@ web-time.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+# mock ERP for tests (feature `mock-erp`): the contract schema checker of ddc-io, and to open
+# uploaded packages zip (MIT) and sha2 (MIT OR Apache-2.0), both already in the tree
+ddc-io = { path = "../io", features = ["link"], optional = true }
+zip = { version = "9.0.5", default-features = false, features = ["deflate"], optional = true }
+sha2 = { version = "0.10", optional = true }
+
 # desktop transport: TLS from the OS. In the browser the host page carries every ERP call
 # (its session authorises them), so the wasm build has no TLS and `Client::new` refuses there.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -25,12 +31,6 @@ ureq = { version = "2", default-features = false }
 # Other platforms have no vault integration: the token then lives for the session only.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 keyring.workspace = true
-
-# mock ERP for tests (feature `mock-erp`): the contract schema checker of ddc-io, and to open
-# uploaded packages zip (MIT) and sha2 (MIT OR Apache-2.0), both already in the tree
-ddc-io = { path = "../io", features = ["link"], optional = true }
-zip = { version = "9.0.5", default-features = false, features = ["deflate"], optional = true }
-sha2 = { version = "0.10", optional = true }
 
 [features]
 # an in-process ERP speaking the contract, for this crate's and the editor's tests; never shipped
