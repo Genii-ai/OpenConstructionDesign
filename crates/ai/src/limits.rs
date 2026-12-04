@@ -233,6 +233,8 @@ limits! {
         tools: [], doc: "", src: ["app/src/ai/card.rs::CARD_MAX"];
     CARD_PART = "card_part", 80, Chars, G, "one card field is a summary",
         tools: [], doc: "", src: ["app/src/ai/card.rs::PART_MAX"];
+    MEP_SYSTEMS = "mep_systems", 50, Count, G, "one call makes a few systems, not a flood of them",
+        tools: [], doc: "", src: ["app/src/ai/mep_net_tools.rs::MAX_SYSTEMS"];
     CHECKPOINTS = "checkpoints", 32, Count, G, "undo points kept per chat",
         tools: [], doc: "", src: ["app/src/ai/checkpoints.rs::MAX_POINTS"];
     CHECKPOINT_LEDGER = "checkpoint_ledger", 64, Count, G, "ledger entries kept per chat",

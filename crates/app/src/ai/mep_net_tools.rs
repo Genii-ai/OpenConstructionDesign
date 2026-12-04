@@ -19,7 +19,7 @@ use serde_json::{json, Value as J};
 pub(super) const WORD: &str = "mep_system";
 const SIZE_SPEED: &str = "size_speed";
 const SIZE_FRICTION: &str = "size_friction";
-const MAX_SYSTEMS: usize = 50;
+const MAX_SYSTEMS: usize = ddc_ai::limits::MEP_SYSTEMS.us();
 
 /// Which system a reference names: one, or every one.
 #[derive(Clone, Copy)]
