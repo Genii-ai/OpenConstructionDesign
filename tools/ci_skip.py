@@ -58,7 +58,18 @@ GATE, FULL = ("windows-latest",), ("windows-latest", "ubuntu-latest")
 def units(ci_yml):
     """How many jobs the test, generator and heavy matrices of ci.yml have per system."""
     out = {}
-    for name in ("test", "generator", "heavy"):
+    if "ci_archive.py matrix" in ci_yml:
+        # the test jobs come from tools/ci_archive.py: per scope and system, the build job of ddc-cli counts
+        import ci_archive
+        by = {}
+        for scope, full in (("gate", False), ("full", True)):
+            builds, tests = ci_archive.matrix(full)
+            by[scope] = {}
+            for j in tests + [b for b in builds if b["title"].startswith("test ")]:
+                by[scope][j["os"]] = by[scope].get(j["os"], 0) + 1
+        out["test_by"] = by
+        out["test"] = sum(by["gate"].values())
+    for name in ("generator", "heavy") if "test_by" in out else ("test", "generator", "heavy"):
         block = re.search(rf"^  {name}:\n(.*?)(?=^  \S)", ci_yml, re.M | re.S).group(1)
         out[name] = len(re.findall(r"^ +- \{crate: ", block, re.M))
         assert out[name], name
@@ -75,8 +86,9 @@ def is_green(jobs, scope, want):
     if any(j["conclusion"] != "success" for j in jobs if not j["name"].startswith(ADVISORY)):
         return False
     count = lambda start, end: sum(n.startswith(start) and n.endswith(end) for n in by)
-    for system in FULL if scope == "full" else GATE:
-        if count("test ", f"({system})") != want["test"]:
+    per = want["test_by"][scope] if "test_by" in want else {s: want["test"] for s in (FULL if scope == "full" else GATE)}
+    for system, n in per.items():
+        if count("test ", f"({system})") != n:
             return False
     if scope == "full":
         # these do not block, but they must have finished
