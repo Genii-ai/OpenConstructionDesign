@@ -136,6 +136,9 @@ jobs:
               case $w in --skip) skip=1; continue ;; -*) continue ;; esac
               grep -qF -- "$w" app_names.txt || { echo "no test of ddc-app matches the filter '$w'" | tee -a build_errors.txt >> check.log; }
             done
+            echo "== cargo test --features link: ddc-app $app_filter, ddc-cli publish" >> check.log
+            rc=0; cargo test --locked -p ddc-app --features link --lib -- $app_filter >> check.log 2>&1 || rc=$?; echo "[link app] exit $rc" >> check.log
+            rc=0; cargo test --locked -p ddc-cli --features link --test publish >> check.log 2>&1 || rc=$?; echo "[link cli] exit $rc" >> check.log
           fi
           # a test run of ddc-app has just compiled it: the same command without running anything reuses that
           # and compiles the rest (ddc-cli and whatever is missing). Both crates in one command, so that they
