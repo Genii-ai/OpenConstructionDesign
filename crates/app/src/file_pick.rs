@@ -243,7 +243,8 @@ impl Dlg {
 /// Work a closed dialog leaves for the next frame: the app applies it as a command.
 type Done = Box<dyn FnOnce(&mut crate::shell::EditorApp) + Send>;
 
-static INBOX: std::sync::Mutex<Vec<Done>> = std::sync::Mutex::new(Vec::new());
+/// Each result waits for the thread that opened its dialog: another window loop (a test) must not apply it.
+static INBOX: std::sync::Mutex<Vec<(std::thread::ThreadId, Done)>> = std::sync::Mutex::new(Vec::new());
 static WAKE: std::sync::Mutex<Option<egui::Context>> = std::sync::Mutex::new(None);
 /// One native dialog at a time: a second request while one is up is dropped.
 static OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -264,7 +265,15 @@ pub fn frame(app: &mut crate::shell::EditorApp, ctx: &egui::Context) {
     if REFUSED.with(|r| r.take()) {
         app.ed.status = Some(app.sh.cat.t(crate::web_files::DESKTOP));
     }
-    let done = INBOX.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
+    let me = std::thread::current().id();
+    let done: Vec<Done> = INBOX
+        .lock()
+        .map(|mut q| {
+            let (mine, rest) = std::mem::take(&mut *q).into_iter().partition::<Vec<_>, _>(|(t, _)| *t == me);
+            *q = rest;
+            mine.into_iter().map(|(_, f)| f).collect()
+        })
+        .unwrap_or_default();
     for f in done {
         f(app);
     }
@@ -291,15 +300,19 @@ fn later<T: Send + 'static>(
     if OPEN.swap(true, SeqCst) {
         return;
     }
+    let ui = std::thread::current().id();
     let spawned = crate::jobs::spawn_guarded(
         "file-pick",
         move || {
             let r = ask();
             if let Ok(mut q) = INBOX.lock() {
-                q.push(Box::new(move |app| {
-                    OPEN.store(false, SeqCst);
-                    then(app, r)
-                }));
+                q.push((
+                    ui,
+                    Box::new(move |app| {
+                        OPEN.store(false, SeqCst);
+                        then(app, r)
+                    }),
+                ));
             }
             if let Ok(w) = WAKE.lock() {
                 if let Some(c) = w.as_ref() {
