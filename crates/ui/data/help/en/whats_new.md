@@ -1,5 +1,16 @@
 # What's new
 
+## 1.7.0
+- The first start asks for the language and the units, fits its window to the screen, and keeps a question asked without an AI model until the assistant is connected.
+- Menus, hints and help name the Mac keys on a Mac; the start card holds its lines in every language, right to left where the language reads so.
+- A wall layer keeps its role (structure, insulation, finish) when layers are added, removed, reordered or copied.
+- Services: risers run through storeys without slabs, routes keep supply from extract, a Design values window gives heating, ventilation and cooling values for 17 countries, and new projects size cables by IEC 60364-5-52.
+- Grips change column sections, pad footings and door and window jambs; split, trim, extend, offset and align work on beams, pipes, ducts, railings and more.
+- In a section every drawn kind can be selected and changed; in a large model warnings are checked in the background.
+- The assistant trims, extends and aligns lines, gives stair angles in degrees and answers a family name that is not exact with the near names.
+- The ISO title block is the default in every language.
+- The release has a Linux ARM64 package (beta).
+
 ## 1.6.2
 - The assistant can create, move and delete every kind of element, raise the kinds that have a height, and change stored properties; a property that cannot be changed says why.
 - Lengths with a unit (500 mm, 6") are read in every length field; an ambiguous text such as 1,5 is refused instead of guessed.
