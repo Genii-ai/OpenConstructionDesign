@@ -8,6 +8,8 @@
 //!
 //! The last model check (`crate::ai::ui::checks::last`) is kept per thread too, but it is a
 //! result the checks can make again, not an edit: Close, New and Open ask nothing about it.
+//! The AI status (`crate::ai::ui::status::latest`) is per thread as well: it reads the state of
+//! each frame and holds no edit, so it asks nothing either.
 
 use ddc_model::Model;
 use ddc_ui::{Catalog, Lang};

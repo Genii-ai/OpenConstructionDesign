@@ -30,6 +30,8 @@ const REGISTERED: &[(&str, &str)] = &[
     ("schedule/multi_ui.rs", "crate::schedule::multi_ui::draft_count"),
     // The last model check is a result, not an edit; drafts.rs says why it asks nothing.
     ("ai/ui/checks.rs", "crate::ai::ui::checks::last"),
+    // The AI status reads each frame's state and holds no edit; drafts.rs says why it asks nothing.
+    ("ai/ui/status.rs", "crate::ai::ui::status::latest"),
 ];
 
 /// Modules whose drafts Discard and Save all reach (`crate::<module>::{discard,save}_drafts`).
