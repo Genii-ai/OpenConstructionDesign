@@ -809,7 +809,7 @@ fn export_quantities(tx: &Tx<'_>, k: u32) -> HashMap<String, (String, f64)> {
             let value = qa
                 .get(3)
                 .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|v| v.trim().parse::<f64>().ok());
+                .and_then(ddc_model::num_text::parse_invariant);
             if let (Some(n), Some(v)) = (qa.first().and_then(|v| string_arg(v)), value) {
                 out.insert(n, (upper(e.ty), v));
             }
