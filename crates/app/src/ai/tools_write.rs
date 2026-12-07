@@ -572,7 +572,7 @@ fn refuse_unknown_fields(cat: &str, o: &J) -> Result<(), String> {
     };
     let mut all: Vec<&str> = known.to_vec();
     all.extend(["level", "type"]);
-    for k in m.keys().filter(|k| !all.contains(&k.as_str())) {
+    if let Some(k) = m.keys().find(|k| !all.contains(&k.as_str())) {
         let near = ddc_ai::schema::closest_name(k, &all).map(|n| format!("did you mean {n}? ")).unwrap_or_default();
         return Err(format!(
             "unknown field {} for a {cat}: {near}{cat} takes {} (describe_category {cat})",
