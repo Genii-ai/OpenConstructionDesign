@@ -109,7 +109,7 @@ view.3d | P R A | - | 0 | once | run |
 view.section | P R M | - | 0 | tool | run |
 view.plan | P R D | - | 0 | once | run |
 view.schedule | P R D | - | ? | ? | todo |
-view.schedule.close | P R | - | ? | ? | todo |
+view.schedule.close | P R | - | 0 | once | run |
 view.elevation | P R | - | 1 | once | run | adds the compass elevations
 view.tabs | P R | - | ? | ? | todo |
 view.tile | P R | - | ? | ? | todo |

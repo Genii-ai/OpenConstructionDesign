@@ -111,6 +111,8 @@ pub const LABEL_KEYS: &[&str] = &[
     "v3d.home.tip",
     "cmd.view.orbit_center",
     "cmd.view.orbit_auto",
+    "cmd.view.zoom_fit",
+    "cmd.view.section_box",
     "orient_cube.cube.up",
     "orient_cube.cube.down",
     "orient_cube.cube.left",
