@@ -163,7 +163,7 @@ const NOT_AN_UNDO_STEP: &[&str] = &[
     "discard_option",
     "create_issue",
     "load_requirements",
-    "merge_file",
+    "merge_copy",
 ];
 
 /// One scenario per edit command proved here: its tool calls on the fixture of `walls()`.

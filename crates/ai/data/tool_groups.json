@@ -141,7 +141,7 @@
     "check_requirements",
     "requirements_report",
     "load_requirements",
-    "merge_file",
+    "merge_copy",
     "apply_fix",
     "define_rule",
     "create_issue",
